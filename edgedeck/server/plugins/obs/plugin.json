@@ -1,0 +1,9 @@
+{
+  "id": "obs",
+  "name": "OBS",
+  "description": "Record and stream, switch scenes with a live preview, mute audio sources, see dropped frames.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["apps"],
+  "default_on": true
+}

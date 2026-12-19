@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.4.0" date="2026-12-20">
+      <description><p>New plugin: OBS. Record, pause and go live (stopping needs a hold), switch scenes with a live preview, mute audio sources, and see CPU, FPS and dropped frames. It connects by itself using OBS's own WebSocket settings.</p></description>
+    </release>
     <release version="0.3.1" date="2026-12-20">
       <description><p>The Water reminder is now on by default (turn it off under Settings → Plugins). It starts counting from when it's first turned on.</p></description>
     </release>

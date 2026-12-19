@@ -27,8 +27,9 @@ upright: on an upright screen the panel stacks vertically.
 - **Apps page (plugins):** swipe the middle panel sideways to open plugins. The first one is a
   **Speed test** (ping, download, upload, ratings, history) a **DNS leak test** (which DNS servers
   really answer your lookups, e.g. to check a VPN or Pi-hole), a **Water reminder** (a popup every
-  couple of hours and a glass counter) and **Reminders** (your own popups after
-  a countdown or at a time). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
+  couple of hours and a glass counter) **Reminders** (your own popups after
+  a countdown or at a time) and **OBS** (record, go live, scenes with a live preview, audio mutes; it
+  connects by itself when OBS's WebSocket server is on). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,
   lock, play/pause, sleep, restart, shut down, or run your own command. Each one is Tap or Hold
   (a 1-second press, so a stray touch does nothing).
