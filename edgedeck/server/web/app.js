@@ -90,7 +90,7 @@ class Spark {
   }
 }
 
-let cpuSpark, gpuSpark, ramSpark;
+let cpuSpark, gpuSpark, ramSpark, lastStats = null;
 
 /* ───────── system ───────── */
 async function pollStats() {
@@ -99,6 +99,7 @@ async function pollStats() {
     const d = await r.json();
     $("offline").classList.remove("show");
     if (!d.cpu) return;
+    lastStats = d;
     renderStats(d);
   } catch {
     $("offline").classList.add("show");
@@ -169,21 +170,9 @@ function renderStats(d) {
     set("pump", `${cpu.load[1].toFixed(2)} · ${cpu.load[2].toFixed(2)}`);
   }
 
-  // Disk
-  if (disks && disks.length) {
-    const el = $("disks");
-    if (el.children.length !== disks.length) {
-      el.innerHTML = disks.map(() => `<div class="disk"><span class="muted"></span><div class="bar"><i></i></div><b></b></div>`).join("");
-    }
-    disks.forEach((x, i) => {
-      const row = el.children[i], pct = (x.used / x.total) * 100;
-      row.querySelector("span").textContent = x.label;
-      const bar = row.querySelector("i");
-      bar.style.width = `${pct}%`;
-      bar.style.background = pct > 90 ? "var(--hot)" : pct > 75 ? "var(--warn)" : "#fbbf24";
-      row.querySelector("b").textContent = `${fmtGB(x.total - x.used)} GB free`;
-    });
-  }
+  // Disks: names are cut with "…" by CSS; 3 per page; nearly full disks always on page 1
+  if (disks && disks.length) renderDisks(disks);
+  if (d.devices) renderDevices(d.devices);
 
   // top 3 processes
   if (d.procs) {
@@ -443,6 +432,122 @@ function wireApp(btn) {
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
+/* ───────── pages: disks, devices, media ⇄ devices ───────── */
+function dots(el, n, cur) {
+  if (n <= 1) { el.innerHTML = ""; return; }
+  if (el.children.length !== n) el.innerHTML = "<i></i>".repeat(n);
+  [...el.children].forEach((d, i) => d.classList.toggle("on", i === cur));
+}
+const DISKS_PER_PAGE = 3;
+let diskPage = 0, diskPages = 1, diskTurned = Date.now();
+function renderDisks(disks) {
+  const pct = (x) => (x.used / x.total) * 100;
+  let list = disks.slice();
+  if (CFG.disk_order === "fullest") list.sort((a, b) => pct(b) - pct(a));
+  list = [...list.filter((x) => pct(x) >= 90), ...list.filter((x) => pct(x) < 90)];
+  diskPages = Math.ceil(list.length / DISKS_PER_PAGE);
+  if (diskPages > 1 && Date.now() - diskTurned > 10000) { diskPage++; diskTurned = Date.now(); }  // turn by itself
+  diskPage %= diskPages;
+  const page = list.slice(diskPage * DISKS_PER_PAGE, diskPage * DISKS_PER_PAGE + DISKS_PER_PAGE);
+  const el = $("disks");
+  if (el.children.length !== page.length) {
+    el.innerHTML = page.map(() => `<div class="disk"><span class="muted"></span><div class="bar"><i></i></div><b></b></div>`).join("");
+  }
+  page.forEach((x, i) => {
+    const row = el.children[i], p = pct(x);
+    row.querySelector("span").textContent = x.label;
+    row.querySelector("span").title = x.label;
+    const bar = row.querySelector("i");
+    bar.style.width = `${p}%`;
+    bar.style.background = p > 90 ? "var(--hot)" : p > 75 ? "var(--warn)" : "#fbbf24";
+    row.querySelector("b").textContent = `${fmtGB(x.total - x.used)} GB free`;
+  });
+  dots($("disk-dots"), diskPages, diskPage);
+}
+$("disk-chip").addEventListener("click", () => { if (diskPages > 1) { diskPage++; diskTurned = Date.now(); if (lastStats) renderDisks(lastStats.disks); } });
+
+const DEV_ICONS = {
+  mouse: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/>',
+  keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  headset: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  headphones: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  gamepad: '<path d="M6 9h12a4 4 0 0 1 3.8 5.3l-1 3A2.5 2.5 0 0 1 16.4 18L14 15h-4l-2.4 3a2.5 2.5 0 0 1-4.4-.7l-1-3A4 4 0 0 1 6 9z"/><path d="M8 11v3M6.5 12.5h3M16 12h.01M18 13.5h.01"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  tablet: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/>',
+  speaker: '<rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="14" r="3.5"/><path d="M12 6h.01"/>',
+  watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"/>',
+  laptop: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  pen: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/>', touchpad: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15h16M12 15v4"/>',
+  remote: '<rect x="8" y="2" width="8" height="20" rx="2"/><circle cx="12" cy="7" r="1.5"/>',
+  media: '<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/>',
+  bluetooth: '<path d="M7 7l10 10-5 4V3l5 4L7 17"/>',
+};
+const BOLT = ' <span class="bolt">⚡</span>';
+const DEVS_PER_PAGE = 4;
+let devPage = 0, devPages = 1, devTurned = Date.now(), lowest = null;
+function renderDevices(all) {
+  const hidden = new Set(CFG.hidden_devices || []), names = CFG.device_names || {}, kinds = CFG.device_kinds || {};
+  const limit = CFG.low_battery ?? 20;
+  const list = all.filter((x) => !hidden.has(x.id)).map((x) => ({ ...x, name: names[x.id] || x.name, kind: kinds[x.id] || x.kind }));
+  const isLow = (x) => x.percent != null && x.percent <= limit && !x.charging;
+  devPages = Math.max(1, Math.ceil(list.length / DEVS_PER_PAGE));
+  if (devPages > 1 && Date.now() - devTurned > 10000) { devPage++; devTurned = Date.now(); }
+  devPage %= devPages;
+  const el = $("devlist");
+  const page = list.slice(devPage * DEVS_PER_PAGE, devPage * DEVS_PER_PAGE + DEVS_PER_PAGE);
+  const html = page.length ? page.map((x) => {
+    const p = x.percent, cls = isLow(x) ? "low" : p != null && p <= 40 ? "mid" : "";
+    return `<li class="${cls}"><svg viewBox="0 0 24 24">${DEV_ICONS[x.kind] || DEV_ICONS.bluetooth}</svg>` +
+      `<span class="n">${esc(x.name)}</span><div class="bar"><i style="width:${p ?? 0}%"></i></div>` +
+      `<b class="v">${p != null ? p + "%" : "—"}${x.charging ? BOLT : ""}</b></li>`;
+  }).join("") : `<li class="empty">No wireless devices with a battery right now</li>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  dots($("dev-dots"), devPages, devPage);
+  const lows = list.filter(isLow);
+  $("devices").classList.toggle("low", lows.length > 0);
+  lowest = lows[0] || null;
+  updateLowBadge();
+}
+$("devices").addEventListener("click", (e) => { if (devPages > 1 && !swiped) { devPage++; devTurned = Date.now(); if (lastStats) renderDevices(lastStats.devices || []); } });
+
+// media ⇄ devices: swipe sideways (or tap the dots area) to switch
+let PAGES = ["media", "devices"], sidePage = 0, swiped = false;
+function setupPager() {
+  PAGES = (CFG.side_pages || ["media", "devices"]).filter((p) => p === "media" || p === "devices");
+  if (!PAGES.length) PAGES = ["media"];
+  $("media").hidden = !PAGES.includes("media");
+  $("devices").hidden = !PAGES.includes("devices");
+  showSidePage(0);
+  const pager = $("pager");
+  let x0 = null, y0 = null;
+  pager.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; swiped = false; });
+  pager.addEventListener("pointerup", (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && PAGES.length > 1) {
+      swiped = true;
+      showSidePage(sidePage + (dx < 0 ? 1 : -1));
+      setTimeout(() => { swiped = false; }, 50);
+    }
+  });
+  // a swipe that started on a media button must not also press it
+  pager.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+function showSidePage(i) {
+  sidePage = Math.max(0, Math.min(PAGES.length - 1, i));
+  $("track").style.transform = `translateX(-${sidePage * 100}%)`;
+  dots($("pager-dots"), PAGES.length, sidePage);
+  updateLowBadge();
+}
+function updateLowBadge() {
+  const b = $("lowbadge");
+  const show = !!lowest && PAGES[sidePage] === "media" && PAGES.includes("devices");
+  b.hidden = !show;
+  if (show) b.textContent = `🔋 ${lowest.name} ${lowest.percent}%`;
+}
+$("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePage(PAGES.indexOf("devices")); });
+
 /* ───────── hide the cursor (touch screen) ───────── */
 let cursorTimer;
 document.addEventListener("pointermove", () => {
@@ -474,6 +579,7 @@ document.addEventListener("pointermove", () => {
     im.src = /^https?:/.test(CFG.background_image) ? CFG.background_image : "/api/background";
   }
 
+  setupPager();
   tickClock(); setInterval(tickClock, 1000);
   pollStats(); setInterval(pollStats, 1000);
   pollMedia(); setInterval(pollMedia, 1500);

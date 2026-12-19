@@ -100,7 +100,7 @@ async function renderDisks() {
   const chosen = new Map((cfg.disks || []).map((d) => [d.path, d.label]));
   const useDefault = !(cfg.disks || []).length;
   $("disks").innerHTML = mounts.map((m, i) => `<div class="item"><input type="checkbox" data-i="${i}" ${useDefault || chosen.has(m.path) ? "checked" : ""}>` +
-    `<span class="sub">${esc(m.path)} · ${Math.round(m.total / GB)} GB</span><input type="text" data-l="${i}" value="${esc(chosen.get(m.path) || "")}" placeholder="Name"></div>`).join("")
+    `<span class="sub">${esc(m.path)} · ${Math.round(m.total / GB)} GB</span><input type="text" maxlength="12" data-l="${i}" value="${esc((chosen.get(m.path) || "").slice(0, 12))}" placeholder="Name"></div>`).join("")
     || `<div class="empty">No disks found.</div>`;
   const defName = (p) => p === "/" ? "System" : /^\/(var\/)?home\/[^/]+$/.test(p) ? "Home" : p.split("/").filter(Boolean).pop() || p;
   mounts.forEach((m, i) => { document.querySelector(`[data-l="${i}"]`).placeholder = defName(m.path); });
@@ -111,6 +111,49 @@ async function renderDisks() {
   };
   if (useDefault && mounts.length) update(false);  // save exactly what's ticked, not "default"
   $("disks").querySelectorAll("input").forEach((e) => e.addEventListener("input", () => update()));
+}
+
+/* ---------- devices ---------- */
+const KIND_NAMES = { mouse: "Mouse", keyboard: "Keyboard", headset: "Headset", headphones: "Headphones", gamepad: "Gamepad",
+  phone: "Phone", tablet: "Tablet", speaker: "Speaker", watch: "Watch", laptop: "Laptop", pen: "Pen", touchpad: "Touchpad",
+  remote: "Remote", media: "Media player", bluetooth: "Other" };
+async function renderDevicesList() {
+  const devs = await fetch("/api/devices").then((r) => r.json()).catch(() => []);
+  cfg.device_names = cfg.device_names || {}; cfg.device_kinds = cfg.device_kinds || {}; cfg.hidden_devices = cfg.hidden_devices || [];
+  $("devices").innerHTML = devs.map((d, i) => `<div class="item"><input type="checkbox" data-show="${i}" ${cfg.hidden_devices.includes(d.id) ? "" : "checked"} title="Show on the panel">` +
+    `<span class="sub">${esc(d.name)} · ${d.percent ?? "?"}%</span>` +
+    `<input type="text" maxlength="16" data-name="${i}" value="${esc(cfg.device_names[d.id] || "")}" placeholder="${esc(d.name.slice(0, 16))}">` +
+    `<select data-kind="${i}">${Object.entries(KIND_NAMES).map(([k, n]) => `<option value="${k}"${(cfg.device_kinds[d.id] || d.kind) === k ? " selected" : ""}>${n}</option>`).join("")}</select></div>`).join("")
+    || `<div class="empty">No devices with a battery are connected right now. They appear here when they connect.</div>`;
+  devs.forEach((d, i) => {
+    document.querySelector(`[data-show="${i}"]`).onchange = (e) => {
+      cfg.hidden_devices = cfg.hidden_devices.filter((x) => x !== d.id);
+      if (!e.target.checked) cfg.hidden_devices.push(d.id);
+      markDirty();
+    };
+    document.querySelector(`[data-name="${i}"]`).oninput = (e) => {
+      if (e.target.value.trim()) cfg.device_names[d.id] = e.target.value.trim(); else delete cfg.device_names[d.id];
+      markDirty();
+    };
+    document.querySelector(`[data-kind="${i}"]`).onchange = (e) => {
+      if (e.target.value !== d.kind) cfg.device_kinds[d.id] = e.target.value; else delete cfg.device_kinds[d.id];
+      markDirty();
+    };
+  });
+}
+function bindPages() {
+  const pages = cfg.side_pages || ["media", "devices"];
+  $("page-media").checked = pages.includes("media"); $("page-devices").checked = pages.includes("devices");
+  const upd = (e) => {
+    if (!$("page-media").checked && !$("page-devices").checked) e.target.checked = true;  // keep at least one
+    cfg.side_pages = ["media", "devices"].filter((p) => $("page-" + p).checked); markDirty();
+  };
+  $("page-media").onchange = upd; $("page-devices").onchange = upd;
+  const lb = $("low_battery");
+  lb.value = cfg.low_battery ?? 20; $("low-v").textContent = lb.value + "%";
+  lb.oninput = () => { cfg.low_battery = +lb.value; $("low-v").textContent = lb.value + "%"; markDirty(); };
+  $("disk_order").value = cfg.disk_order || "config";
+  $("disk_order").onchange = () => { cfg.disk_order = $("disk_order").value; markDirty(); };
 }
 
 /* ---------- audio outputs ---------- */
@@ -253,6 +296,43 @@ $("save").onclick = async () => {
 };
 $("quit").onclick = () => tell({ type: "quit" });
 
+/* ---------- profile ---------- */
+const postJSON = (url, body) => fetch(url, { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/json" },
+  body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json());
+$("export").onclick = async () => {
+  if (dirty) { status("Save your changes first, then export", "err"); return; }
+  try {
+    const r = await postJSON("/api/export");
+    if (!r.ok) throw new Error(r.error);
+    status("Saved to " + r.path, "ok");
+  } catch (e) { status("Couldn't export: " + e.message, "err"); }
+};
+$("import").onclick = () => $("import-file").click();
+$("import-file").onchange = async () => {
+  const file = $("import-file").files[0];
+  $("import-file").value = "";
+  if (!file) return;
+  try {
+    const r = await postJSON("/api/import", JSON.parse(await file.text()));
+    if (!r.ok) throw new Error(r.error);
+    cfg = { ...cfg, ...r.config };
+    await init(true);
+    dirty = true;
+    status("Settings loaded from the file. Press Save to use them.", "ok");
+  } catch (e) { status("Couldn't import: " + e.message, "err"); }
+};
+
+/* ---------- remove ---------- */
+$("uninstall").onclick = async () => {
+  if (!confirm("Remove EdgeDeck from this computer?\n\nThis uninstalls the app and deletes all its settings and pictures. It can't be undone.")) return;
+  $("uninstall").disabled = true; $("uninstall").textContent = "Removing…";
+  try {
+    const r = await postJSON("/api/uninstall");
+    if (!r.ok) throw new Error(r.error);
+    status(r.removed === "everything" ? "EdgeDeck is being removed. This window will close." : "Removed the desktop integration (this copy runs from source).", "ok");
+  } catch (e) { status("Couldn't remove: " + e.message, "err"); $("uninstall").disabled = false; $("uninstall").textContent = "Remove EdgeDeck…"; }
+};
+
 /* ---------- updates ---------- */
 async function checkUpdate(force = false) {
   const u = await fetch("/api/update" + (force ? "?force" : "")).then((r) => r.json()).catch(() => null);
@@ -292,12 +372,13 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".picker")) do
 $("app-search").addEventListener("input", searchApps);
 window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("save").click(); } });
 
-(async function init() {
+async function init(imported = false) {
   const [c, cat, inst, layout] = await Promise.all([
     fetch("/api/config").then((r) => r.json()), fetch("/api/catalog").then((r) => r.json()),
     fetch("/api/installed-apps").then((r) => r.json()), fetch("/api/layout").then((r) => r.json()).catch(() => ({})),
   ]);
-  cfg = c; catalog = cat; installed = inst;
+  if (!imported) cfg = c;
+  catalog = cat; installed = inst;
   cfg.apps = cfg.apps || []; cfg.actions = cfg.actions || [];
   $("version").textContent = layout.version ? `version ${layout.version}` : "";
   $("welcome").hidden = !HOST.firstRun;
@@ -305,8 +386,9 @@ window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.ke
     const wide = (HOST.monitors || []).find((m) => Math.max(m.width / m.height, m.height / m.width) > 2.5);  // also when turned upright
     if (wide) { cfg.screen = wide.connector; dirty = true; }
   }
-  renderScreens(); setRatio(); renderBackground(); renderApps(); renderActions(); renderCity(); bindFields();
-  await Promise.all([renderDisks(), renderOutputs(), renderShotTool()]);
+  renderScreens(); setRatio(); renderBackground(); bindPages(); renderApps(); renderActions(); renderCity(); bindFields();
+  await Promise.all([renderDisks(), renderOutputs(), renderShotTool(), renderDevicesList()]);
   status(dirty ? "Unsaved changes" : "");
   checkUpdate();
-})();
+}
+init();

@@ -27,6 +27,9 @@ button { background: var(--card2); border: 1px solid var(--line); border-radius:
 button:hover { border-color: rgba(255,255,255,.2); }
 button.primary { background: var(--accent); color: #062a24; border: none; font-weight: 600; padding: 8px 20px; }
 button.ghost { background: transparent; }
+button.danger { background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.5); color: #fecaca; }
+button.danger:hover { background: rgba(248,113,113,.22); }
+.danger-zone h2 { color: #fca5a5; }
 button.update { background: rgba(167,139,250,.16); border-color: rgba(167,139,250,.55); color: #ddd6fe; font-weight: 600; }
 button.update:disabled { opacity: .7; cursor: progress; }
 button.icon { padding: 4px 9px; }
@@ -52,6 +55,8 @@ label.block select { display: block; width: 100%; margin-top: 4px; }
 .list li .tag { color: var(--muted); font-size: 12px; }
 .list.plain .item input[type=text] { flex: 1; }
 .list .item .sub { color: var(--muted); font-size: 12px; min-width: 120px; }
+.list .item select { max-width: 130px; }
+#devices .item input[type=text] { flex: 1; min-width: 0; }
 .empty { color: var(--muted); padding: 6px 2px; }
 .picker { position: relative; } .picker input { width: 100%; }
 .results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 4; max-height: 320px; overflow: auto; background: var(--card2);

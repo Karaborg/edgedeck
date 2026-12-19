@@ -12,6 +12,9 @@ with the screen lying down or standing upright: on an upright screen the panel s
   network speed, disks, liquid cooler (NZXT Kraken and other coolers with a kernel driver) and uptime.
 - **Clock and weather:** the time, today's weather and the next 6 days (from [Open-Meteo](https://open-meteo.com), no account needed).
 - **Media:** what's playing in any app (Spotify, browsers, VLC…), with play, pause, next and previous.
+- **Devices:** swipe the media card sideways to see the batteries of wireless mice, keyboards, headsets,
+  gamepads and phones (from UPower: Bluetooth and wireless receivers). Low batteries turn red, and a badge
+  shows on the media page too.
 - **App buttons:** tap to open an app, or to bring it to the front if it's already open. Hold to close it.
   A green dot shows which apps are running.
 - **Quick actions:** mute the mic, switch audio output, take a screenshot, turn the screens off,
@@ -65,14 +68,23 @@ Open Settings and press **Check for updates**. When a newer version exists, the 
 | App buttons | Any app from your app menu, in the order you like. |
 | Quick actions | Up to 8 buttons. Add your own command with a label, and choose whether it needs a hold. |
 | Weather | Search your city. °C or °F, 24- or 12-hour clock, and the language for dates. |
-| Disks | Which disks to show, with short names. |
+| Disks | Which disks to show, with short names (up to 12 letters) and their order. More than 3 show in pages. |
+| Devices | Short names, icons and which devices to show; the battery level that counts as low. |
+| Card above the quick actions | Media player, devices, or both (swipe to switch). |
 | Audio outputs | Short names for the Output button, for example "Headphones". |
 | Keep new windows off the touch screen | KDE Plasma: when you tap the panel, new windows would open there. This moves them to your main screen. |
 | Start EdgeDeck when I log in | Starts the panel at login. |
 | Background | Pick one of your own pictures and drag or zoom it to choose the part that fills the panel. |
 | Cards | Card opacity from see-through to solid, optional frosted glass, moving background, accent colours. |
 
-The settings are saved in `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/config.json`.
+The settings are saved in `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/config.json` and stay
+there across restarts and updates. **Export settings…** saves everything, including the background picture,
+to one file in your Downloads folder; **Import settings…** loads it again, also on another computer.
+
+## Uninstall
+
+Open Settings and press **Remove EdgeDeck…** at the bottom. It uninstalls the app and deletes everything it
+set up: settings, pictures, the start-at-login entry and the KDE helper script.
 
 ## How it works
 

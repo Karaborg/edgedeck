@@ -9,6 +9,8 @@ import subprocess
 import threading
 import time
 
+import devices as devmod
+
 
 def read(path, default=None):
     try:
@@ -65,6 +67,7 @@ class Sampler:
         self.prev_gpu_energy = None
         self.prev_ticks, self.proc_names = {}, {}
         self.procs_t, self.procs_last = 0, {}
+        self.dev_t, self.dev_last = 0, []
 
     # ---- CPU ----
     def cpu(self):
@@ -377,6 +380,15 @@ class Sampler:
             out.append({"mount": mnt, "label": label or mnt, "used": total - free, "total": total})
         return out
 
+    def devices(self):
+        if time.time() - self.dev_t > 20:  # batteries change slowly
+            self.dev_t = time.time()
+            try:
+                self.dev_last = devmod.devices()
+            except Exception:
+                pass
+        return self.dev_last
+
     def loop(self):
         last = time.time()
         name = self.cpu_name()
@@ -391,7 +403,7 @@ class Sampler:
                     "cpu": {"name": name, "usage": total, "cores": cores, "freq_max": fmax, "freq_avg": favg,
                             "load": os.getloadavg()},
                     "mem": self.mem(), "net": self.net(dt), "gpu": self.gpu_stats(), "sensors": self.sensors(dt),
-                    "disks": self.disks(), "uptime": float(read("/proc/uptime", "0").split()[0]), "procs": self.procs(),
+                    "disks": self.disks(), "devices": self.devices(), "uptime": float(read("/proc/uptime", "0").split()[0]), "procs": self.procs(),
                 }
                 with self.lock:
                     self.data = d

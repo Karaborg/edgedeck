@@ -73,8 +73,10 @@
     </div>
     <div>
       <h2>Disks</h2>
-      <p class="hint">Tick the disks to show and give them a short name.</p>
+      <p class="hint">Tick the disks to show and give them a short name (up to 12 letters). With more than 3,
+        the panel shows them in pages; nearly full disks always come first.</p>
       <div id="disks" class="list plain"></div>
+      <label class="block">Order <select id="disk_order"><option value="config">As listed here</option><option value="fullest">Fullest first</option></select></label>
     </div>
   </section>
 
@@ -91,6 +93,23 @@
       <label class="block">Screenshot tool
         <select id="shot-tool"></select></label>
       <input id="shot-cmd" class="full" placeholder="Command to run, e.g. flameshot gui" hidden>
+    </div>
+  </section>
+
+  <section class="card two">
+    <div>
+      <h2>Devices</h2>
+      <p class="hint">Battery levels of wireless mice, keyboards, headsets, gamepads and phones. Swipe the media card
+        sideways on the panel to see them. Give them short names, pick an icon, or hide some.</p>
+      <div id="devices" class="list plain"></div>
+      <label class="block">Show in red below <b id="low-v"></b>
+        <input type="range" id="low_battery" min="5" max="50" step="5"></label>
+    </div>
+    <div>
+      <h2>Card above the quick actions</h2>
+      <p class="hint">With both ticked, swipe sideways on the panel to switch. A low battery also shows a red badge on the media page.</p>
+      <label class="check"><input type="checkbox" id="page-media"> Media player</label>
+      <label class="check"><input type="checkbox" id="page-devices"> Devices and batteries</label>
     </div>
   </section>
 
@@ -126,6 +145,24 @@
         <label>CPU colour <input type="color" id="accent_cpu"></label>
         <label>GPU colour <input type="color" id="accent_gpu"></label>
       </div>
+    </div>
+  </section>
+  <section class="card two">
+    <div>
+      <h2>Settings profile</h2>
+      <p class="hint">Save all your settings, including the background picture, in one file. Load it again later
+        or on another computer. Your settings are also kept safely between restarts; this is for backups and moving.</p>
+      <div class="row">
+        <button id="export">Export settings…</button>
+        <button id="import">Import settings…</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="danger-zone">
+      <h2>Remove EdgeDeck</h2>
+      <p class="hint">Uninstalls EdgeDeck and deletes everything it set up: settings, background pictures, the start-at-login
+        entry, the tray icon and its KDE helper. Export your settings first if you might want them back.</p>
+      <button id="uninstall" class="danger">Remove EdgeDeck…</button>
     </div>
   </section>
 </main>

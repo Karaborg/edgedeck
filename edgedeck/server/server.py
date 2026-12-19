@@ -10,6 +10,7 @@ import hmac
 import json
 import mimetypes
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,6 +22,7 @@ from urllib.parse import parse_qs, urlparse, unquote
 import actions
 import apps as appmod
 import updater
+import devices as devmod
 from stats import Sampler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -42,6 +44,12 @@ DEFAULT_CONFIG = {
     "accent_cpu": "#5eead4",
     "accent_gpu": "#a78bfa",
     "moving_background": False,
+    "side_pages": ["media", "devices"],  # pages of the swipeable card above the quick actions
+    "low_battery": 20,            # % at which a device is shown in red
+    "device_names": {},           # {"<device id>": "Mouse"}
+    "device_kinds": {},           # {"<device id>": "mouse"}: icon override
+    "hidden_devices": [],
+    "disk_order": "config",       # or "fullest"
     "card_opacity": 80,           # 0 = see-through cards, 100 = solid
     "card_blur": False,           # frosted glass behind the cards (costs CPU)   # the animated background costs ~10% of a CPU core
     "keep_windows_off_panel": True,
@@ -111,6 +119,83 @@ def apply_integration():
         subprocess.run(bus + ["start"], capture_output=True, timeout=3)
     except Exception as ex:
         print("kwin integration:", ex, flush=True)
+
+
+# ---------- profile export / import, uninstall ----------
+def user_dir(kind, fallback="~"):
+    try:
+        p = subprocess.run(["xdg-user-dir", kind], capture_output=True, text=True, timeout=2).stdout.strip()
+        if p and os.path.isdir(p):
+            return p
+    except Exception:
+        pass
+    return os.path.expanduser(fallback)
+
+
+def export_profile():
+    """Settings (and the background picture) in one JSON file in Downloads."""
+    import base64
+    cfg = dict(load_config())
+    prof = {"edgedeck_profile": 1, "version": VERSION, "exported": time.strftime("%Y-%m-%d %H:%M"), "config": cfg}
+    bg = os.path.expanduser(str(cfg.get("background_image") or ""))
+    if bg and os.path.isfile(bg) and os.path.getsize(bg) < 30 << 20:
+        mime = mimetypes.guess_type(bg)[0] or "image/jpeg"
+        prof["background"] = f"data:{mime};base64," + base64.b64encode(open(bg, "rb").read()).decode()
+    prof["config"].pop("background_image", None)
+    path = os.path.join(user_dir("DOWNLOAD"), f"EdgeDeck-settings-{time.strftime('%Y-%m-%d')}.json")
+    with open(path, "w") as f:
+        json.dump(prof, f, indent=2, ensure_ascii=False)
+    return {"ok": True, "path": path}
+
+
+def import_profile(prof):
+    """Check a profile and return its settings for the settings page to show (saved with Save)."""
+    import base64
+    if not isinstance(prof, dict) or prof.get("edgedeck_profile") != 1 or not isinstance(prof.get("config"), dict):
+        raise ValueError("this isn't an EdgeDeck settings file")
+    cfg = {k: v for k, v in prof["config"].items() if k in DEFAULT_CONFIG}
+    data = prof.get("background") or ""
+    m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,(.+)$", data, re.S)
+    if m:
+        folder = os.path.join(os.path.dirname(STATE["config_path"]), "backgrounds")
+        os.makedirs(folder, exist_ok=True)
+        ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}[m.group(1)]
+        dest = os.path.join(folder, f"background-{int(time.time())}{ext}")
+        with open(dest, "wb") as f:
+            f.write(base64.b64decode(m.group(2)))
+        cfg["background_image"] = dest
+    return {"ok": True, "config": cfg}
+
+
+def remove_integration():
+    """Undo everything EdgeDeck set up outside its own Flatpak folder."""
+    dest = os.path.expanduser(f"~/.local/share/kwin/scripts/{KWIN_SCRIPT}")
+    shutil.rmtree(dest, ignore_errors=True)
+    if shutil.which("kwriteconfig6"):
+        kw = ["kwriteconfig6", "--file", "kwinrc"]
+        for args in (["--group", "Plugins", "--key", f"{KWIN_SCRIPT}Enabled"],
+                     ["--group", f"Script-{KWIN_SCRIPT}", "--key", "PanelScreen"],
+                     ["--group", f"Script-{KWIN_SCRIPT}", "--key", "KeepWindowsOff"]):
+            subprocess.run(kw + args + ["--delete"], capture_output=True, timeout=3)
+        bus = ["busctl", "--user", "call", "org.kde.KWin"]
+        subprocess.run(bus + ["/Scripting", "org.kde.kwin.Scripting", "unloadScript", "s", KWIN_SCRIPT], capture_output=True, timeout=3)
+        subprocess.run(bus + ["/KWin", "org.kde.KWin", "reconfigure"], capture_output=True, timeout=3)
+    for p in (f"~/.config/autostart/{updater.APP_ID}.desktop", "~/.cache/edgedeck-update"):
+        p = os.path.expanduser(p)
+        shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else (os.path.exists(p) and os.remove(p))
+
+
+def uninstall():
+    remove_integration()
+    scope = updater.install_scope()
+    if not scope:
+        return {"ok": True, "removed": "integration only (this copy isn't an installed Flatpak)"}
+    # Runs outside our process tree: stopping the app stops this service too. --delete-data
+    # removes the settings, background pictures and this service's copy in ~/.var/app.
+    subprocess.Popen(["sh", "-c", f"sleep 1; flatpak kill {updater.APP_ID}; sleep 1; "
+                      f"flatpak uninstall {scope} -y --noninteractive --delete-data {updater.APP_ID}"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return {"ok": True, "removed": "everything"}
 
 
 # ---------- media (MPRIS over busctl) ----------
@@ -349,6 +434,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({**updater.check(VERSION, force), **updater.status()})
         if path == "/api/screenshot-tools":
             return self.send_json(actions.screenshot_tools())
+        if path == "/api/devices":
+            return self.send_json(devmod.devices())
         if path == "/api/catalog":
             return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
         if path == "/api/mounts":
@@ -393,6 +480,16 @@ class Handler(BaseHTTPRequestHandler):
         refresh_session_env()
         if path == "/api/update":
             return self.send_json({"ok": updater.start_update(VERSION)})
+        if path == "/api/uninstall":
+            return self.send_json(uninstall())
+        if path == "/api/export":
+            return self.send_json(export_profile())
+        if path == "/api/import":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                return self.send_json(import_profile(json.loads(self.rfile.read(min(n, 60 << 20)))))
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
         if path == "/api/background":
             # the settings page sends the image already cropped to the panel's shape
             n = int(self.headers.get("Content-Length", "0"))

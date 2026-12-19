@@ -29,6 +29,16 @@ from gi.repository import Gdk, Gio, GLib, Gtk, WebKit  # noqa: E402
 APP_ID = "io.github.karaborg.EdgeDeck"
 HERE = os.path.dirname(os.path.abspath(__file__))
 IN_FLATPAK = os.path.exists("/.flatpak-info")
+
+
+def flatpak_app_id():
+    try:
+        for line in open("/.flatpak-info"):
+            if line.startswith("name="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
 SERVER_SRC = os.environ.get("EDGEDECK_SERVER_SRC") or ("/app/share/edgedeck/server" if IN_FLATPAK else os.path.join(HERE, "server"))
 CONFIG = os.path.join(GLib.get_user_config_dir(), "edgedeck", "config.json")
 LOG = os.path.join(GLib.get_user_cache_dir(), "edgedeck", "service.log")
@@ -210,7 +220,7 @@ class EdgeDeck(Gtk.Application):
             self.set_autostart(want)
 
     def set_autostart(self, enable):
-        if not IN_FLATPAK:
+        if flatpak_app_id() != APP_ID:  # only the installed app (not a test run) sets up autostart
             return
         try:
             bus = Gio.bus_get_sync(Gio.BusType.SESSION)
