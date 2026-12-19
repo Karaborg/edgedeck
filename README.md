@@ -13,8 +13,9 @@ with the screen lying down or standing upright: on an upright screen the panel s
 - **Clock and weather:** the time, today's weather and the next 6 days (from [Open-Meteo](https://open-meteo.com), no account needed).
 - **Media:** what's playing in any app (Spotify, browsers, VLC…), with play, pause, next and previous.
 - **Devices:** swipe the media card sideways to see the batteries of wireless mice, keyboards, headsets,
-  gamepads and phones (from UPower: Bluetooth and wireless receivers; and from Solaar, if installed, for
-  Logitech Bolt devices and Logitech headsets). Low batteries turn red, and a badge
+  gamepads and phones. Bluetooth and most wireless receivers work on their own (UPower). If installed,
+  EdgeDeck also uses Solaar (Logitech Bolt devices and headsets), HeadsetControl (wireless gaming headsets
+  from Logitech, SteelSeries, Corsair, HyperX…) and KDE Connect (your phone's battery over Wi-Fi). Low batteries turn red, and a badge
   shows on the media page too.
 - **App buttons:** tap to open an app, or to bring it to the front if it's already open. Hold to close it.
   A green dot shows which apps are running.

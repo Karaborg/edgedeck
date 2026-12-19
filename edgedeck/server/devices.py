@@ -141,18 +141,94 @@ def norm(s):
     return re.sub(r"[^0-9a-z]", "", (s or "").lower())
 
 
+def similar(a, b):
+    """Same device seen by two sources: same name, or same kind and a shared model number ("G733")."""
+    if norm(a["name"]) == norm(b["name"]):
+        return True
+    models = lambda d: {w for w in re.findall(r"[a-z0-9]+", d["name"].lower()) if len(w) >= 3 and re.search(r"\d", w)}
+    return a["kind"] == b["kind"] and bool(models(a) & models(b))
+
+
 def all_devices():
-    """UPower plus Solaar, without duplicates (Solaar knows the right kind, e.g. mouse vs keyboard)."""
+    """UPower plus Solaar, HeadsetControl and KDE Connect, without duplicates (by id or name).
+    The extra sources know the right kind (UPower calls some mice keyboards)."""
     up = devices()
-    sol = SOLAAR.get()
     out = {}
     for d in up:
         out[norm(d["id"])] = d
-    for d in sol:
+    extra = SOLAAR.get() + HSC.get()
+    try:
+        extra += kdeconnect()
+    except Exception:
+        pass
+    for d in extra:
         key = norm(d["id"])
-        same = out.get(key) or next((x for x in out.values() if norm(x["name"]) == norm(d["name"])), None)
+        same = out.get(key) or next((x for x in out.values() if similar(x, d)), None)
         if same:
             same.update(kind=d["kind"], name=d["name"])  # keep UPower's live percentage and id
         else:
             out[key] = d
     return sorted(out.values(), key=lambda d: (d["percent"] is None, d["percent"] or 0))
+
+
+# ---------- HeadsetControl: wireless gaming headsets (Logitech, SteelSeries, Corsair, HyperX, Roccat…) ----------
+def parse_headsetcontrol(text):
+    """`headsetcontrol -o json`: {"devices": [{"device": "...", "battery": {"status": "...", "level": 29}}]}"""
+    try:
+        data = json.loads(text)
+    except Exception:
+        return []
+    out = []
+    for d in data.get("devices", []) if isinstance(data, dict) else []:
+        bat = d.get("battery") or {}
+        level, st = bat.get("level"), str(bat.get("status", ""))
+        if not isinstance(level, (int, float)) or level < 0 or "UNAVAILABLE" in st:
+            continue  # headset switched off, or no battery info
+        name = d.get("device") or d.get("product") or "Headset"
+        out.append({"id": "hsc:" + (d.get("id_product") or name), "name": name, "kind": "headset",
+                    "percent": round(level), "charging": "CHARGING" in st})
+    return out
+
+
+class HeadsetControl:
+    EVERY = 60
+
+    def __init__(self):
+        self.last, self.t = [], 0
+
+    def get(self):
+        if time.time() - self.t > self.EVERY:
+            self.t = time.time()
+            if shutil.which("headsetcontrol"):
+                try:
+                    r = subprocess.run(["headsetcontrol", "-o", "json"], capture_output=True, text=True, timeout=8)
+                    self.last = parse_headsetcontrol(r.stdout)
+                except Exception:
+                    pass
+        return self.last
+
+
+HSC = HeadsetControl()
+
+
+# ---------- KDE Connect: phones and tablets on the same network ----------
+def kdeconnect():
+    def call(*args):
+        try:
+            r = subprocess.run(["busctl", "--user", "--json=short", *args], capture_output=True, text=True, timeout=3)
+            return json.loads(r.stdout)["data"] if r.returncode == 0 and r.stdout else None
+        except Exception:
+            return None
+    ids = call("call", "org.kde.kdeconnect", "/modules/kdeconnect", "org.kde.kdeconnect.daemon", "devices", "bb", "true", "true")
+    out = []
+    for dev in (ids[0] if ids else []):
+        base = f"/modules/kdeconnect/devices/{dev}"
+        charge = call("get-property", "org.kde.kdeconnect", f"{base}/battery", "org.kde.kdeconnect.device.battery", "charge")
+        if charge is None or charge < 0:
+            continue
+        charging = call("get-property", "org.kde.kdeconnect", f"{base}/battery", "org.kde.kdeconnect.device.battery", "isCharging")
+        name = call("get-property", "org.kde.kdeconnect", base, "org.kde.kdeconnect.device", "name") or "Phone"
+        typ = call("get-property", "org.kde.kdeconnect", base, "org.kde.kdeconnect.device", "type") or ""
+        out.append({"id": "kdec:" + dev, "name": name, "kind": "tablet" if typ == "tablet" else "phone",
+                    "percent": int(charge), "charging": bool(charging)})
+    return out

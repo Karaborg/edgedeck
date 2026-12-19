@@ -22,6 +22,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 28px 60px; display: grid
 .welcome { background: linear-gradient(135deg, rgba(94,234,212,.10), rgba(167,139,250,.10)); }
 h2 { margin: 0 0 6px; font-size: 15px; } h2.mt { margin-top: 18px; }
 .hint { margin: 0 0 12px; color: var(--muted); }
+.hint.small { font-size: 12.5px; margin-top: 10px; }
 .warn { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.4); color: #fde68a; }
 button, input, select { font: inherit; color: var(--text); }
 button { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; cursor: pointer; }
