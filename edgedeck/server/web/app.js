@@ -391,6 +391,7 @@ function applyState(st) {
   });
   document.querySelectorAll('.act[data-kind="output"] .st').forEach((e) => { if (st.output) e.textContent = st.output; });
   if (st.apps) document.querySelectorAll(".app").forEach((b) => b.classList.toggle("running", !!st.apps[b.dataset.app]));
+  if ("volume" in st) showVolume(st.volume);
 }
 async function pollState() {
   try { applyState(await fetch("/api/state", { cache: "no-store" }).then((r) => r.json())); } catch {}
@@ -435,6 +436,44 @@ function wireApp(btn) {
   ["pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, reset));
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
+
+/* ───────── volume slider (system output) ───────── */
+let volDragging = false, volSent = 0, volTimer = null;
+function showVolume(v) {
+  const box = $("vol");
+  if (!v) { box.hidden = true; return; }
+  box.hidden = false;
+  box.classList.toggle("muted", !!v.muted);
+  if (!volDragging) setVolBar(v.percent);
+}
+function setVolBar(p) {
+  p = Math.max(0, Math.min(100, Math.round(p)));
+  $("vol-fill").style.height = p + "%";
+  const b = $("vol-pct"); b.textContent = p + "%"; b.style.bottom = p + "%";
+  return p;
+}
+(() => {
+  const track = $("vol-track"), box = $("vol");
+  const at = (e) => { const r = track.getBoundingClientRect(); return (1 - (e.clientY - r.top) / r.height) * 100; };
+  const send = (p) => {  // at most every 80 ms while dragging, and always the last value
+    clearTimeout(volTimer);
+    const go = () => { volSent = Date.now(); post(`/api/volume/${p}`).catch(() => {}); };
+    if (Date.now() - volSent > 80) go(); else volTimer = setTimeout(go, 80);
+  };
+  track.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation(); track.setPointerCapture(e.pointerId);
+    volDragging = true; box.classList.add("dragging"); box.classList.remove("muted"); send(setVolBar(at(e)));
+  });
+  track.addEventListener("pointermove", (e) => { if (volDragging) send(setVolBar(at(e))); });
+  const end = () => { if (!volDragging) return; volDragging = false; box.classList.remove("dragging"); };
+  track.addEventListener("pointerup", end); track.addEventListener("pointercancel", end);
+  $("vol-mute").addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try { showVolume((await post("/api/volume/mute")).volume); } catch {}
+  });
+  // the slider must not start a media ⇄ devices swipe
+  box.addEventListener("pointerdown", (e) => e.stopPropagation());
+})();
 
 /* ───────── forecast row: swipe for later days, slides back to tomorrow after 5 s ───────── */
 (() => {

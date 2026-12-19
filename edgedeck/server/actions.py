@@ -61,6 +61,25 @@ def mic_toggle():
     return mic_state()
 
 
+def volume_state():
+    """System output volume: {"percent": 0-150, "muted": bool}, or None without PulseAudio/PipeWire."""
+    ok, out = run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
+    m = re.search(r"(\d+)%", out) if ok else None
+    if not m:
+        return None
+    ok, mute = run(["pactl", "get-sink-mute", "@DEFAULT_SINK@"])
+    return {"percent": int(m.group(1)), "muted": "yes" in mute}
+
+
+def set_volume(arg):
+    if arg == "mute":
+        run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"])
+    elif arg.isdigit():
+        run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "0"])
+        run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{min(int(arg), 100)}%"])
+    return volume_state()
+
+
 def sinks():
     """Usable outputs: not S/PDIF, and the active port is plugged in."""
     ok, out = run(["pactl", "-f", "json", "list", "sinks"])

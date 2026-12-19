@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.9" date="2026-12-19">
+      <description><p>Volume slider on the media card: drag it to change the system volume, tap the speaker to mute.</p></description>
+    </release>
     <release version="0.1.8" date="2026-12-19">
       <description><p>Weather: larger forecast days, and swipe sideways to see up to 15 days ahead; the row slides back to tomorrow after 5 seconds.</p></description>
     </release>

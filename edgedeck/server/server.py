@@ -318,7 +318,8 @@ def button_state():
     cfg = load_config()
     inst = appmod.flatpak_instances()
     table = appmod.proc_table()
-    out = {"rev": STATE["mtime"], "apps": {a.id: a.running(inst, table) for a in STATE["apps"]}}
+    out = {"rev": STATE["mtime"], "apps": {a.id: a.running(inst, table) for a in STATE["apps"]},
+           "volume": actions.volume_state()}
     ids = {a if isinstance(a, str) else "" for a in cfg.get("actions", [])}
     if "mic" in ids:
         out["mic"] = actions.mic_state()
@@ -550,6 +551,8 @@ class Handler(BaseHTTPRequestHandler):
             res = run_app(int(parts[2]), parts[3])
         elif len(parts) == 3 and parts[:2] == ["api", "action"] and parts[2].isdigit():
             res = run_action(int(parts[2]))
+        elif len(parts) == 3 and parts[:2] == ["api", "volume"]:
+            return self.send_json({"ok": True, "volume": actions.set_volume(parts[2])})
         elif len(parts) == 3 and parts[:2] == ["api", "media"]:
             return self.send_json({"ok": media_command(parts[2])})
         else:

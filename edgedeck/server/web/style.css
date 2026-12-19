@@ -366,7 +366,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .devlist li.low svg { stroke: var(--hot); }
 .devlist .empty { display: block; color: var(--muted); font-size: 1.3rem; }
 .devices-card.low { border-color: rgba(248,113,113,.55); box-shadow: inset 0 0 0 1px rgba(248,113,113,.25), 0 0 2.4rem rgba(248,113,113,.18); }
-.lowbadge { position: absolute; top: 1.2rem; right: 1.4rem; z-index: 4; border: 1px solid rgba(248,113,113,.5); background: rgba(127,29,29,.55);
+.media-card > .lowbadge, .lowbadge { position: absolute; top: 1.2rem; right: 1.4rem; z-index: 4; border: 1px solid rgba(248,113,113,.5); background: rgba(127,29,29,.55);
   color: #fecaca; font: inherit; font-size: 1.1rem; font-weight: 600; padding: .35rem .9rem; border-radius: 1rem; max-width: 60%;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -383,3 +383,29 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .w-day .t { font-size: 1.6rem; }
 .w-day .t span { font-size: 1.35rem; }
 .w-day .p { font-size: 1.15rem; height: 1.4rem; margin-top: .2rem; }
+
+/* volume: a slim upright slider on the right edge of the media card */
+.media-card { padding-right: 6.2rem; }
+.media-card > .vol { position: absolute; top: 1.8rem; bottom: 1.8rem; right: 1.6rem; width: 3.4rem; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: .9rem; }
+.media-card > .vol[hidden] { display: none; }
+.vol-track { position: relative; flex: 1; width: 1.1rem; border-radius: 1rem; background: rgba(255,255,255,.10);
+  overflow: visible; touch-action: none; cursor: ns-resize; }
+.vol-track::before { content: ""; position: absolute; inset: -1rem -1.2rem; }  /* bigger touch target */
+.vol-track i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 1rem;
+  background: linear-gradient(to top, var(--cpu), var(--gpu)); box-shadow: 0 0 1.2rem color-mix(in srgb, var(--gpu) 45%, transparent);
+  transition: height .25s ease; }
+.vol.dragging .vol-track i { transition: none; }
+.vol-track i::after { content: ""; position: absolute; left: 50%; top: -.9rem; width: 1.8rem; height: 1.8rem; margin-left: -.9rem;
+  border-radius: 50%; background: #f4f6fa; box-shadow: 0 .3rem 1rem rgba(0,0,0,.45); }
+.vol-track b { position: absolute; right: 2.4rem; transform: translateY(50%); padding: .3rem .7rem; border-radius: .8rem;
+  background: rgba(10,12,18,.85); font-size: 1.2rem; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.vol.dragging .vol-track b { opacity: 1; }
+.vol-mute { width: 3.4rem; height: 3.4rem; border-radius: 50%; border: 0; background: rgba(255,255,255,.06); display: grid; place-items: center; }
+.vol-mute svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vol-mute .i-off { display: none; }
+.vol.muted .vol-mute .i-on { display: none; }
+.vol.muted .vol-mute .i-off { display: block; stroke: var(--hot); }
+.vol.muted .vol-track i { background: rgba(255,255,255,.25); box-shadow: none; }
+.lowbadge { right: 6.6rem; }
+@media (orientation: portrait) { .media-card > .vol { top: 1.4rem; bottom: 1.4rem; } }
