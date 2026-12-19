@@ -12,7 +12,7 @@ header {
 .brand { display: flex; gap: 12px; align-items: center; }
 .brand h1 { margin: 0; font-size: 18px; letter-spacing: .02em; }
 .brand small { color: var(--muted); }
-.logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #5eead4, #a78bfa 60%, #fdba74); box-shadow: 0 0 18px rgba(94,234,212,.25); }
+.logo { width: 40px; height: 40px; }
 .head-actions { display: flex; gap: 10px; align-items: center; }
 .status { color: var(--muted); margin-right: 6px; }
 .status.ok { color: #4ade80; } .status.err { color: var(--danger); }
@@ -37,6 +37,8 @@ label.block { display: block; margin-top: 12px; } label.block input { display: b
 label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; color: var(--text); }
 label.check small { color: var(--muted); }
 .row { display: flex; gap: 14px; align-items: center; margin-top: 10px; } .row.wrap { flex-wrap: wrap; } .grow { flex: 1; min-width: 220px; }
+input.full { width: 100%; margin-top: 6px; }
+label.block select { display: block; width: 100%; margin-top: 4px; }
 .choices { display: flex; gap: 12px; flex-wrap: wrap; }
 .choice { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 16px; min-width: 200px; }
 .choice small { color: var(--muted); }

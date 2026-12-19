@@ -102,12 +102,15 @@ async function renderDisks() {
   $("disks").innerHTML = mounts.map((m, i) => `<div class="item"><input type="checkbox" data-i="${i}" ${useDefault || chosen.has(m.path) ? "checked" : ""}>` +
     `<span class="sub">${esc(m.path)} · ${Math.round(m.total / GB)} GB</span><input type="text" data-l="${i}" value="${esc(chosen.get(m.path) || "")}" placeholder="Name"></div>`).join("")
     || `<div class="empty">No disks found.</div>`;
-  const update = () => {
-    cfg.disks = mounts.map((m, i) => ({ path: m.path, label: document.querySelector(`[data-l="${i}"]`).value.trim() || m.path,
+  const defName = (p) => p === "/" ? "System" : /^\/(var\/)?home\/[^/]+$/.test(p) ? "Home" : p.split("/").filter(Boolean).pop() || p;
+  mounts.forEach((m, i) => { document.querySelector(`[data-l="${i}"]`).placeholder = defName(m.path); });
+  const update = (dirty = true) => {
+    cfg.disks = mounts.map((m, i) => ({ path: m.path, label: document.querySelector(`[data-l="${i}"]`).value.trim() || defName(m.path),
       on: document.querySelector(`[data-i="${i}"]`).checked })).filter((d) => d.on).map(({ path, label }) => ({ path, label }));
-    markDirty();
+    if (dirty) markDirty();
   };
-  $("disks").querySelectorAll("input").forEach((e) => e.addEventListener("input", update));
+  if (useDefault && mounts.length) update(false);  // save exactly what's ticked, not "default"
+  $("disks").querySelectorAll("input").forEach((e) => e.addEventListener("input", () => update()));
 }
 
 /* ---------- audio outputs ---------- */
@@ -123,8 +126,28 @@ async function renderOutputs() {
   }));
 }
 
+/* ---------- screenshot tool ---------- */
+const TOOL_NAMES = { flameshot: "Flameshot", spectacle: "Spectacle", "gnome-screenshot": "GNOME Screenshot", ksnip: "ksnip" };
+async function renderShotTool() {
+  const have = await fetch("/api/screenshot-tools").then((r) => r.json()).catch(() => []);
+  const cur = (cfg.screenshot_command || "").trim(), key = cur.toLowerCase().replace(/ /g, "-");
+  const sel = $("shot-tool");
+  sel.innerHTML = `<option value="">Automatic${have.length ? ` (${TOOL_NAMES[have[0]]})` : ""}</option>` +
+    Object.keys(TOOL_NAMES).map((k) => `<option value="${k}"${have.includes(k) ? "" : " disabled"}>${TOOL_NAMES[k]}${have.includes(k) ? "" : " (not installed)"}</option>`).join("") +
+    `<option value="__custom">Custom command…</option>`;
+  const custom = cur && !(key in TOOL_NAMES);
+  sel.value = custom ? "__custom" : key in TOOL_NAMES ? key : "";
+  $("shot-cmd").hidden = !custom; $("shot-cmd").value = custom ? cur : "";
+  sel.onchange = () => {
+    $("shot-cmd").hidden = sel.value !== "__custom";
+    cfg.screenshot_command = sel.value === "__custom" ? $("shot-cmd").value.trim() : sel.value;
+    markDirty();
+  };
+  $("shot-cmd").oninput = () => { cfg.screenshot_command = $("shot-cmd").value.trim(); markDirty(); };
+}
+
 /* ---------- simple fields ---------- */
-const FIELDS = ["locale", "screenshot_command", "accent_cpu", "accent_gpu"];
+const FIELDS = ["locale", "accent_cpu", "accent_gpu"];
 const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur"];
 function bindFields() {
   FIELDS.forEach((k) => { $(k).value = cfg[k] || ""; $(k).addEventListener("input", () => { cfg[k] = $(k).value.trim(); markDirty(); }); });
@@ -247,6 +270,6 @@ window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.ke
     if (wide) { cfg.screen = wide.connector; dirty = true; }
   }
   renderScreens(); setRatio(); renderBackground(); renderApps(); renderActions(); renderCity(); bindFields();
-  await Promise.all([renderDisks(), renderOutputs()]);
+  await Promise.all([renderDisks(), renderOutputs(), renderShotTool()]);
   status(dirty ? "Unsaved changes" : "");
 })();

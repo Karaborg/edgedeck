@@ -138,12 +138,18 @@ class EdgeDeck(Gtk.Application):
     # ---------- app lifecycle ----------
     def do_startup(self):
         Gtk.Application.do_startup(self)
+        Gtk.Window.set_default_icon_name(APP_ID)
         if not self.start_server():
             return
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
         Gdk.Display.get_default().get_monitors().connect("items-changed", lambda *a: self.place_panel())
         GLib.timeout_add_seconds(2, self.watch_config)
         GLib.timeout_add_seconds(5, self.ping)
+        try:
+            from tray import Tray
+            self.tray = Tray(self, APP_ID, lambda: self.show_settings(), self.quit_all)
+        except Exception as ex:  # no tray on this desktop: EdgeDeck still works from the app menu
+            print("tray:", ex, flush=True)
 
     def do_activate(self):
         if not self.port:
@@ -276,6 +282,12 @@ class EdgeDeck(Gtk.Application):
         self.settings = win
         win.present()
 
+    def quit_all(self):
+        if self.held:
+            self.release()
+            self.held = False
+        self.quit()
+
     def on_settings_closed(self, win):
         self.settings = None
         return False
@@ -286,10 +298,7 @@ class EdgeDeck(Gtk.Application):
         except Exception:
             return
         if msg.get("type") == "quit":
-            if self.held:
-                self.release()
-                self.held = False
-            self.quit()
+            self.quit_all()
         elif msg.get("type") == "saved":
             self.apply_config(force=True)
 

@@ -29,6 +29,16 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.1" date="2026-12-19">
+      <description>
+        <ul>
+          <li>The panel no longer shows in the taskbar; EdgeDeck has a tray icon instead (KDE Plasma)</li>
+          <li>All disks show by default</li>
+          <li>Screenshot tool is picked from a list (Flameshot, Spectacle, GNOME Screenshot, ksnip, or your own command)</li>
+          <li>The EdgeDeck icon shows in the settings window</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-19">
       <description><p>First release.</p></description>
     </release>

@@ -53,8 +53,9 @@ WRAPPERS = ("python3", "python", "bash", "sh", "wine64-preloader", "wine-preload
 
 
 class Sampler:
-    def __init__(self, get_config):
+    def __init__(self, get_config, all_disks=None):
         self.get_config = get_config
+        self.all_disks = all_disks  # used when the config doesn't pick disks
         self.lock = threading.Lock()
         self.data = {}
         self.prev_cpu = self.prev_net = self.prev_energy = None
@@ -356,8 +357,11 @@ class Sampler:
 
     # ---- disks ----
     def disks(self):
-        entries = self.get_config().get("disks") or [{"path": "/", "label": "System"},
-                                                     {"path": os.path.expanduser("~"), "label": "Home"}]
+        entries = self.get_config().get("disks")
+        if not entries:
+            if self.all_disks and (time.time() - getattr(self, "_all_t", 0) > 60 or not hasattr(self, "_all")):
+                self._all, self._all_t = self.all_disks(), time.time()
+            entries = [{"path": m["path"], "label": m.get("label")} for m in getattr(self, "_all", [])] or [{"path": "/", "label": "System"}]
         out, seen = [], set()
         for e in entries:
             mnt, label = (e.get("path"), e.get("label")) if isinstance(e, dict) else (e, None)

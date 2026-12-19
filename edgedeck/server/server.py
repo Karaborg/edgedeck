@@ -88,22 +88,26 @@ KWIN_SCRIPT = "edgedeck-mainscreen"
 
 
 def apply_integration():
+    """KDE Plasma: install and (re)load EdgeDeck's KWin script. It always hides the panel window
+    from the taskbar, and optionally keeps new windows off the touch screen."""
     cfg = load_config()
-    if not shutil.which("kwriteconfig6"):
+    if not shutil.which("kwriteconfig6") or not shutil.which("busctl"):
         return
-    enabled = bool(cfg.get("keep_windows_off_panel")) and bool(cfg.get("screen"))
     dest = os.path.expanduser(f"~/.local/share/kwin/scripts/{KWIN_SCRIPT}")
     try:
-        if enabled:
-            if os.path.isdir(dest):
-                shutil.rmtree(dest)
-            shutil.copytree(os.path.join(ROOT, "kwin", KWIN_SCRIPT), dest)
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        shutil.copytree(os.path.join(ROOT, "kwin", KWIN_SCRIPT), dest)
         kw = ["kwriteconfig6", "--file", "kwinrc"]
-        subprocess.run(kw + ["--group", f"Script-{KWIN_SCRIPT}", "--key", "PanelScreen", cfg.get("screen", "")], timeout=3)
-        subprocess.run(kw + ["--group", "Plugins", "--key", f"{KWIN_SCRIPT}Enabled", "true" if enabled else "false"], timeout=3)
-        bus = ["busctl", "--user", "call", "org.kde.KWin"]
-        subprocess.run(bus + ["/Scripting", "org.kde.kwin.Scripting", "unloadScript", "s", KWIN_SCRIPT], capture_output=True, timeout=3)
-        subprocess.run(bus + ["/KWin", "org.kde.KWin", "reconfigure"], capture_output=True, timeout=3)
+        grp = ["--group", f"Script-{KWIN_SCRIPT}"]
+        subprocess.run(kw + grp + ["--key", "PanelScreen", cfg.get("screen", "")], timeout=3)
+        subprocess.run(kw + grp + ["--key", "KeepWindowsOff", "true" if cfg.get("keep_windows_off_panel") else "false"], timeout=3)
+        subprocess.run(kw + ["--group", "Plugins", "--key", f"{KWIN_SCRIPT}Enabled", "true"], timeout=3)  # loads at login
+        bus = ["busctl", "--user", "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"]
+        subprocess.run(bus + ["unloadScript", "s", KWIN_SCRIPT], capture_output=True, timeout=3)
+        subprocess.run(bus + ["loadScript", "ss", os.path.join(dest, "contents", "code", "main.js"), KWIN_SCRIPT],
+                       capture_output=True, timeout=3)
+        subprocess.run(bus + ["start"], capture_output=True, timeout=3)
     except Exception as ex:
         print("kwin integration:", ex, flush=True)
 
@@ -339,6 +343,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(appmod.installed_apps())
         if path == "/api/outputs":
             return self.send_json(actions.sinks())
+        if path == "/api/screenshot-tools":
+            return self.send_json(actions.screenshot_tools())
         if path == "/api/catalog":
             return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
         if path == "/api/mounts":
@@ -421,7 +427,16 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"ok": True, "out": res, "state": button_state()})
 
 
-SAMPLER = Sampler(load_config)
+def default_disks():
+    out = []
+    for m in mounts():
+        p = m["path"]
+        label = "System" if p == "/" else "Home" if p == os.path.expanduser("~") else os.path.basename(p.rstrip("/")) or p
+        out.append({"path": p, "label": label})
+    return out
+
+
+SAMPLER = Sampler(load_config, default_disks)
 
 
 def main():

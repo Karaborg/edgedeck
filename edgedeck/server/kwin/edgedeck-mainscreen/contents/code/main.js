@@ -1,29 +1,34 @@
-// Touching the panel moves the cursor there, so KWin opens new windows on the touch screen.
-// Some apps also restore a saved position right after opening. For the first few seconds of a
-// new window's life, move it fully onto the main screen if it overlaps the touch screen.
-// The EdgeDeck panel itself is left alone. The touch screen comes from EdgeDeck's settings.
+// EdgeDeck's KWin helper (KDE Plasma).
+// 1. The panel window never shows in the taskbar, task switcher or pager.
+// 2. Optional: touching the panel moves the cursor there, so KWin opens new windows on the touch
+//    screen, and some apps restore a saved position right after opening. For the first few
+//    seconds of a new window's life, move it fully onto the main screen if it overlaps the panel.
 const PANEL = readConfig("PanelScreen", "");
+const KEEP_OFF = String(readConfig("KeepWindowsOff", "true")) === "true";
 const WATCH_MS = 4000;
 
-function panelOutput() {
-    const s = workspace.screens;
-    for (let i = 0; i < s.length; i++) if (s[i].name === PANEL) return s[i];
-    return null;
+function isPanelWindow(w) {
+    return (w.caption || "").indexOf("EdgeDeck Panel") >= 0;
 }
-function mainOutput() {
-    const s = workspace.screens;
-    for (let i = 0; i < s.length; i++) if (s[i].name !== PANEL) return s[i];
-    return null;
+function hidePanel(w) {
+    if (w && isPanelWindow(w)) {
+        w.skipTaskbar = true;
+        w.skipPager = true;
+        w.skipSwitcher = true;
+    }
 }
-function isPanel(w) {
-    return w.skipTaskbar || w.fullScreen || (w.caption || "").indexOf("EdgeDeck Panel") >= 0;
+function output(match) {
+    const s = workspace.screens;
+    for (let i = 0; i < s.length; i++) if (match(s[i])) return s[i];
+    return null;
 }
 function overlaps(a, b) {
     return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 function fix(w) {
-    if (!PANEL || !w || !w.normalWindow || isPanel(w) || w.move || w.resize) return;
-    const side = panelOutput(), main = mainOutput();
+    if (!KEEP_OFF || !PANEL || !w || !w.normalWindow || isPanelWindow(w) || w.skipTaskbar || w.fullScreen || w.move || w.resize) return;
+    const side = output(function (o) { return o.name === PANEL; });
+    const main = output(function (o) { return o.name !== PANEL; });
     if (!side || !main) return;
     const fg = w.frameGeometry, g = main.geometry;
     if (!overlaps(fg, side.geometry)) return;
@@ -34,7 +39,10 @@ function fix(w) {
     w.frameGeometry = { x: x, y: y, width: width, height: height };
 }
 function watch(w) {
-    if (!w || !w.normalWindow) return;
+    if (!w) return;
+    hidePanel(w);
+    w.captionChanged.connect(function () { hidePanel(w); });
+    if (!w.normalWindow) return;
     const until = Date.now() + WATCH_MS;
     fix(w);
     const onChange = function () {
@@ -45,4 +53,4 @@ function watch(w) {
 }
 workspace.windowAdded.connect(watch);
 const all = workspace.windowList();
-for (let i = 0; i < all.length; i++) fix(all[i]);
+for (let i = 0; i < all.length; i++) { hidePanel(all[i]); fix(all[i]); }

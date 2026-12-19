@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EdgeDeck Settings</title>
 <link rel="stylesheet" href="settings.css">
+<link rel="icon" href="icon.svg">
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo"></span><div><h1>EdgeDeck</h1><small id="version"></small></div></div>
+  <div class="brand"><img class="logo" src="icon.svg" alt=""><div><h1>EdgeDeck</h1><small id="version"></small></div></div>
   <div class="head-actions">
     <span id="status" class="status"></span>
     <button id="quit" class="ghost">Quit EdgeDeck</button>
@@ -86,7 +87,9 @@
       <h2>Behaviour</h2>
       <label class="check"><input type="checkbox" id="keep_windows_off_panel"> Keep new windows off the touch screen <small>(KDE Plasma)</small></label>
       <label class="check"><input type="checkbox" id="autostart"> Start EdgeDeck when I log in</label>
-      <label class="block">Screenshot command <input id="screenshot_command" placeholder="Empty = auto (Flameshot, Spectacle or GNOME Screenshot)"></label>
+      <label class="block">Screenshot tool
+        <select id="shot-tool"></select></label>
+      <input id="shot-cmd" class="full" placeholder="Command to run, e.g. flameshot gui" hidden>
     </div>
   </section>
 

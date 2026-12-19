@@ -120,22 +120,47 @@ def output_cycle(names):
 
 
 # ---------- screen / session ----------
-def screenshot(custom):
-    if custom:
-        spawn(custom if isinstance(custom, list) else ["sh", "-c", custom])
-        return ""
+# Screenshot tools: (native command, Flatpak id, arguments for "select an area")
+SCREENSHOT_TOOLS = {
+    "flameshot": ("flameshot", "org.flameshot.Flameshot", ["gui"]),
+    "spectacle": ("spectacle", "org.kde.spectacle", ["-r"]),
+    "gnome-screenshot": ("gnome-screenshot", "org.gnome.Screenshot", ["-i"]),
+    "ksnip": ("ksnip", "org.ksnip.ksnip", ["-r"]),
+}
+
+
+def installed_flatpaks():
     ok, out = run(["flatpak", "list", "--app", "--columns=application"])
-    if ok and "org.flameshot.Flameshot" in out.split():
-        spawn(["flatpak", "run", "org.flameshot.Flameshot", "gui"])
-    elif shutil.which("flameshot"):
-        spawn(["flameshot", "gui"])
-    elif shutil.which("spectacle"):
-        spawn(["spectacle", "-r"])
-    elif shutil.which("gnome-screenshot"):
-        spawn(["gnome-screenshot", "-i"])
-    else:
-        return "no tool"
-    return ""
+    return set(out.split()) if ok else set()
+
+
+def screenshot_tools():
+    """Which tools are installed, for the settings page."""
+    fps = installed_flatpaks()
+    return [k for k, (cmd, fp, _) in SCREENSHOT_TOOLS.items() if shutil.which(cmd) or fp in fps]
+
+
+def screenshot(choice):
+    """choice: "" (auto), a tool name from SCREENSHOT_TOOLS, or any shell command."""
+    choice = (choice or "").strip() if isinstance(choice, str) else choice
+    if isinstance(choice, list):
+        spawn(choice)
+        return ""
+    key = (choice or "").lower().replace(" ", "-")
+    tools = [key] if key in SCREENSHOT_TOOLS else list(SCREENSHOT_TOOLS) if not choice else []
+    if not tools:
+        spawn(["sh", "-c", choice])  # a custom command
+        return ""
+    fps = installed_flatpaks()
+    for t in tools:
+        cmd, fp, args = SCREENSHOT_TOOLS[t]
+        if shutil.which(cmd):
+            spawn([cmd, *args])
+            return ""
+        if fp in fps:
+            spawn(["flatpak", "run", fp, *args])
+            return ""
+    return "not installed"
 
 
 def screens_off(pause_media):

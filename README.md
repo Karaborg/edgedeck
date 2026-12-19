@@ -106,7 +106,7 @@ edgedeck/server/        the service: stats, apps, quick actions, web pages
   web/                  panel (index.html) and settings (settings.html)
   kwin/                 KDE script that keeps new windows off the touch screen
 flatpak/                Flatpak manifest
-data/                   desktop file, icon, AppStream metadata
+data/                   desktop file, AppStream metadata (the icon is edgedeck/server/web/icon.svg)
 ```
 
 ## Troubleshooting

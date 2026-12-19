@@ -23,7 +23,7 @@ jobs:
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
       - name: Check the service code
-        run: python3 -m py_compile edgedeck/app.py edgedeck/server/*.py
+        run: python3 -m py_compile edgedeck/*.py edgedeck/server/*.py
 
       - name: Build
         run: |
