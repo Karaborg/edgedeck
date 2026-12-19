@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.11" date="2026-12-19">
+      <description><p>Fix: the update button always installs the newest release (it could pick the previous one right after a release). Updated README and screenshot.</p></description>
+    </release>
     <release version="0.1.10" date="2026-12-19">
       <description><p>Volume slider: thinner and quieter colours, and it stays inside the media card.</p></description>
     </release>
