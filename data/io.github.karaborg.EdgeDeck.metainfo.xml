@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.6.1" date="2026-12-20">
+      <description><p>Steam: switch between recently played and most played games.</p></description>
+    </release>
     <release version="0.6.0" date="2026-12-20">
       <description>
         <ul>

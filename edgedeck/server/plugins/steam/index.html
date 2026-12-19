@@ -7,7 +7,10 @@
   body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.6rem 0 2.4rem; }
   h1 { text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   .top { display: flex; align-items: center; gap: 1.2rem; padding: 0 2.6rem 0 6.4rem; min-height: 2.6rem; }
-  .top .now { font-size: 1.3rem; color: var(--good); } .top .count { margin-left: auto; font-size: 1.15rem; color: var(--muted); }
+  .top .now { font-size: 1.3rem; color: var(--good); } .top .count { font-size: 1.15rem; color: var(--muted); }
+  .seg { margin-left: auto; display: flex; padding: .3rem; border-radius: 1.2rem; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .seg button { border: 0; background: transparent; font-size: 1.25rem; padding: .55rem 1.3rem; border-radius: .9rem; color: var(--muted); }
+  .seg button.on { background: rgba(255,255,255,.12); color: var(--text); font-weight: 600; }
   .row { flex: 1; min-height: 0; display: flex; gap: 1.4rem; overflow-x: auto; overflow-y: hidden; padding: .4rem 2.6rem .6rem 6.4rem;
     scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
   .row::-webkit-scrollbar { display: none; }
@@ -34,7 +37,8 @@
 </head>
 <body>
   <h1>Steam</h1>
-  <div class="top"><span class="now" id="now"></span><span class="count" id="count"></span></div>
+  <div class="top"><span class="now" id="now"></span><span class="count" id="count"></span>
+    <div class="seg"><button data-s="recent" class="on">Recently played</button><button data-s="most">Most played</button></div></div>
   <div class="row" id="row"></div>
 <script src="/plugin-sdk.js"></script>
 <script>
@@ -47,14 +51,25 @@
     const d = (Date.now() / 1000 - t) / 86400;
     return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} days ago` : d < 365 ? `${Math.floor(d / 30)} months ago` : `${Math.floor(d / 365)} y ago`;
   }
-  let games = [], shownKey = "";
+  let games = [], shownKey = "", sort = "recent", lastData = null;
+  try { sort = localStorage.getItem("steam-sort") || "recent"; } catch {}  // may be unavailable in the sandbox
+  document.querySelectorAll(".seg button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.s === sort);
+    b.onclick = () => {
+      sort = b.dataset.s;
+      try { localStorage.setItem("steam-sort", sort); } catch {}
+      document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+      shownKey = ""; if (lastData) render(lastData); $("row").scrollLeft = 0;
+    };
+  });
   function render(d) {
-    games = d.games;
+    lastData = d;
+    games = d.games.slice().sort(sort === "most" ? (a, b) => b.minutes - a.minutes || b.last_played - a.last_played : (a, b) => b.last_played - a.last_played);
     if (!d.installed) { $("row").innerHTML = `<div class="empty">Steam isn't installed.</div>`; return; }
     const playing = games.find((g) => g.playing);
     $("now").textContent = playing ? `● Playing ${playing.name}` : "";
-    $("count").textContent = `${games.length} games · most recent first`;
-    const key = games.map((g) => g.appid + g.playing + g.updating + g.progress).join("|");
+    $("count").textContent = `${games.length} games`;
+    const key = sort + games.map((g) => g.appid + g.playing + g.updating + g.progress).join("|");
     if (key === shownKey) return;  // don't reset the scroll position
     shownKey = key;
     $("row").innerHTML = games.map((g) => `<div class="game ${g.playing ? "playing" : ""}" data-id="${g.appid}">` +
