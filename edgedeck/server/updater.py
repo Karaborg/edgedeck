@@ -40,10 +40,23 @@ def check(current, force=False):
             return _state["info"]
     info = {"current": current, "latest": None, "available": False, "installable": False, "error": ""}
     try:
-        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
-                                     headers={"Accept": "application/vnd.github+json", "User-Agent": "EdgeDeck-updater"})
-        rel = json.load(urllib.request.urlopen(req, timeout=8))
-        asset = next((a for a in rel.get("assets", []) if ASSET.match(a.get("name", ""))), None)
+        # The whole release list, not ".../releases/latest": GitHub caches that answer for a while
+        # after a new release, which once made the button install the previous version. The
+        # changing query string also gets past caches in between. Then take the highest version.
+        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases?per_page=30&t={int(time.time())}",
+                                     headers={"Accept": "application/vnd.github+json", "User-Agent": "EdgeDeck-updater",
+                                              "Cache-Control": "no-cache"})
+        rels = json.load(urllib.request.urlopen(req, timeout=8))
+        best = None
+        for r in rels if isinstance(rels, list) else []:
+            if r.get("draft") or r.get("prerelease"):
+                continue
+            a = next((a for a in r.get("assets", []) if ASSET.match(a.get("name", ""))), None)
+            if a and (best is None or parse(r.get("tag_name")) > parse(best[0].get("tag_name"))):
+                best = (r, a)
+        if not best:
+            raise urllib.error.HTTPError(req.full_url, 404, "no release", None, None)
+        rel, asset = best
         latest = rel.get("tag_name", "").lstrip("v")
         info.update(latest=latest, notes_url=rel.get("html_url"), available=parse(latest) > parse(current) and asset is not None)
         if asset:

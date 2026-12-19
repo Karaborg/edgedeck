@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.10" date="2026-12-19">
+      <description><p>Volume slider: thinner and quieter colours, and it stays inside the media card.</p></description>
+    </release>
     <release version="0.1.9" date="2026-12-19">
       <description><p>Volume slider on the media card: drag it to change the system volume, tap the speaker to mute.</p></description>
     </release>
