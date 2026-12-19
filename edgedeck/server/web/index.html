@@ -34,7 +34,9 @@
     <div class="apps" id="apps"></div>
   </section>
 
-  <!-- system -->
+  <!-- system ⇄ apps (plugins) -->
+  <div class="cpager" id="cpager">
+  <div class="ctrack" id="ctrack">
   <section class="card sys-card">
     <div class="engines">
       <div class="engine" id="cpu" style="--accent: var(--cpu)">
@@ -131,6 +133,20 @@
       </div>
     </div>
   </section>
+
+  <section class="card apps-card" id="apps-page">
+    <div class="plug-home" id="plug-home">
+      <div class="eyebrow">Apps</div>
+      <div class="plug-grid" id="plug-grid"></div>
+    </div>
+    <div class="plug-view" id="plug-view" hidden>
+      <button class="plug-back" id="plug-back" aria-label="Back to apps"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <iframe id="plug-frame" sandbox="allow-scripts" title="Plugin"></iframe>
+    </div>
+  </section>
+  </div>
+  <div class="dots" id="cpager-dots"></div>
+  </div>
 
   <!-- media + quick actions -->
   <div class="side">

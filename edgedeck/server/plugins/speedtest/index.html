@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr auto; gap: 1.6rem 2.4rem; padding: 2rem 2.6rem 2.4rem 6.4rem; }
+  .gauge { grid-row: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  .gauge svg { width: 100%; max-height: 78%; }
+  .track { stroke: rgba(255,255,255,.07); } .arc { stroke: var(--cpu); transition: stroke-dashoffset .4s ease, stroke .3s; }
+  .arc.up { stroke: var(--gpu); }
+  .big { font-size: 5.6rem; font-weight: 250; letter-spacing: -.03em; fill: var(--text); }
+  .unit { font-size: 1.6rem; fill: var(--muted); }
+  .phase { margin-top: .2rem; font-size: 1.5rem; color: var(--muted); min-height: 2rem; }
+  .side { display: flex; flex-direction: column; gap: 1.2rem; justify-content: center; min-height: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .stat { padding: 1.2rem 1.4rem; border-radius: 1.6rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .stat b { display: block; font-size: 2.6rem; font-weight: 400; margin-top: .3rem; }
+  .stat small { color: var(--muted); font-size: 1.1rem; }
+  #start { font-size: 1.8rem; padding: 1.2rem; border-radius: 1.6rem; }
+  #start:disabled { opacity: .5; }
+  .err { color: var(--hot); font-size: 1.3rem; min-height: 1.6rem; }
+  .hist { display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
+  .bars { display: flex; align-items: flex-end; gap: .5rem; height: 7rem; }
+  .bars i { flex: 1; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
+  .bars i:last-child { background: var(--cpu); }
+  .bars:empty::after { content: "No tests yet"; color: var(--muted); font-size: 1.2rem; align-self: center; }
+</style>
+</head>
+<body>
+  <div class="gauge">
+    <svg viewBox="0 0 220 150">
+      <path class="track" d="M20 130 A90 90 0 1 1 200 130" fill="none" stroke-width="14" stroke-linecap="round"/>
+      <path class="arc" id="arc" d="M20 130 A90 90 0 1 1 200 130" fill="none" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="424" stroke-dashoffset="424"/>
+      <text x="110" y="112" text-anchor="middle" class="big" id="num">–</text>
+      <text x="110" y="140" text-anchor="middle" class="unit" id="unit">Mbit/s</text>
+    </svg>
+    <div class="phase" id="phase">Ready</div>
+  </div>
+  <div class="side">
+    <div class="eyebrow">Speed test</div>
+    <div class="stats">
+      <div class="stat"><small>Ping</small><b id="ping">–</b><small>ms</small></div>
+      <div class="stat"><small>Download</small><b id="down">–</b><small>Mbit/s</small></div>
+      <div class="stat"><small>Upload</small><b id="up">–</b><small>Mbit/s</small></div>
+    </div>
+    <button class="primary" id="start">Start test</button>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="hist">
+    <div class="eyebrow">Last tests · download</div>
+    <div class="bars" id="bars"></div>
+  </div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ARC = 424, SCALE = [10, 50, 100, 250, 500, 1000, 2500];  // the gauge scales to the speed
+  function gauge(v, kind) {
+    const max = SCALE.find((m) => (v || 0) <= m) || 5000;
+    $("arc").style.strokeDashoffset = ARC * (1 - Math.min(1, (v || 0) / max));
+    $("arc").classList.toggle("up", kind === "upload");
+    $("num").textContent = v == null ? "–" : v >= 100 ? Math.round(v) : v.toFixed(1);
+  }
+  const fmt = (v) => v == null ? "–" : v >= 100 ? Math.round(v) : v.toFixed(1);
+  const PHASE = { idle: "Ready", ping: "Measuring ping…", download: "Download…", upload: "Upload…", done: "Done", error: "Didn't work" };
+  let timer = null;
+  async function poll() {
+    let s;
+    try { s = await edgedeck.call("status"); } catch (e) { $("err").textContent = e.message; return; }
+    $("phase").textContent = PHASE[s.phase] || s.phase;
+    $("ping").textContent = s.ping ?? "–"; $("down").textContent = fmt(s.down); $("up").textContent = fmt(s.up);
+    $("err").textContent = s.error || "";
+    const running = ["ping", "download", "upload"].includes(s.phase);
+    $("start").disabled = running;
+    $("start").textContent = running ? "Testing…" : s.phase === "done" ? "Test again" : "Start test";
+    gauge(running ? s.live : s.down, s.phase);
+    if (running) timer = setTimeout(poll, 400);
+    else { clearTimeout(timer); if (s.phase === "done") history(); }
+  }
+  async function history() {
+    const h = await edgedeck.call("history").catch(() => []);
+    const last = h.slice(-14), max = Math.max(1, ...last.map((x) => x.down || 0));
+    $("bars").innerHTML = last.map((x) => `<i style="height:${Math.max(4, (x.down || 0) / max * 100)}%" title="${x.when}"></i>`).join("");
+  }
+  $("start").onclick = async () => { $("start").disabled = true; await edgedeck.call("start").catch(() => {}); poll(); };
+  poll(); history();
+</script>
+</body>
+</html>

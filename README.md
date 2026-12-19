@@ -22,8 +22,10 @@ upright: on an upright screen the panel stacks vertically.
   play/pause, next and previous, plus a slim **volume slider** on the right edge (tap the speaker to mute).
 - **Devices:** swipe the media card sideways to see the batteries of wireless mice, keyboards,
   headsets, gamepads and phones. Low batteries turn red, and a popup in the middle of the panel tells you (close it, or jump to the devices).
-- **App buttons:** tap to open an app, or to bring it to the front if it's already open. Hold to
-  close it. A green dot shows which apps are running.
+- **App buttons:** up to 8 apps. Tap to open one, or to bring it to the front if it's already open.
+  Hold to close it. A green dot shows which apps are running.
+- **Apps page (plugins):** swipe the middle panel sideways to open plugins. The first one is a
+  **Speed test** (ping, download, upload, history). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,
   lock, play/pause, sleep, restart, shut down, or run your own command. Each one is Tap or Hold
   (a 1-second press, so a stray touch does nothing).
@@ -91,7 +93,8 @@ restarts itself. Your settings stay.
 | --- | --- |
 | Panel screen | The screen the panel fills: your small touch screen, not the monitor you work on. You get a warning if you pick your biggest screen. |
 | Orientation | Automatic (keep the system's rotation), landscape, portrait turned left or right, or upside down. On KDE Plasma EdgeDeck rotates the screen for you. |
-| App buttons | Any app from your app menu, in the order you like. |
+| App buttons | Up to 8 apps from your app menu, in the order you like. |
+| Plugins | Turn plugins on or off; each shows what it needs (internet, apps, accounts) first. |
 | Quick actions | Up to 8 buttons, in your order, each Tap or Hold. Add your own command with a label. |
 | Weather | Search your city. °C or °F, 24- or 12-hour clock, and the language for dates. |
 | Disks | Which disks to show, short names (up to 12 letters), and the order (as listed, or fullest first). |
@@ -161,7 +164,9 @@ edgedeck/server/         the service, runs on the host
   apps.py                app buttons from .desktop files
   actions.py             quick actions, volume, screenshot tools
   updater.py             update check and install from GitHub releases
-  web/                   panel (index.html, app.js, style.css) and settings (settings.*)
+  plugins.py             plugin loader and the bridge to plugin backends
+  plugins/               built-in plugins (speedtest/)
+  web/                   panel (index.html, app.js, style.css), settings (settings.*), plugin SDK
   kwin/                  KDE script: hides the panel from the taskbar, keeps windows off it
 flatpak/                 Flatpak manifest
 data/                    desktop file and AppStream metadata (the icon is edgedeck/server/web/icon.svg)

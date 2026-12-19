@@ -620,6 +620,68 @@ $("alert-show").addEventListener("click", (e) => { e.stopPropagation(); closeAle
 $("alert").addEventListener("click", (e) => { if (e.target === $("alert")) closeAlert(); });
 $("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePage(PAGES.indexOf("devices")); });
 
+/* ───────── middle panel: system ⇄ apps, plugins ───────── */
+let CPAGES = ["system"], cPage = 0, openPlugin = null;
+function showCenterPage(i) {
+  cPage = Math.max(0, Math.min(CPAGES.length - 1, i));
+  $("ctrack").style.transform = `translateX(-${cPage * 100}%)`;
+  dots($("cpager-dots"), CPAGES.length, cPage);
+}
+async function setupPlugins() {
+  let list = [];
+  try { list = (await fetch("/api/plugins").then((r) => r.json())).filter((p) => p.enabled); } catch {}
+  CPAGES = list.length ? ["system", "apps"] : ["system"];
+  $("apps-page").hidden = !list.length;
+  $("plug-grid").innerHTML = list.map((p) => `<button class="plug-tile" data-id="${esc(p.id)}">` +
+    `${p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
+    `<b>${esc(p.name)}</b><span>${esc(p.description)}</span></button>`).join("");
+  $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => { if (!cSwiped) openPluginView(t.dataset.id); }));
+  showCenterPage(0);
+  const want = new URLSearchParams(location.hash.slice(1)).get("open");  // developer aid, see app.py
+  if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want); }
+}
+function openPluginView(id) {
+  openPlugin = id;
+  $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html`;
+  $("plug-home").hidden = true; $("plug-view").hidden = false;
+}
+function closePluginView() {
+  openPlugin = null;
+  $("plug-frame").src = "about:blank";
+  $("plug-view").hidden = true; $("plug-home").hidden = false;
+}
+$("plug-back").addEventListener("click", closePluginView);
+// Calls from the open plugin's frame. The plugin id comes from which frame is open, not from the message.
+window.addEventListener("message", async (e) => {
+  const frame = $("plug-frame");
+  if (!openPlugin || e.source !== frame.contentWindow || !e.data) return;
+  if (e.data.edgedeck === "close") { closePluginView(); return; }
+  if (e.data.edgedeck !== "call") return;
+  const pid = openPlugin, { seq, action, payload } = e.data;
+  let reply;
+  try {
+    if (!/^[a-z0-9_-]{1,40}$/i.test(String(action))) throw new Error("bad action");
+    const r = await post(`/api/plugin/${encodeURIComponent(pid)}/${encodeURIComponent(action)}`, payload || {});
+    reply = r.ok ? { ok: true, result: r.result } : { ok: false, error: r.error };
+  } catch (err) { reply = { ok: false, error: String(err.message || err) }; }
+  if (openPlugin === pid) frame.contentWindow.postMessage({ edgedeck: "reply", seq, ...reply }, "*");
+});
+let cSwiped = false;
+(() => {
+  const pager = $("cpager");
+  let x0 = null, y0 = null;
+  pager.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; cSwiped = false; });
+  pager.addEventListener("pointerup", (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    x0 = null;
+    if (!openPlugin && CPAGES.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      cSwiped = true; showCenterPage(cPage + (dx < 0 ? 1 : -1)); setTimeout(() => { cSwiped = false; }, 50);
+    }
+  });
+  pager.addEventListener("click", (e) => { if (cSwiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
 /* ───────── hide the cursor (touch screen) ───────── */
 let cursorTimer;
 document.addEventListener("pointermove", () => {
@@ -652,6 +714,7 @@ document.addEventListener("pointermove", () => {
   }
 
   setupPager();
+  setupPlugins();
   tickClock(); setInterval(tickClock, 1000);
   pollStats(); setInterval(pollStats, 1000);
   pollMedia(); setInterval(pollMedia, 1500);

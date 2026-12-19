@@ -29,6 +29,15 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.2.0" date="2026-12-20">
+      <description>
+        <ul>
+          <li>Plugins: swipe the middle panel sideways to the Apps page. Plugins run sandboxed and say what they need before you turn them on</li>
+          <li>First plugin: Speed test, with ping, download, upload and a history</li>
+          <li>App buttons are limited to 8, so they stay readable</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.14" date="2026-12-20">
       <description><p>Low battery now shows as a large popup in the middle of the panel, with "Show devices" and a close button. Closing it hides the warning for that device until its battery drops 5% more, or until it has been charged.</p></description>
     </release>

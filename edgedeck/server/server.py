@@ -22,12 +22,15 @@ from urllib.parse import parse_qs, urlparse, unquote
 import actions
 import apps as appmod
 import updater
+import plugins as plugmod
 import devices as devmod
 from stats import Sampler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(ROOT, "web")
 VERSION = (open(os.path.join(ROOT, "VERSION")).read().strip() if os.path.exists(os.path.join(ROOT, "VERSION")) else "dev")
+
+MAX_APPS = 8  # more don't fit readably on the panel
 
 DEFAULT_CONFIG = {
     "screen": "",                 # connector name of the touch screen, e.g. "DP-3"
@@ -51,6 +54,7 @@ DEFAULT_CONFIG = {
     "device_kinds": {},           # {"<device id>": "mouse"}: icon override
     "hidden_devices": [],
     "disk_order": "config",       # or "fullest"
+    "plugins": {},                # {"speedtest": {"enabled": true, ...its own settings}}
     "card_opacity": 80,           # 0 = see-through cards, 100 = solid
     "card_blur": False,           # frosted glass behind the cards (costs CPU)   # the animated background costs ~10% of a CPU core
     "orientation": "auto",        # auto (leave it to the system) | landscape | portrait-left | portrait-right
@@ -310,7 +314,7 @@ def refresh_session_env():
 def layout():
     cfg = load_config()
     acts = [actions.describe(a, cfg.get("action_hold")) for a in cfg.get("actions", [])]
-    return {"version": VERSION, "rev": STATE["mtime"], "apps": [a.public() for a in STATE["apps"]],
+    return {"version": VERSION, "rev": STATE["mtime"], "apps": [a.public() for a in STATE["apps"][:MAX_APPS]],
             "actions": [dict(a, index=i) for i, a in enumerate(acts) if a]}
 
 
@@ -466,6 +470,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(actions.screenshot_tools())
         if path == "/api/devices":
             return self.send_json(devmod.all_devices())
+        if path == "/api/plugins":
+            cfg = load_config()
+            on = {m["id"] for m in plugmod.enabled(cfg)}
+            return self.send_json([dict(m, enabled=m["id"] in on) for m in plugmod.manifests()])
+        if path.startswith("/plugins/"):
+            _, _, pid, *rest = path.split("/")
+            fp = plugmod.file_path(pid, "/".join(rest))
+            if not fp or fp.endswith(".py"):
+                return self.send_error(404)
+            return self.send_file(fp)
         if path == "/api/catalog":
             return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
         if path == "/api/mounts":
@@ -545,6 +559,14 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("config must be an object")
                 save_config(cfg)
                 return self.send_json({"ok": True, "rev": STATE["mtime"]})
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
+        if len(parts) == 4 and parts[:2] == ["api", "plugin"]:
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                payload = json.loads(self.rfile.read(min(n, 1 << 20)) or b"{}") if n else {}
+                res = plugmod.call(parts[2], parts[3], payload, load_config(), os.path.dirname(STATE["config_path"]))
+                return self.send_json({"ok": True, "result": res})
             except Exception as ex:
                 return self.send_json({"ok": False, "error": str(ex)}, 400)
         if len(parts) == 4 and parts[:2] == ["api", "app"] and parts[2].isdigit():

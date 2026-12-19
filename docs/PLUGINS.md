@@ -1,0 +1,51 @@
+# Writing a plugin
+
+Plugins are tiles on the **Apps** page (swipe the middle panel sideways). Tapping a tile opens the
+plugin's screen over the middle panel; the round back button returns to the tiles.
+
+## Files
+
+A plugin is a folder in `edgedeck/server/plugins/<id>/` (`<id>`: lowercase letters, digits and `-`):
+
+| File | |
+| --- | --- |
+| `plugin.json` | `{"id", "name", "description", "version", "icon", "permissions": [...], "default_on": false}` |
+| `index.html` | The plugin's screen. |
+| `icon.svg` | Tile icon (any file named in `icon`). |
+| `backend.py` | Optional. Runs in the EdgeDeck service on the host. |
+
+`permissions` are shown to the user in Settings before they turn the plugin on: `network` (uses the
+internet), `apps` (starts or controls apps on this computer), `accounts` (signs in to an online account).
+
+## The screen
+
+`index.html` runs in a **sandboxed frame**: it can't see EdgeDeck's pages, cookies or token, and it
+can't call the service directly. Include the SDK and use `edgedeck.call()`:
+
+```html
+<link rel="stylesheet" href="/plugin-sdk.css">   <!-- panel colours, 1rem scales with the panel -->
+<script src="/plugin-sdk.js"></script>
+<script>
+  const result = await edgedeck.call("status", { any: "json" });  // runs backend.handle("status", ...)
+  edgedeck.close();                                               // back to the Apps page
+</script>
+```
+
+The panel relays the call to `POST /api/plugin/<id>/<action>`, taking `<id>` from the frame that sent
+it, so a plugin can only reach its own backend.
+
+## The backend
+
+```python
+def handle(action, payload, ctx):
+    # ctx["data_dir"]: this plugin's own folder for saved data (kept across restarts and updates)
+    # ctx["settings"]: this plugin's entry in the config ("plugins": {"<id>": {...}})
+    if action == "status":
+        return {"ok": True}
+    raise ValueError("unknown action")
+```
+
+Return anything JSON can hold. Raise an exception to send an error back to `edgedeck.call()`.
+Keep long work in a thread and let the screen poll (see `plugins/speedtest/` for a complete example).
+Use the Python standard library only, and never store passwords or keys in the config: use the
+user's existing sign-in (for example `~/.aws` profiles) or the system keyring.

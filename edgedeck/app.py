@@ -275,7 +275,9 @@ class EdgeDeck(Gtk.Application):
         win.set_decorated(False)
         win.set_deletable(False)
         web = self.make_web()
-        web.load_uri(self.url())
+        # developer aid: EDGEDECK_OPEN=<plugin id> opens that plugin when the panel starts
+        extra = f"&open={os.environ['EDGEDECK_OPEN']}" if os.environ.get("EDGEDECK_OPEN") else ""
+        web.load_uri(self.url() + extra)
         win.set_child(web)
         win.connect("close-request", lambda *a: True)  # the panel can't be closed by accident
         return win

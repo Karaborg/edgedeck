@@ -1,0 +1,9 @@
+{
+  "id": "speedtest",
+  "name": "Speed test",
+  "description": "Download, upload and ping of your internet connection, with a history.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network"],
+  "default_on": true
+}

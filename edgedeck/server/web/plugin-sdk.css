@@ -1,0 +1,13 @@
+/* Shared look for plugin screens: same colours and sizes as the panel (1rem = 1/60 of the height). */
+:root { --cpu: #5eead4; --gpu: #a78bfa; --ram: #fdba74; --text: #eef1f6; --muted: rgba(238,241,246,.48);
+  --line: rgba(255,255,255,.07); --good: #4ade80; --warn: #fbbf24; --hot: #f87171; font-size: calc(100vh / 46); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: transparent; color: var(--text); overflow: hidden;
+  font-family: "Inter", "Noto Sans", "Cantarell", system-ui, sans-serif; font-feature-settings: "tnum" 1;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: var(--text); border: 1px solid var(--line); background: rgba(255,255,255,.07);
+  border-radius: 1.2rem; padding: .8rem 1.6rem; cursor: pointer; }
+button:active { transform: scale(.96); background: rgba(255,255,255,.14); }
+button.primary { background: var(--cpu); color: #062a24; border: 0; font-weight: 700; }
+.muted { color: var(--muted); }
+.eyebrow { font-size: .85rem; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 600; }

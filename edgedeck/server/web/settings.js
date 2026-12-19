@@ -28,8 +28,12 @@ function renderScreens() {
 
 /* ---------- app buttons ---------- */
 const appName = (a) => a.name || installed.find((x) => x.desktop === a.desktop)?.name || a.desktop;
+const MAX_APPS = 8;
 function renderApps() {
   const el = $("apps");
+  $("app-search").disabled = cfg.apps.length >= MAX_APPS;
+  $("app-search").placeholder = cfg.apps.length >= MAX_APPS ? `All ${MAX_APPS} app buttons are used. Remove one to add another.`
+    : `Add an app (${cfg.apps.length}/${MAX_APPS}): type to search your installed apps…`;
   if (!cfg.apps.length) { el.innerHTML = `<li class="empty">No app buttons yet. Search below to add some.</li>`; return; }
   el.innerHTML = cfg.apps.map((a, i) => `<li><img src="/api/icon/desktop:${encodeURIComponent(a.desktop)}" alt="" onerror="this.style.visibility='hidden'">` +
     `<span class="name">${esc(appName(a))}</span><span class="tag">${esc(a.desktop)}</span>` +
@@ -48,6 +52,7 @@ function searchApps() {
     `<span>${esc(a.name)}</span><small>${esc(a.comment).slice(0, 60)}</small></button>`).join("") : `<div class="empty" style="padding:10px 12px">No matching apps</div>`;
   box.classList.add("show");
   box.querySelectorAll("button").forEach((b) => b.onclick = () => {
+    if (cfg.apps.length >= MAX_APPS) { status(`The panel fits ${MAX_APPS} app buttons. Remove one first.`, "err"); return; }
     if (!cfg.apps.some((a) => a.desktop === b.dataset.d)) cfg.apps.push({ desktop: b.dataset.d });
     $("app-search").value = ""; box.classList.remove("show"); renderApps(); markDirty();
   });
@@ -172,6 +177,23 @@ function bindPages() {
   lb.oninput = () => { cfg.low_battery = +lb.value; $("low-v").textContent = lb.value + "%"; markDirty(); };
   $("disk_order").value = cfg.disk_order || "config";
   $("disk_order").onchange = () => { cfg.disk_order = $("disk_order").value; markDirty(); };
+}
+
+/* ---------- plugins ---------- */
+async function renderPlugins() {
+  const list = await fetch("/api/plugins").then((r) => r.json()).catch(() => []);
+  cfg.plugins = cfg.plugins || {};
+  $("plugins").innerHTML = list.map((p, i) => `<div class="item plugin"><input type="checkbox" data-plug="${i}" ${p.enabled ? "checked" : ""}>` +
+    `${p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
+    `<div class="grow"><b>${esc(p.name)}</b> <small class="sub">${esc(p.version)}</small><div class="sub">${esc(p.description)}</div>` +
+    `<div class="perm">${p.permissions.map((x) => `<span>${esc(x.text)}</span>`).join("") || "<span>Needs nothing special</span>"}</div></div></div>`).join("")
+    || `<div class="empty">No plugins installed.</div>`;
+  list.forEach((p, i) => {
+    document.querySelector(`[data-plug="${i}"]`).onchange = (e) => {
+      cfg.plugins[p.id] = { ...(cfg.plugins[p.id] || {}), enabled: e.target.checked };
+      markDirty();
+    };
+  });
 }
 
 /* ---------- audio outputs ---------- */
@@ -407,7 +429,7 @@ async function init(imported = false) {
     if (wide) { cfg.screen = wide.connector; dirty = true; }
   }
   renderScreens(); setRatio(); renderBackground(); bindPages(); renderApps(); renderActions(); renderCity(); bindFields();
-  await Promise.all([renderDisks(), renderOutputs(), renderShotTool(), renderDevicesList()]);
+  await Promise.all([renderDisks(), renderOutputs(), renderShotTool(), renderDevicesList(), renderPlugins()]);
   status(dirty ? "Unsaved changes" : "");
   checkUpdate();
 }

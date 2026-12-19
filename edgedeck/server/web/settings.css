@@ -59,6 +59,10 @@ label.block select { display: block; width: 100%; margin-top: 4px; }
 .list.plain .item input[type=text] { flex: 1; }
 .list .item .sub { color: var(--muted); font-size: 12px; min-width: 120px; }
 .list .item select { max-width: 130px; }
+.item.plugin { align-items: flex-start; } .item.plugin img { width: 34px; height: 34px; }
+.item.plugin .grow { min-width: 0; } .item.plugin .sub { min-width: 0; }
+.perm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.perm span { font-size: 11.5px; padding: 2px 8px; border-radius: 8px; background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.35); color: #fde68a; }
 #devices .item input[type=text] { flex: 1; min-width: 0; }
 .empty { color: var(--muted); padding: 6px 2px; }
 .picker { position: relative; } .picker input { width: 100%; }
