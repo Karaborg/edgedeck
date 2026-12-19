@@ -408,3 +408,16 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .vol.muted .vol-track i { background: rgba(255,255,255,.14); }
 .lowbadge { right: 6rem; }
 @media (orientation: portrait) { .media-card > .vol { top: 2rem; bottom: 1.6rem; } }
+
+/* page dots under the media card: their own strip of space, a little bigger */
+.media-card { padding-bottom: 3.4rem; }
+.media-card .art { width: 9.6rem; height: 9.6rem; }
+.media-card .progress { margin-top: 1rem; }
+.media-card .controls { margin-top: .7rem; gap: 2.2rem; }
+.media-card .controls button { width: 4.6rem; height: 4.6rem; }
+.media-card .controls .play { width: 5.6rem; height: 5.6rem; }
+.media-card > .vol { bottom: 3.2rem; }
+.devices-card { padding-bottom: 3.4rem; }
+#pager-dots { bottom: 1.2rem; gap: .7rem; }
+#pager-dots i { width: .6rem; height: .6rem; background: rgba(255,255,255,.28); }
+#pager-dots i.on { width: 1.8rem; background: rgba(238,241,246,.9); }

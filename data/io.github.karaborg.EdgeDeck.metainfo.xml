@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.12" date="2026-12-19">
+      <description><p>Media card: slightly smaller controls and more room for the page dots, which are a little bigger and easier to see.</p></description>
+    </release>
     <release version="0.1.11" date="2026-12-19">
       <description><p>Fix: the update button always installs the newest release (it could pick the previous one right after a release). Updated README and screenshot.</p></description>
     </release>
