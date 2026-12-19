@@ -1,0 +1,9 @@
+{
+  "id": "calendar",
+  "name": "Calendar",
+  "description": "Your upcoming events from Google, Outlook, iCloud or any iCal link, beside the clock and as popups.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network", "accounts"],
+  "default_on": true
+}

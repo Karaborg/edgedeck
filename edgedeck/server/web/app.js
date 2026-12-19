@@ -622,16 +622,22 @@ $("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePa
 
 /* ───────── next reminders beside the clock ───────── */
 let clockRem = [], clockRemAt = 0;
-$("clock-rem").addEventListener("click", () => {  // tap: open Reminders
+$("clock-rem").addEventListener("click", (e) => {  // tap: open Reminders or Calendar
   if (!CPAGES.includes("apps")) return;
+  const li = e.target.closest("li");
   showCenterPage(CPAGES.indexOf("apps"));
-  openPluginView("reminders");
+  openPluginView(li ? li.dataset.plugin : "reminders");
 });
-async function pollReminders() {
-  try {
-    const r = await post("/api/plugin/reminders/list", {});
-    clockRem = r.ok ? r.result.filter((x) => !x.snoozed).slice(0, 3) : []; clockRemAt = Date.now();
-  } catch { clockRem = []; }
+async function pollReminders() {  // reminders and calendar events, merged by time
+  const [rem, cal] = await Promise.all([
+    post("/api/plugin/reminders/list", {}).catch(() => null),
+    post("/api/plugin/calendar/upcoming", {}).catch(() => null)]);
+  const items = [];
+  if (rem && rem.ok) rem.result.filter((x) => !x.snoozed).forEach((x) => items.push({ ...x, plugin: "reminders" }));
+  if (cal && cal.ok) cal.result.events.forEach((e) => items.push({ text: e.title, left: e.left, kind: "event", plugin: "calendar",
+    time: new Date(e.start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    color: (cal.result.calendars[e.cal] || {}).color, ongoing: e.left <= 0 }));
+  clockRem = items.sort((a, b) => a.left - b.left).slice(0, 3); clockRemAt = Date.now();
   renderReminders();
 }
 function renderReminders() {
@@ -640,12 +646,14 @@ function renderReminders() {
   if (!clockRem.length) return;
   const since = Math.floor((Date.now() - clockRemAt) / 1000);
   const left = (s) => s <= 0 ? "now" : s < 3600 ? `in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : s < 86400 ? `in ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : "tomorrow";
-  const shown = clockRem.filter((r) => r.left - since > -5);  // a due one goes away 5 s after its popup
+  const shown = clockRem.filter((r) => r.kind === "event" ? r.ongoing || r.left - since > -300 : r.left - since > -5);  // due reminders go after 5 s
   el.hidden = !shown.length;
   const html = shown.map((r) => {
     const s = r.left - since;
-    const when = r.kind === "time" ? `${r.time}${s > 0 && s < 3600 ? " · " + left(s) : ""}` : left(s);
-    return `<li class="${s <= 0 ? "due" : ""}"><b>${esc(r.text)}</b><span>${esc(when)}</span></li>`;
+    const when = r.kind === "event" ? (s <= 0 ? `now · ${r.time}` : s < 3600 ? `${r.time} · ${left(s)}` : r.time)
+      : r.kind === "time" ? `${r.time}${s > 0 && s < 3600 ? " · " + left(s) : ""}` : left(s);
+    const dot = r.kind === "event" ? `style="border-color:${esc(r.color || "#60a5fa")}55;background:${esc(r.color || "#60a5fa")}14"` : "";
+    return `<li class="${s <= 0 ? "due" : ""} ${r.kind === "event" ? "event" : ""}" data-plugin="${r.plugin}" ${dot}><b>${esc(r.text)}</b><span ${r.kind === "event" ? `style="color:${esc(r.color || "#60a5fa")}"` : ""}>${esc(when)}</span></li>`;
   }).join("");
   if (el.innerHTML !== html) el.innerHTML = html;
 }
@@ -735,7 +743,7 @@ window.addEventListener("message", async (e) => {
     reply = r.ok ? { ok: true, result: r.result } : { ok: false, error: r.error };
   } catch (err) { reply = { ok: false, error: String(err.message || err) }; }
   if (openPlugin === pid) frame.contentWindow.postMessage({ edgedeck: "reply", seq, ...reply }, "*");
-  if (pid === "reminders" && action !== "list") pollReminders();  // added or deleted: update the clock list now
+  if ((pid === "reminders" && action !== "list") || (pid === "calendar" && ["add", "remove"].includes(action))) pollReminders();  // added or deleted: update the clock list now
 });
 let cSwiped = false;
 (() => {
