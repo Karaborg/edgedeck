@@ -421,3 +421,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 #pager-dots { bottom: 1.2rem; gap: .7rem; }
 #pager-dots i { width: .6rem; height: .6rem; background: rgba(255,255,255,.28); }
 #pager-dots i.on { width: 1.8rem; background: rgba(238,241,246,.9); }
+
+/* low-battery badge: bottom-left, in the strip with the page dots, away from the volume slider */
+.media-card > .lowbadge, .lowbadge { top: auto; right: auto; left: 1.8rem; bottom: .75rem; max-width: 38%;
+  background: rgba(127,29,29,.92); border-color: rgba(248,113,113,.7); color: #fff; font-size: 1.05rem; padding: .3rem .8rem; }
