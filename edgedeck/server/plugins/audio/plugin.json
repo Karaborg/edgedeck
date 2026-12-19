@@ -1,0 +1,9 @@
+{
+  "id": "audio",
+  "name": "Audio",
+  "description": "Every output and microphone with its own volume, the default device, and each app's volume and output.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": [],
+  "default_on": true
+}

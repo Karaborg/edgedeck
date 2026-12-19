@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.9.0" date="2026-12-20">
+      <description><p>New plugin: Audio. Every output and microphone with its own volume and mute, which one is in use, and each app's volume and which output it plays on.</p></description>
+    </release>
     <release version="0.8.0" date="2026-12-20">
       <description><p>New plugin: Calendar. Add Google Calendar (its secret iCal address), Outlook, iCloud or any iCal link; upcoming events show on the calendar screen and beside the clock, with a popup before each one. Read-only.</p></description>
     </release>
