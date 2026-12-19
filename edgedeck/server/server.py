@@ -431,7 +431,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/outputs":
             return self.send_json(actions.sinks())
         if path == "/api/update":
-            force = "force" in parse_qs(urlparse(self.path).query)
+            # "?force" has no value, and parse_qs drops blank values unless asked to keep them
+            force = "force" in parse_qs(urlparse(self.path).query, keep_blank_values=True)
             return self.send_json({**updater.check(VERSION, force), **updater.status()})
         if path == "/api/screenshot-tools":
             return self.send_json(actions.screenshot_tools())

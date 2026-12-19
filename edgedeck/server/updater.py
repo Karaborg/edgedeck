@@ -34,9 +34,9 @@ def install_scope():
 
 
 def check(current, force=False):
-    """Latest release info, cached for an hour."""
+    """Latest release info, cached for 10 minutes (GitHub allows 60 unauthenticated requests an hour)."""
     with _lock:
-        if not force and _state["info"] and time.time() - _state["checked"] < 3600:
+        if not force and _state["info"] and time.time() - _state["checked"] < 600:
             return _state["info"]
     info = {"current": current, "latest": None, "available": False, "installable": False, "error": ""}
     try:
