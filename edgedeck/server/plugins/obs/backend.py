@@ -83,6 +83,54 @@ class OBS:
 
 OBSC = OBS()
 
+# ---------- live audio levels ----------
+# A second connection subscribed to InputVolumeMeters (a high-volume event OBS sends ~20x a second).
+METERS = {"levels": {}, "t": 0, "thread": None, "want": 0}
+INPUT_VOLUME_METERS = 1 << 16
+
+
+def _meter_loop():
+    while time.time() - METERS["want"] < 15:  # stop listening when nobody has asked for a while
+        try:
+            s = obs_settings()
+            ws = WebSocket("127.0.0.1", s["port"])
+            hello = ws.recv_json()
+            ident = {"rpcVersion": 1, "eventSubscriptions": INPUT_VOLUME_METERS}
+            auth = (hello.get("d") or {}).get("authentication")
+            if auth:
+                secret = base64.b64encode(hashlib.sha256((s["password"] + auth["salt"]).encode()).digest())
+                ident["authentication"] = base64.b64encode(hashlib.sha256(secret + auth["challenge"].encode()).digest()).decode()
+            ws.send_json({"op": 1, "d": ident})
+            ws.sock.settimeout(3)
+            while time.time() - METERS["want"] < 15:
+                m = ws.recv_json()
+                if m.get("op") == 5 and m["d"].get("eventType") == "InputVolumeMeters":
+                    lv = {}
+                    for inp in m["d"]["eventData"].get("inputs", []):
+                        peaks = [ch[1] for ch in inp.get("inputLevelsMul") or [] if len(ch) > 1]
+                        lv[inp.get("inputName")] = max(peaks) if peaks else 0.0
+                    METERS["levels"], METERS["t"] = lv, time.time()
+            ws.close()
+        except Exception:
+            time.sleep(2)
+    METERS["thread"] = None
+
+
+def levels():
+    """Peak level per audio input, 0..1 on a dB scale (-60 dB = 0, 0 dB = 1)."""
+    import math
+    METERS["want"] = time.time()
+    if not METERS["thread"] and running():
+        METERS["thread"] = threading.Thread(target=_meter_loop, daemon=True)
+        METERS["thread"].start()
+    if time.time() - METERS["t"] > 1:
+        return {}
+    out = {}
+    for name, mul in METERS["levels"].items():
+        db = 20 * math.log10(mul) if mul > 0 else -100
+        out[name] = round(max(0.0, min(1.0, (db + 60) / 60)), 3)
+    return out
+
 
 def running():
     try:
@@ -148,6 +196,8 @@ def status(with_preview):
 def handle(action, payload, ctx):
     if action == "status":
         return status(bool(payload.get("preview")))
+    if action == "levels":
+        return levels()
     if action == "launch":
         launch()
         return {"ok": True}

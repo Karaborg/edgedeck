@@ -32,7 +32,12 @@
   .scenes button { font-size: 1.3rem; padding: 1.1rem .8rem; border-radius: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scenes button.on { background: rgba(94,234,212,.18); border-color: var(--cpu); color: var(--cpu); font-weight: 600; }
   .audio { display: flex; flex-direction: column; gap: .6rem; overflow: auto; scrollbar-width: none; }
-  .audio button { display: flex; align-items: center; gap: 1rem; font-size: 1.3rem; padding: .8rem 1.1rem; border-radius: 1.2rem; text-align: left; }
+  .audio button { position: relative; overflow: hidden; display: flex; align-items: center; gap: 1rem; font-size: 1.3rem; padding: .8rem 1.1rem; border-radius: 1.2rem; text-align: left; }
+  .audio button > * { position: relative; }
+  .audio .meter { position: absolute; left: 0; top: 0; bottom: 0; width: 0; pointer-events: none; opacity: .32;
+    background: linear-gradient(90deg, #22c55e 0%, #22c55e 65%, #facc15 85%, #ef4444 100%); background-size: var(--full, 100%) 100%;
+    transition: width .08s linear; }
+  .audio .muted .meter { opacity: .12; filter: grayscale(1); }
   .audio svg { width: 2rem; height: 2rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .audio .muted { color: var(--hot); border-color: rgba(248,113,113,.4); }
   .audio span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -101,7 +106,10 @@
       (t.active ? `<span class="${drop > 1 ? "bad" : ""}">Dropped <b>${drop.toFixed(1)}%</b></span>` : "");
     $("scenes").innerHTML = s.scenes.map((n) => `<button class="${n === s.current ? "on" : ""}" data-n="${esc(n)}">${esc(n)}</button>`).join("");
     $("scenes").querySelectorAll("button").forEach((b) => b.onclick = () => act("scene", { name: b.dataset.n }));
-    $("audio").innerHTML = s.audio.map((a) => `<button class="${a.muted ? "muted" : ""}" data-n="${esc(a.name)}"><svg viewBox="0 0 24 24">${a.muted ? MUTED : MIC}</svg><span>${esc(a.name)}</span></button>`).join("")
+    const key = s.audio.map((a) => a.name + (a.muted ? 1 : 0)).join("|");
+    if ($("audio").dataset.key === key) return;  // keep the meters running smoothly
+    $("audio").dataset.key = key;
+    $("audio").innerHTML = s.audio.map((a) => `<button class="${a.muted ? "muted" : ""}" data-n="${esc(a.name)}"><i class="meter"></i><svg viewBox="0 0 24 24">${a.muted ? MUTED : MIC}</svg><span>${esc(a.name)}</span></button>`).join("")
       || `<span class="muted">No audio sources</span>`;
     $("audio").querySelectorAll("button").forEach((b) => b.onclick = () => act("mute", { name: b.dataset.n }));
   }
@@ -129,6 +137,22 @@
     ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, cancel));
     btn.addEventListener("click", () => { if (!isOn()) act(start); });
   }
+  // live audio meters, ~8 times a second
+  async function meters() {
+    if (st && st.connected) {
+      try {
+        const lv = await edgedeck.call("levels");
+        $("audio").querySelectorAll("button").forEach((b) => {
+          const m = b.querySelector(".meter"), w = b.clientWidth;
+          if (!m) return;
+          m.style.setProperty("--full", w + "px");  // colours stay fixed along the bar
+          m.style.width = Math.round((lv[b.dataset.n] || 0) * 100) + "%";
+        });
+      } catch {}
+    }
+    setTimeout(meters, 120);
+  }
+  meters();
   holdButton($("rec"), () => st && st.record.active, "record_start", "record_stop");
   holdButton($("str"), () => st && st.stream.active, "stream_start", "stream_stop");
   $("pause").onclick = () => act("record_pause");

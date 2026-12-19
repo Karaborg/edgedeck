@@ -12,16 +12,17 @@
   input[type=text]:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.4rem rgba(255,255,255,.15); }
 
   /* ----- connect ----- */
-  #connect { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1.1fr; gap: 2.4rem; padding: 4.6rem 2.6rem 2.4rem 6.4rem; }
-  .ro { border-radius: 1.6rem; padding: 1.6rem 1.8rem; background: rgba(74,222,128,.07); border: 1px solid rgba(74,222,128,.35); display: flex; flex-direction: column; gap: .9rem; }
+  #connect { position: absolute; inset: 0; display: grid; grid-template-columns: .9fr 1.2fr; gap: 2.2rem; padding: 4.2rem 2.4rem 1.6rem 6.4rem; }
+  .ro { align-self: start; border-radius: 1.6rem; padding: 1.4rem 1.6rem; background: rgba(74,222,128,.07); border: 1px solid rgba(74,222,128,.35); display: flex; flex-direction: column; gap: .9rem; }
   .ro > b { font-size: 1.7rem; color: var(--good); } .ro p b { color: var(--good); font-weight: 600; }
-  .ro p { font-size: 1.25rem; color: var(--text); line-height: 1.45; }
+  .ro p { font-size: 1.15rem; color: var(--text); line-height: 1.4; }
   .ro p.muted { color: var(--muted); }
-  .form { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; }
+  .form { display: flex; flex-direction: column; gap: .75rem; min-height: 0; overflow: auto; scrollbar-width: none; }
+  .form .actions { display: flex; gap: 1rem; } .form .actions button { flex: 1; }
   .opt { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; font-size: 1.3rem; }
   .file-ok { color: var(--good); font-size: 1.2rem; }
   .or { color: var(--muted); font-size: 1.1rem; letter-spacing: .2em; text-transform: uppercase; }
-  #c-go { font-size: 1.6rem; padding: 1.1rem; border-radius: 1.4rem; margin-top: .4rem; }
+  #c-go { font-size: 1.5rem; padding: .9rem; border-radius: 1.3rem; } #c-sample { font-size: 1.25rem; padding: .9rem; border-radius: 1.3rem; }
   .err { color: var(--hot); font-size: 1.25rem; min-height: 1.5rem; }
   .mode { display: flex; gap: .7rem; align-items: baseline; font-size: 1.3rem; } .mode span { color: var(--muted); font-size: 1.15rem; }
   .mode input { width: 1.6rem; height: 1.6rem; accent-color: var(--cpu); }
@@ -83,9 +84,8 @@
     </div>
     <div class="form">
       <div class="eyebrow">Access key</div>
-      <div class="opt"><button id="c-file-btn">Choose access key file…</button><span class="file-ok" id="c-file-ok"></span>
+      <div class="opt"><button id="c-file-btn" title="The accessKeys.csv from the AWS console, or a credentials file">Choose access key file (accessKeys.csv)…</button><span class="file-ok" id="c-file-ok"></span>
         <input type="file" id="c-file" hidden></div>
-      <div class="muted" style="font-size:1.1rem">The accessKeys.csv you downloaded from the AWS console, or a credentials file.</div>
       <div class="opt" id="c-prof-row"><span class="or">or</span> use AWS CLI profile <select id="c-profile"></select></div>
       <div class="eyebrow">Role to switch into (optional)</div>
       <input type="text" id="c-role" placeholder="arn:aws:iam::123456789012:role/ReadOnly">
@@ -93,8 +93,7 @@
       <div class="eyebrow">Mode</div>
       <label class="mode"><input type="radio" name="mode" value="ro" checked> <b>Read-only</b> <span>(recommended) look, never change</span></label>
       <label class="mode"><input type="radio" name="mode" value="act"> <b>Allow actions</b> <span>hold an instance to start, stop, reboot or terminate it. Needs a user with those permissions.</span></label>
-      <button class="primary" id="c-go">Connect</button>
-      <button id="c-sample">Show a sample diagram first</button>
+      <div class="actions"><button class="primary" id="c-go">Connect</button><button id="c-sample">Show a sample first</button></div>
       <div class="err" id="c-err"></div>
     </div>
   </section>
@@ -256,14 +255,35 @@
     view.x = cx - (cx - view.x) * (k / view.k); view.y = cy - (cy - view.y) * (k / view.k); view.k = k;
     apply();
   }
-  let drag = null, dragged = false;
-  $("view").addEventListener("pointerdown", (e) => { drag = { x: e.clientX - view.x, y: e.clientY - view.y, sx: e.clientX, sy: e.clientY }; dragged = false; $("view").setPointerCapture(e.pointerId); });
-  $("view").addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 6) dragged = true;
-    if (dragged) { view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; apply(); }
+  // Touch and mouse: one finger moves the diagram, two fingers pinch to zoom. Every finger is
+  // tracked by its own id, so a second touch can't make the picture jump.
+  const pts = new Map();
+  let dragged = false, last = null;
+  const pinch = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+  $("view").addEventListener("pointerdown", (e) => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+    $("view").setPointerCapture(e.pointerId);
+    if (pts.size === 1) dragged = false;
+    last = pts.size === 2 ? pinch() : null;
   });
-  $("view").addEventListener("pointerup", () => { drag = null; setTimeout(() => { dragged = false; }, 0); });
+  $("view").addEventListener("pointermove", (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (Math.abs(p.x - p.sx) + Math.abs(p.y - p.sy) > 8) dragged = true;
+    if (pts.size === 1 && dragged) { view.x += dx; view.y += dy; apply(); }
+    else if (pts.size === 2) {
+      const now = pinch(), r = $("view").getBoundingClientRect();
+      if (last && last.d > 0) {
+        view.x += now.cx - last.cx; view.y += now.cy - last.cy;
+        zoom(now.d / last.d, now.cx - r.left, now.cy - r.top);
+      }
+      last = now; dragged = true;
+    }
+  });
+  const lift = (e) => { pts.delete(e.pointerId); last = pts.size === 2 ? pinch() : null; if (!pts.size) setTimeout(() => { dragged = false; }, 0); };
+  ["pointerup", "pointercancel"].forEach((n) => $("view").addEventListener(n, lift));
   $("view").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("view").getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   $("zin").onclick = () => zoom(1.25); $("zout").onclick = () => zoom(0.8); $("zfit").onclick = fit;
 

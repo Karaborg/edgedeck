@@ -29,6 +29,14 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.5.1" date="2026-12-20">
+      <description>
+        <ul>
+          <li>OBS: live audio level meters on each audio source</li>
+          <li>AWS: the connect screen fits the panel, and touch works properly (one finger moves, two fingers zoom)</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-20">
       <description><p>New plugin: AWS. A live diagram of your VPCs, subnets, EC2 instances and load balancers, with arrows for the traffic security groups allow. Read-only by default; optionally hold an instance to start, stop, reboot or terminate it. Connect with an access key file, an AWS CLI profile and an optional role.</p></description>
     </release>

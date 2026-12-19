@@ -692,6 +692,8 @@ async function setupPlugins() {
   showCenterPage(0);
   const [want, extra] = (new URLSearchParams(location.hash.slice(1)).get("open") || "").split(":");  // developer aid, see app.py
   if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
+  if (want === "apps" && list.length) showCenterPage(1);
+  if (want === "devices") setTimeout(() => showSidePage(PAGES.indexOf("devices")), 300);
 }
 function openPluginView(id, extra) {
   openPlugin = id;
