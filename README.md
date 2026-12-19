@@ -21,7 +21,7 @@ upright: on an upright screen the panel stacks vertically.
 - **Media:** what's playing in any app (Spotify, browsers, VLC…) with cover art, a progress bar,
   play/pause, next and previous, plus a slim **volume slider** on the right edge (tap the speaker to mute).
 - **Devices:** swipe the media card sideways to see the batteries of wireless mice, keyboards,
-  headsets, gamepads and phones. Low batteries turn red, and a red badge also shows on the media page.
+  headsets, gamepads and phones. Low batteries turn red, and a popup in the middle of the panel tells you (close it, or jump to the devices).
 - **App buttons:** tap to open an app, or to bring it to the front if it's already open. Hold to
   close it. A green dot shows which apps are running.
 - **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,

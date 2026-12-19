@@ -180,6 +180,14 @@
   </div>
 </main>
 
+<div class="alert" id="alert" hidden>
+  <div class="alert-box" role="alertdialog" aria-labelledby="alert-title">
+    <svg class="alert-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2"/><path d="M5 10v4" class="lvl"/></svg>
+    <div class="alert-text"><b id="alert-title">Low battery</b><span id="alert-msg"></span></div>
+    <button class="alert-show" id="alert-show">Show devices</button>
+    <button class="alert-close" id="alert-close" aria-label="Close">✕</button>
+  </div>
+</div>
 <div id="offline" class="offline">Can’t reach the service…</div>
 <script src="app.js"></script>
 </body>

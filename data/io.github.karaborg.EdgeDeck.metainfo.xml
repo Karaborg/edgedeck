@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.14" date="2026-12-20">
+      <description><p>Low battery now shows as a large popup in the middle of the panel, with "Show devices" and a close button. Closing it hides the warning for that device until its battery drops 5% more, or until it has been charged.</p></description>
+    </release>
     <release version="0.1.13" date="2026-12-19">
       <description><p>The low-battery badge on the media card moved to the bottom left, next to the page dots, so it no longer covers the volume slider and is easier to read.</p></description>
     </release>

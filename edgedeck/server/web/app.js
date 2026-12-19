@@ -560,6 +560,7 @@ function renderDevices(all) {
   if (el.innerHTML !== html) el.innerHTML = html;
   dots($("dev-dots"), devPages, devPage);
   const lows = list.filter(isLow);
+  list.forEach((x) => { if (!isLow(x)) delete dismissed[x.id]; });  // charged again: warn again next time
   $("devices").classList.toggle("low", lows.length > 0);
   lowest = lows[0] || null;
   updateLowBadge();
@@ -596,12 +597,27 @@ function showSidePage(i) {
   dots($("pager-dots"), PAGES.length, sidePage);
   updateLowBadge();
 }
+// Low battery popup. Closing it hides it for that device until the battery drops 5% more,
+// or the device is charged and runs low again.
+const dismissed = JSON.parse(localStorage.getItem("edgedeck-low-dismissed") || "{}");
+let alertFor = null;
 function updateLowBadge() {
-  const b = $("lowbadge");
-  const show = !!lowest && PAGES[sidePage] === "media" && PAGES.includes("devices");
-  b.hidden = !show;
-  if (show) b.textContent = `🔋 ${lowest.name} ${lowest.percent}%`;
+  if (lowest && lowest.charging) delete dismissed[lowest.id];
+  const d = lowest && dismissed[lowest.id];
+  const show = !!lowest && (d == null || lowest.percent <= d - 5);
+  $("alert").hidden = !show;
+  if (!show) { alertFor = null; return; }
+  alertFor = lowest;
+  $("alert-msg").textContent = `${lowest.name}: ${lowest.percent}%`;
+  $("alert-show").hidden = !PAGES.includes("devices");
 }
+function closeAlert() {
+  if (alertFor) { dismissed[alertFor.id] = alertFor.percent; localStorage.setItem("edgedeck-low-dismissed", JSON.stringify(dismissed)); }
+  $("alert").hidden = true;
+}
+$("alert-close").addEventListener("click", (e) => { e.stopPropagation(); closeAlert(); });
+$("alert-show").addEventListener("click", (e) => { e.stopPropagation(); closeAlert(); showSidePage(PAGES.indexOf("devices")); });
+$("alert").addEventListener("click", (e) => { if (e.target === $("alert")) closeAlert(); });
 $("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePage(PAGES.indexOf("devices")); });
 
 /* ───────── hide the cursor (touch screen) ───────── */
