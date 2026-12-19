@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.5.2" date="2026-12-20">
+      <description><p>AWS: dragging with a finger no longer zooms the diagram, taps on instances always open their details, and the hold menu always fits on the panel.</p></description>
+    </release>
     <release version="0.5.1" date="2026-12-20">
       <description>
         <ul>

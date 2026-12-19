@@ -27,10 +27,10 @@
   .mode { display: flex; gap: .7rem; align-items: baseline; font-size: 1.3rem; } .mode span { color: var(--muted); font-size: 1.15rem; }
   .mode input { width: 1.6rem; height: 1.6rem; accent-color: var(--cpu); }
   .info .pill.act { border-color: rgba(251,191,36,.5); color: var(--warn); }
-  .sheet { position: absolute; z-index: 4; min-width: 22rem; padding: 1rem; border-radius: 1.4rem; background: rgba(12,14,20,.97);
+  .sheet { position: absolute; z-index: 4; min-width: 22rem; max-height: calc(100% - 2.4rem); overflow: auto; padding: 1rem; border-radius: 1.4rem; background: rgba(12,14,20,.97);
     border: 1px solid var(--line); box-shadow: 0 1.6rem 4rem rgba(0,0,0,.6); display: flex; flex-direction: column; gap: .6rem; }
   .sheet .head { font-size: 1.3rem; font-weight: 600; padding: .2rem .4rem .4rem; } .sheet .head small { display: block; color: var(--muted); font-weight: 400; font-size: 1.05rem; }
-  .sheet button { text-align: left; font-size: 1.4rem; padding: .9rem 1.2rem; position: relative; overflow: hidden; }
+  .sheet button { text-align: left; font-size: 1.35rem; padding: .75rem 1.2rem; position: relative; overflow: hidden; }
   .sheet button.danger { color: #fecaca; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.12); }
   .sheet button .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.35); pointer-events: none; }
   .sheet button.holding .fill { width: 100%; transition: width 1.5s linear; }
@@ -261,17 +261,21 @@
   let dragged = false, last = null;
   const pinch = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
   $("view").addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") touchAt = Date.now();
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
-    $("view").setPointerCapture(e.pointerId);
     if (pts.size === 1) dragged = false;
     last = pts.size === 2 ? pinch() : null;
   });
   $("view").addEventListener("pointermove", (e) => {
     const p = pts.get(e.pointerId);
     if (!p) return;
+    if (e.pointerType === "touch") touchAt = Date.now();
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
-    if (Math.abs(p.x - p.sx) + Math.abs(p.y - p.sy) > 8) dragged = true;
+    if (!dragged && Math.abs(p.x - p.sx) + Math.abs(p.y - p.sy) > 8) {
+      dragged = true;
+      for (const id of pts.keys()) try { $("view").setPointerCapture(id); } catch {}  // only now: a tap still reaches the card
+    }
     if (pts.size === 1 && dragged) { view.x += dx; view.y += dy; apply(); }
     else if (pts.size === 2) {
       const now = pinch(), r = $("view").getBoundingClientRect();
@@ -282,9 +286,18 @@
       last = now; dragged = true;
     }
   });
-  const lift = (e) => { pts.delete(e.pointerId); last = pts.size === 2 ? pinch() : null; if (!pts.size) setTimeout(() => { dragged = false; }, 0); };
+  const lift = (e) => { if (e.pointerType === "touch") touchAt = Date.now(); pts.delete(e.pointerId); last = pts.size === 2 ? pinch() : null; if (!pts.size) setTimeout(() => { dragged = false; }, 0); };
   ["pointerup", "pointercancel"].forEach((n) => $("view").addEventListener(n, lift));
-  $("view").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("view").getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  // The engine also turns a finger drag into scroll (wheel) events: ignore those while and just after a
+  // touch, or the picture would zoom while you drag. Mouse wheel moves; Ctrl+wheel or a touchpad pinch zooms.
+  let touchAt = 0;
+  $("view").addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (pts.size || Date.now() - touchAt < 700) return;
+    const r = $("view").getBoundingClientRect();
+    if (e.ctrlKey) zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+    else { view.x -= e.deltaX; view.y -= e.deltaY; apply(); }
+  }, { passive: false });
   $("zin").onclick = () => zoom(1.25); $("zout").onclick = () => zoom(0.8); $("zfit").onclick = fit;
 
   function showDetails(id) {
@@ -319,8 +332,10 @@
            : `<div class="note">${data && data.sample ? "This is a sample." : "Read-only mode. To start, stop or terminate instances, turn on \"Allow actions\" under Account…"}</div>`) +
       `<button data-op="close">Close</button>`;
     const r = $("diagram").getBoundingClientRect();
-    sh.style.left = Math.min(ev.clientX - r.left, r.width - 260) + "px"; sh.style.top = Math.min(ev.clientY - r.top, r.height - 260) + "px";
-    sh.hidden = false;
+    sh.style.left = "0px"; sh.style.top = "0px"; sh.hidden = false;      // measure it first
+    const w = sh.offsetWidth, h = sh.offsetHeight, m = 12;
+    sh.style.left = Math.max(m, Math.min(ev.clientX - r.left, r.width - w - m)) + "px";
+    sh.style.top = Math.max(m, Math.min(ev.clientY - r.top - h / 2, r.height - h - m)) + "px";
     sh.querySelectorAll("button").forEach((b) => {
       const op = b.dataset.op;
       if (op === "close") { b.onclick = () => { sh.hidden = true; }; return; }
