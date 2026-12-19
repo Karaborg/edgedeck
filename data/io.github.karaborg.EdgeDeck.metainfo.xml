@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.6.3" date="2026-12-20">
+      <description><p>Steam: space before the first game, and the row fades softly at the edges where there's more to scroll.</p></description>
+    </release>
     <release version="0.6.2" date="2026-12-20">
       <description>
         <ul>
