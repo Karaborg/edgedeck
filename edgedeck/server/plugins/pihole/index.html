@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  [hidden] { display: none !important; }
+  body { position: relative; }
+  h1 { position: absolute; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
+  input { font: inherit; font-size: 1.5rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .8rem 1.1rem; outline: none; }
+  input:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.4rem rgba(255,255,255,.15); }
+  #connect { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.1rem; padding: 4.4rem 18rem 2rem; }
+  #connect p { color: var(--muted); font-size: 1.25rem; line-height: 1.45; }
+  #c-go { font-size: 1.6rem; padding: 1rem; } .err { color: var(--hot); font-size: 1.25rem; min-height: 1.5rem; }
+  #main { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2rem; padding: 4.4rem 2.4rem 2.6rem 6.4rem; }
+  .nums { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 1rem; align-items: stretch; }
+  .num { padding: 1.1rem 1.4rem; border-radius: 1.4rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .num small { color: var(--muted); font-size: 1.1rem; } .num b { display: block; font-size: 2.6rem; font-weight: 400; margin-top: .2rem; }
+  .num.red b { color: var(--hot); }
+  .col { display: flex; flex-direction: column; gap: .7rem; min-height: 0; }
+  .chart { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 1px; padding-top: .6rem; }
+  .chart div { flex: 1; position: relative; background: rgba(94,234,212,.35); border-radius: 2px 2px 0 0; min-height: 1px; }
+  .chart div i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--hot); border-radius: 2px 2px 0 0; }
+  .legend { font-size: 1.05rem; color: var(--muted); display: flex; gap: 1.4rem; }
+  .legend span::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: .2rem; margin-right: .4rem; vertical-align: -.05rem; }
+  .legend .a::before { background: rgba(94,234,212,.6); } .legend .b::before { background: var(--hot); }
+  .list { display: flex; flex-direction: column; gap: .45rem; overflow: auto; scrollbar-width: none; min-height: 0; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; padding: .55rem .9rem; border-radius: 1rem; background: rgba(255,255,255,.035); }
+  .item b { font-weight: 500; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item small { display: block; color: var(--muted); font-size: 1rem; }
+  .item span { font-size: 1.2rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tools { display: flex; flex-direction: column; gap: .6rem; justify-content: center; }
+  .tools button { font-size: 1.2rem; padding: .7rem 1.2rem; position: relative; overflow: hidden; white-space: nowrap; }
+  #flush { color: #fecaca; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.1); }
+  #flush .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.35); pointer-events: none; }
+  #flush.holding .fill { width: 100%; transition: width 1.5s linear; }
+  .note { font-size: 1rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+  <h1>Pi-hole</h1>
+  <section id="connect" hidden>
+    <p>Connect to your Pi-hole (version 6). Enter its address and the password you use for its web page.
+      EdgeDeck keeps them only on this computer, in its own folder.</p>
+    <input id="c-addr" placeholder="Address, e.g. 192.168.1.2 or pi.hole">
+    <input id="c-pass" type="password" placeholder="Password (leave empty if Pi-hole has none)">
+    <button class="primary" id="c-go">Connect</button>
+    <div class="err" id="c-err"></div>
+  </section>
+  <section id="main" hidden>
+    <div class="nums">
+      <div class="num"><small>Queries today</small><b id="n-total">–</b></div>
+      <div class="num red"><small>Blocked</small><b id="n-blocked">–</b></div>
+      <div class="num red"><small>Blocked %</small><b id="n-pct">–</b></div>
+      <div class="num"><small>On the blocklist</small><b id="n-grav">–</b></div>
+      <div class="tools">
+        <button id="flush">Hold to clear logs<i class="fill"></i></button>
+        <button id="account">Account…</button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="eyebrow">Last 24 hours</div>
+      <div class="chart" id="chart"></div>
+      <div class="legend"><span class="a">Allowed</span><span class="b">Blocked</span><span id="when"></span></div>
+    </div>
+    <div class="col"><div class="eyebrow">Top blocked</div><div class="list" id="blocked"></div></div>
+    <div class="col"><div class="eyebrow">Asking most · devices</div><div class="list" id="clients"></div></div>
+  </section>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en");
+  function showConnect(addr) {
+    $("main").hidden = true; $("connect").hidden = false;
+    if (addr) $("c-addr").value = addr;
+  }
+  $("c-go").onclick = async () => {
+    $("c-err").textContent = ""; $("c-go").disabled = true; $("c-go").textContent = "Connecting…";
+    try { await edgedeck.call("connect", { address: $("c-addr").value, password: $("c-pass").value }); $("c-pass").value = ""; start(); }
+    catch (e) { $("c-err").textContent = e.message; }
+    $("c-go").disabled = false; $("c-go").textContent = "Connect";
+  };
+  function render(d) {
+    $("n-total").textContent = fmt(d.total); $("n-blocked").textContent = fmt(d.blocked);
+    $("n-pct").textContent = d.percent + "%"; $("n-grav").textContent = fmt(d.gravity);
+    const max = Math.max(1, ...d.history.map((h) => h.total));
+    $("chart").innerHTML = d.history.map((h) => `<div style="height:${h.total / max * 100}%" title="${new Date(h.t * 1000).toLocaleTimeString()}"><i style="height:${h.total ? h.blocked / h.total * 100 : 0}%"></i></div>`).join("");
+    $("when").textContent = "updated " + d.time;
+    $("blocked").innerHTML = d.top_blocked.map((x) => `<div class="item"><b>${esc(x.domain)}</b><span>${fmt(x.count)}</span></div>`).join("") || `<div class="note">Nothing blocked yet</div>`;
+    $("clients").innerHTML = d.top_clients.map((x) => `<div class="item"><div style="min-width:0"><b>${esc(x.name && x.name !== x.ip ? x.name : x.ip)}</b>${x.name && x.name !== x.ip ? `<small>${esc(x.ip)}</small>` : ""}</div><span>${fmt(x.count)}</span></div>`).join("");
+  }
+  async function load() {
+    try { render(await edgedeck.call("overview")); }
+    catch (e) { if (/not connected/.test(e.message)) showConnect(); else $("when").textContent = e.message; }
+  }
+  async function start() {
+    const s = await edgedeck.call("setup").catch(() => ({}));
+    if (!s.connected) { showConnect(s.address); return; }
+    $("connect").hidden = true; $("main").hidden = false;
+    load();
+  }
+  $("account").onclick = async () => { const s = await edgedeck.call("setup"); showConnect(s.address); };
+  (() => {  // clearing the logs can't be undone: hold 1.5 s
+    const b = $("flush"); let t = null;
+    const cancel = () => { clearTimeout(t); b.classList.remove("holding"); };
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); b.classList.add("holding");
+      t = setTimeout(async () => {
+        cancel(); b.firstChild.textContent = "Clearing…";
+        try { await edgedeck.call("flush_logs", { confirm: "flush" }); b.firstChild.textContent = "Logs cleared"; load(); }
+        catch (err) { b.firstChild.textContent = err.message; }
+        setTimeout(() => { b.firstChild.textContent = "Hold to clear logs"; }, 3000);
+      }, 1500);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((n) => b.addEventListener(n, cancel));
+  })();
+  start();
+  setInterval(() => { if (!$("main").hidden) load(); }, 30000);
+</script>
+</body>
+</html>

@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.7.0" date="2026-12-20">
+      <description><p>New plugin: Pi-hole (version 6). Queries and blocked today, a 24-hour chart, top blocked domains, the devices asking most, and clearing the logs with a hold.</p></description>
+    </release>
     <release version="0.6.4" date="2026-12-20">
       <description><p>Reminders beside the clock keep a clear gap from the seconds.</p></description>
     </release>

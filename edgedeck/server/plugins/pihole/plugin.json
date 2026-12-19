@@ -1,0 +1,9 @@
+{
+  "id": "pihole",
+  "name": "Pi-hole",
+  "description": "Queries and blocking today, the last 24 hours, top blocked domains and the devices asking most.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network", "accounts"],
+  "default_on": true
+}
