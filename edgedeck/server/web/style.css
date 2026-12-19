@@ -3,15 +3,17 @@
   --gpu: #a78bfa;
   --ram: #fdba74;
   --bg: #07080c;
-  --card: rgba(10, 12, 18, 0.80);  /* solid-ish: WebKit's backdrop blur costs a lot of CPU */
+  --card: rgba(10, 12, 18, var(--card-a));  /* opacity is a setting */
   --line: rgba(255, 255, 255, 0.07);
   --text: #eef1f6;
   --muted: rgba(238, 241, 246, 0.48);
   --good: #4ade80;
   --warn: #fbbf24;
   --hot: #f87171;
-  /* 1rem = 1/60 of the screen height → 10px at 600px, 12px at 720px */
-  font-size: calc(100vh / 60);
+  /* The layout is 213 × 60 rem (the Xeneon Edge's shape). Scale it to fit any screen:
+     1rem = 1/60 of the height on a wide screen, less if the screen is narrower than that. */
+  font-size: min(calc(100vh / 60), calc(100vw / 213));
+  --card-a: 0.80;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -59,7 +61,6 @@ b { font-weight: 600; }
 .bg.has-img .bg-img { opacity: 1; }
 .bg.has-img .aurora { opacity: 0; }
 /* with a background image the cards are a little more see-through, still dark enough for text */
-body.has-img .card { background: rgba(10, 12, 18, 0.70); }
 .grain {
   position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -262,9 +263,9 @@ body.has-img .card { background: rgba(10, 12, 18, 0.70); }
 .act small { font-size: 1rem; color: var(--muted); position: relative; white-space: nowrap; }
 .act:active, .act.pressing { transform: scale(.95); background: rgba(255,255,255,.09); }
 .act.done { border-color: rgba(94,234,212,.6); }
-#act-mic.muted { color: var(--hot); border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.10); }
-#act-mic.on svg { color: var(--cpu); }
-#act-sink svg { color: #7dd3fc; }
+[data-kind="mic"].muted { color: var(--hot); border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.10); }
+[data-kind="mic"].on svg { color: var(--cpu); }
+[data-kind="output"] svg { color: #7dd3fc; }
 .act.danger svg { color: var(--hot); }
 .act .fill { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: rgba(255,255,255,.10); pointer-events: none; }
 .act.danger .fill { background: rgba(248,113,113,.28); }
@@ -310,3 +311,26 @@ body.has-img .card { background: rgba(10, 12, 18, 0.70); }
 
 /* "Moving background" off: a still background costs far less power */
 body.calm .aurora { animation: none; }
+
+/* frosted glass: optional, WebKit draws it on the CPU */
+body.blur .card { backdrop-filter: blur(3rem) saturate(1.3); }
+/* very see-through cards: keep text readable over a busy background */
+body.see-through .card { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 1.2rem rgba(0,0,0,.45); box-shadow: none; }
+body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see-through .app { background: rgba(10,12,18,calc(var(--card-a) * .6 + .1)); }
+
+/* ───────── vertical (portrait) screens: the same panel, stacked ───────── */
+@media (orientation: portrait) {
+  :root { font-size: min(calc(100vw / 60), calc(100vh / 215)); }
+  .grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .time-card { padding: 2.2rem 2.6rem; }
+  .weather { margin-top: 1.6rem; }
+  .sys-card { min-height: 0; }
+  .engines { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); gap: 1.6rem; }
+  .engine { min-height: 0; }
+  .engine + .engine { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1.6rem; }
+  .engine-top { gap: 2rem; }
+  .chips { grid-template-columns: 1fr 1fr; }
+  .side { grid-template-rows: auto auto; }
+  .media-card { height: 24rem; }
+  .actions-card { height: 22rem; }
+}

@@ -17,7 +17,7 @@ function renderScreens() {
   if (cfg.screen && !opts.some((o) => o.id === cfg.screen)) opts.push({ id: cfg.screen, title: cfg.screen, sub: "not connected" });
   opts.push({ id: "", title: "Don't show the panel", sub: "Pick a screen later" });
   $("screens").innerHTML = opts.map((o) => `<button class="choice${o.id === (cfg.screen || "") ? " on" : ""}" data-id="${esc(o.id)}"><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></button>`).join("");
-  $("screens").querySelectorAll(".choice").forEach((b) => b.onclick = () => { cfg.screen = b.dataset.id; renderScreens(); markDirty(); });
+  $("screens").querySelectorAll(".choice").forEach((b) => b.onclick = () => { cfg.screen = b.dataset.id; renderScreens(); setRatio(); markDirty(); });
 }
 
 /* ---------- app buttons ---------- */
@@ -124,14 +124,100 @@ async function renderOutputs() {
 }
 
 /* ---------- simple fields ---------- */
-const FIELDS = ["locale", "screenshot_command", "background_image", "accent_cpu", "accent_gpu"];
-const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background"];
+const FIELDS = ["locale", "screenshot_command", "accent_cpu", "accent_gpu"];
+const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur"];
 function bindFields() {
   FIELDS.forEach((k) => { $(k).value = cfg[k] || ""; $(k).addEventListener("input", () => { cfg[k] = $(k).value.trim(); markDirty(); }); });
   CHECKS.forEach((k) => { $(k).checked = !!cfg[k]; $(k).addEventListener("change", () => { cfg[k] = $(k).checked; markDirty(); }); });
+  const op = $("card_opacity");
+  op.value = cfg.card_opacity ?? 80; $("card-op-v").textContent = op.value + "%";
+  op.addEventListener("input", () => { cfg.card_opacity = +op.value; $("card-op-v").textContent = op.value + "%"; markDirty(); });
   $("units").value = cfg.units || "metric"; $("units").onchange = () => { cfg.units = $("units").value; markDirty(); };
   $("hour12").value = String(!!cfg.hour12); $("hour12").onchange = () => { cfg.hour12 = $("hour12").value === "true"; markDirty(); };
 }
+
+/* ---------- background picture + crop ---------- */
+function screenSize() {
+  const m = (HOST.monitors || []).find((x) => x.connector === cfg.screen);
+  return m ? { w: m.width, h: m.height } : { w: 2133, h: 600 };
+}
+function setRatio() {
+  const { w, h } = screenSize();
+  document.documentElement.style.setProperty("--ratio", (w / h).toFixed(4));
+}
+function renderBackground() {
+  const has = !!cfg.background_image, p = $("bg-preview");
+  p.classList.toggle("has", has);
+  p.style.backgroundImage = has ? `url("/api/background?path=${encodeURIComponent(cfg.background_image)}")` : "";
+  $("bg-remove").hidden = !has;
+  $("bg-recrop").hidden = !crop.src;
+}
+const crop = { src: null, nw: 0, nh: 0, zoom: 1, x: 0, y: 0 };  // x, y: image offset in frame pixels
+function layoutCrop() {
+  const f = $("crop-frame"), fw = f.clientWidth, fh = f.clientHeight;
+  const base = Math.max(fw / crop.nw, fh / crop.nh), s = base * crop.zoom;   // zoom 1 = picture just covers the frame
+  const w = crop.nw * s, h = crop.nh * s;
+  crop.x = Math.min(0, Math.max(fw - w, crop.x)); crop.y = Math.min(0, Math.max(fh - h, crop.y));
+  $("crop-img").style.transform = `translate(${crop.x}px, ${crop.y}px) scale(${s})`;
+  return { fw, fh, s };
+}
+function openCropper(src) {
+  const img = $("crop-img");
+  img.onload = () => {
+    crop.src = src; crop.nw = img.naturalWidth; crop.nh = img.naturalHeight; crop.zoom = 1; $("crop-zoom").value = 1;
+    $("cropper").hidden = false;
+    const { fw, fh, s } = layoutCrop();
+    crop.x = (fw - crop.nw * s) / 2; crop.y = (fh - crop.nh * s) / 2; layoutCrop();   // start centred
+    $("cropper").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  img.src = src;
+}
+function zoomTo(z, cx, cy) {
+  const before = layoutCrop();
+  const f = $("crop-frame"), px = cx ?? f.clientWidth / 2, py = cy ?? f.clientHeight / 2;
+  const ix = (px - crop.x) / before.s, iy = (py - crop.y) / before.s;   // keep the point under the cursor still
+  crop.zoom = Math.max(1, Math.min(4, z)); $("crop-zoom").value = crop.zoom;
+  const s = Math.max(f.clientWidth / crop.nw, f.clientHeight / crop.nh) * crop.zoom;
+  crop.x = px - ix * s; crop.y = py - iy * s; layoutCrop();
+}
+$("bg-choose").onclick = () => $("bg-file").click();
+$("bg-recrop").onclick = () => openCropper(crop.src);
+$("bg-file").onchange = () => {
+  const file = $("bg-file").files[0];
+  if (file) { const r = new FileReader(); r.onload = () => openCropper(r.result); r.readAsDataURL(file); }
+  $("bg-file").value = "";
+};
+$("bg-remove").onclick = () => { cfg.background_image = ""; renderBackground(); markDirty(); };
+$("crop-zoom").oninput = () => zoomTo(+$("crop-zoom").value);
+$("crop-frame").addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = $("crop-frame").getBoundingClientRect();
+  zoomTo(crop.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+(() => {
+  let drag = null;
+  const f = $("crop-frame");
+  f.addEventListener("pointerdown", (e) => { drag = { x: e.clientX - crop.x, y: e.clientY - crop.y }; f.setPointerCapture(e.pointerId); });
+  f.addEventListener("pointermove", (e) => { if (drag) { crop.x = e.clientX - drag.x; crop.y = e.clientY - drag.y; layoutCrop(); } });
+  ["pointerup", "pointercancel"].forEach((ev) => f.addEventListener(ev, () => { drag = null; }));
+})();
+$("crop-cancel").onclick = () => { $("cropper").hidden = true; };
+$("crop-use").onclick = async () => {
+  const { s } = layoutCrop(), f = $("crop-frame");
+  // output at the screen's size (sharp on HiDPI), at most 3840 px on the long side
+  const { w, h } = screenSize(), k = Math.min(2, 3840 / Math.max(w, h));
+  const cw = Math.round(w * k), ch = Math.round(h * k);
+  const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
+  ctx.drawImage($("crop-img"), -crop.x / s, -crop.y / s, f.clientWidth / s, f.clientHeight / s, 0, 0, cw, ch);
+  status("Saving picture…");
+  try {
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
+    const r = await fetch("/api/background", { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "image/jpeg" }, body: blob }).then((r) => r.json());
+    if (!r.ok) throw new Error(r.error);
+    cfg.background_image = r.path; $("cropper").hidden = true; renderBackground(); markDirty();
+  } catch (e) { status("Couldn't save the picture: " + e.message, "err"); }
+};
 
 /* ---------- save / quit ---------- */
 $("save").onclick = async () => {
@@ -157,10 +243,10 @@ window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.ke
   $("version").textContent = layout.version ? `version ${layout.version}` : "";
   $("welcome").hidden = !HOST.firstRun;
   if (HOST.firstRun && !cfg.screen) {  // guess: a touch-panel-shaped screen (much wider than tall)
-    const wide = (HOST.monitors || []).find((m) => m.width / m.height > 2.5);
+    const wide = (HOST.monitors || []).find((m) => Math.max(m.width / m.height, m.height / m.width) > 2.5);  // also when turned upright
     if (wide) { cfg.screen = wide.connector; dirty = true; }
   }
-  renderScreens(); renderApps(); renderActions(); renderCity(); bindFields();
+  renderScreens(); setRatio(); renderBackground(); renderApps(); renderActions(); renderCity(); bindFields();
   await Promise.all([renderDisks(), renderOutputs()]);
   status(dirty ? "Unsaved changes" : "");
 })();

@@ -87,9 +87,37 @@
       <label class="check"><input type="checkbox" id="keep_windows_off_panel"> Keep new windows off the touch screen <small>(KDE Plasma)</small></label>
       <label class="check"><input type="checkbox" id="autostart"> Start EdgeDeck when I log in</label>
       <label class="block">Screenshot command <input id="screenshot_command" placeholder="Empty = auto (Flameshot, Spectacle or GNOME Screenshot)"></label>
-      <h2 class="mt">Look</h2>
-      <label class="check"><input type="checkbox" id="moving_background"> Moving background <small>(uses more power)</small></label>
-      <label class="block">Background image <input id="background_image" placeholder="Path to an image, e.g. ~/Pictures/wall.jpg"></label>
+    </div>
+  </section>
+
+  <section class="card look">
+    <div>
+      <h2>Background</h2>
+      <p class="hint">Use one of your own pictures. You choose which part of it fills the panel.</p>
+      <div class="bg-preview" id="bg-preview"><span>Default background</span></div>
+      <div class="row">
+        <button id="bg-choose">Choose image…</button>
+        <button id="bg-recrop" class="ghost" hidden>Change crop</button>
+        <button id="bg-remove" class="ghost" hidden>Remove</button>
+        <input type="file" id="bg-file" accept="image/*" hidden>
+      </div>
+      <div class="cropper" id="cropper" hidden>
+        <p class="hint">Drag the picture to move it. Use the slider or your mouse wheel to zoom.</p>
+        <div class="crop-frame" id="crop-frame"><img id="crop-img" alt=""></div>
+        <div class="row">
+          <label class="grow">Zoom <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1"></label>
+          <button id="crop-cancel" class="ghost">Cancel</button>
+          <button id="crop-use" class="primary">Use this</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h2>Cards</h2>
+      <label class="block">Card opacity: <b id="card-op-v"></b>
+        <input type="range" id="card_opacity" min="0" max="100" step="5"></label>
+      <p class="hint">0% shows the background through the cards, 100% makes them solid.</p>
+      <label class="check"><input type="checkbox" id="card_blur"> Frosted glass behind the cards <small>(uses more CPU)</small></label>
+      <label class="check"><input type="checkbox" id="moving_background"> Moving background <small>(when there's no picture; uses more CPU)</small></label>
       <div class="row">
         <label>CPU colour <input type="color" id="accent_cpu"></label>
         <label>GPU colour <input type="color" id="accent_gpu"></label>

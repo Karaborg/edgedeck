@@ -126,20 +126,25 @@ function renderStats(d) {
   // GPU
   if (gpu && gpu.name) {
     setRing($("gpu"), gpu.util);
+    if (gpu.util == null) $("gpu").querySelector(".val").textContent = "–";  // Intel: busy % needs root
     set("gpu-name", gpu.name);
     set("gpu-temp", gpu.temp != null ? `${Math.round(gpu.temp)}°C` : "—");
     $("gpu-temp").style.color = tempColor(gpu.temp, 75, 85);
     set("gpu-power", gpu.power != null ? `${Math.round(gpu.power)} W` : "—");
     set("gpu-clock", gpu.clock != null ? `${Math.round(gpu.clock)} MHz` : "—");
-    $("vram-bar").style.width = `${(gpu.mem_used / gpu.mem_total) * 100}%`;
-    set("vram-txt", `${fmtGB(gpu.mem_used)} / ${fmtGB(gpu.mem_total)} GB`);
-    gpuSpark.push(gpu.util);
+    if (gpu.mem_total) {
+      $("vram-bar").style.width = `${(gpu.mem_used / gpu.mem_total) * 100}%`;
+      set("vram-txt", `${fmtGB(gpu.mem_used)} / ${fmtGB(gpu.mem_total)} GB`);
+    } else set("vram-txt", "shared memory");
+    if (gpu.util != null) gpuSpark.push(gpu.util);
   } else set("gpu-name", "No GPU data");
 
   // RAM
   const ramPct = (mem.used / mem.total) * 100;
   setRing($("ram"), ramPct);
-  set("ram-name", `${Math.ceil(mem.total / GB / 8) * 8} GB${s.dimm && s.dimm.length ? ` · ${s.dimm.length} modules` : ""}`);
+  // the system sees a little less than what's installed: round up to the next usual size
+  const ramGB = [2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024].find((x) => x >= mem.total / GB) || Math.round(mem.total / GB);
+  set("ram-name", `${ramGB} GB${s.dimm && s.dimm.length ? ` · ${s.dimm.length} modules` : ""}`);
   set("ram-used", `${fmtGB(mem.used)} GB`);
   set("ram-cache", `${fmtGB(mem.cached || 0)} GB`);
   if (s.dimm && s.dimm.length) {
@@ -459,6 +464,10 @@ document.addEventListener("pointermove", () => {
   ramSpark = new Spark($("ram-spark"), css.getPropertyValue("--ram").trim());
   document.body.classList.add("hide-cursor");
   if (!CFG.moving_background) document.body.classList.add("calm");
+  const alpha = Math.max(0, Math.min(100, CFG.card_opacity ?? 80)) / 100;
+  document.documentElement.style.setProperty("--card-a", alpha);
+  document.body.classList.toggle("see-through", alpha < 0.45);
+  if (CFG.card_blur) document.body.classList.add("blur");
   if (CFG.background_image) {
     const im = new Image();
     im.onload = () => { $("bg-img").style.backgroundImage = `url("${im.src}")`; document.querySelector(".bg").classList.add("has-img"); document.body.classList.add("has-img"); };

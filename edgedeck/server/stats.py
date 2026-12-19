@@ -60,7 +60,8 @@ class Sampler:
         self.prev_cpu = self.prev_net = self.prev_energy = None
         self.gpu, self.gpu_t = {}, 0
         self.has_nvidia = shutil.which("nvidia-smi") is not None
-        self.amd_card = None if self.has_nvidia else self.find_amd_card()
+        self.other_gpu = None if self.has_nvidia else self.find_gpu()
+        self.prev_gpu_energy = None
         self.prev_ticks, self.proc_names = {}, {}
         self.procs_t, self.procs_last = 0, {}
 
@@ -134,21 +135,59 @@ class Sampler:
 
     # ---- GPU ----
     @staticmethod
-    def find_amd_card():
-        for dev in sorted(glob.glob("/sys/class/drm/card[0-9]*/device")):
-            if read(f"{dev}/vendor") == "0x1002" and os.path.exists(f"{dev}/gpu_busy_percent"):
-                return dev
+    def pci_name(vendor, device):
+        """Marketing name from the PCI ID database, e.g. 'Radeon RX 7900 XTX' or 'UHD Graphics 770'."""
+        v, d = vendor.replace("0x", "").lower(), device.replace("0x", "").lower()
+        for path in ("/usr/share/hwdata/pci.ids", "/usr/share/misc/pci.ids", "/usr/share/pci.ids"):
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    in_vendor = False
+                    for line in f:
+                        if line.startswith("#") or not line.strip():
+                            continue  # comments can sit inside a vendor's list
+                        if not line.startswith("\t"):
+                            in_vendor = line.startswith(v + " ")
+                        elif in_vendor and line.startswith("\t" + d + " "):
+                            name = line.strip()[len(d):].strip()
+                            if "[" in name and "]" in name:
+                                name = name[name.index("[") + 1:name.rindex("]")]
+                            return name
+            except OSError:
+                continue
         return None
+
+    def find_gpu(self):
+        """The GPU to show when there's no NVIDIA card: the AMD card with the most VRAM, else Intel."""
+        best = None
+        for dev in sorted(glob.glob("/sys/class/drm/card[0-9]*/device")):
+            vendor = read(f"{dev}/vendor")
+            if vendor == "0x1002" and os.path.exists(f"{dev}/gpu_busy_percent"):
+                rank = 2e15 + int(read(f"{dev}/mem_info_vram_total", "0") or 0)
+            elif vendor == "0x8086" and read(f"{dev}/class", "").startswith("0x03"):
+                rank = 1
+            else:
+                continue
+            if not best or rank > best[0]:
+                best = (rank, dev, vendor)
+        if not best:
+            return None
+        _, dev, vendor = best
+        name = read(f"{dev}/product_name") or self.pci_name(vendor, read(f"{dev}/device", ""))
+        brand = "AMD" if vendor == "0x1002" else "Intel"
+        if not name:
+            name = "AMD Radeon" if brand == "AMD" else "Intel Graphics"
+        return {"dev": dev, "vendor": brand, "name": name}
 
     def gpu_stats(self):
         if time.time() - self.gpu_t < 1.5:
             return self.gpu
+        dt = time.time() - self.gpu_t
         self.gpu_t = time.time()
         try:
             if self.has_nvidia:
                 self.gpu = self.nvidia()
-            elif self.amd_card:
-                self.gpu = self.amd()
+            elif self.other_gpu:
+                self.gpu = self.amd() if self.other_gpu["vendor"] == "AMD" else self.intel(dt)
         except Exception:
             pass
         return self.gpu
@@ -169,10 +208,13 @@ class Sampler:
                 "mem_used": (num(p[3]) or 0) * 1048576, "mem_total": (num(p[4]) or 0) * 1048576,
                 "power": num(p[5]), "clock": num(p[6])}
 
+    def hwmon_of(self, dev):
+        return (glob.glob(f"{dev}/hwmon/hwmon*") or [None])[0]
+
     def amd(self):
-        d = self.amd_card
-        hw = (glob.glob(f"{d}/hwmon/hwmon*") or [None])[0]
-        g = {"name": read(f"{d}/product_name") or "AMD Radeon", "util": float(read(f"{d}/gpu_busy_percent", "0") or 0),
+        d = self.other_gpu["dev"]
+        hw = self.hwmon_of(d)
+        g = {"name": self.other_gpu["name"], "util": float(read(f"{d}/gpu_busy_percent", "0") or 0),
              "mem_used": int(read(f"{d}/mem_info_vram_used", "0") or 0),
              "mem_total": int(read(f"{d}/mem_info_vram_total", "0") or 0), "temp": None, "power": None, "clock": None}
         if hw:
@@ -182,6 +224,26 @@ class Sampler:
             g["power"] = int(pw) / 1e6 if pw and pw.isdigit() else None
             f = read(f"{hw}/freq1_input")
             g["clock"] = int(f) / 1e6 if f and f.isdigit() else None
+        return g
+
+    def intel(self, dt):
+        """Intel graphics: clock, temperature and power where the driver shares them. Busy % needs
+        root (perf), so it isn't shown. Integrated GPUs use system memory, so there's no VRAM."""
+        d = self.other_gpu["dev"]
+        card = os.path.dirname(d)
+        clock = read(f"{card}/gt_act_freq_mhz") or (glob.glob(f"{d}/tile0/gt0/freq0/act_freq") and read(glob.glob(f"{d}/tile0/gt0/freq0/act_freq")[0]))
+        g = {"name": self.other_gpu["name"], "util": None, "mem_used": 0, "mem_total": 0, "temp": None, "power": None,
+             "clock": float(clock) if clock and str(clock).isdigit() else None, "shared_memory": True}
+        hw = self.hwmon_of(d)
+        if hw:
+            t = hwmon_value(hw, "temp", index=1) or hwmon_value(hw, "temp", index=2)
+            g["temp"] = t / 1000 if t else None
+            e = read(f"{hw}/energy1_input")
+            if e and e.isdigit():
+                e = int(e)
+                if self.prev_gpu_energy is not None and dt > 0 and e >= self.prev_gpu_energy:
+                    g["power"] = round((e - self.prev_gpu_energy) / 1e6 / dt, 1)
+                self.prev_gpu_energy = e
         return g
 
     # ---- sensors ----
@@ -209,7 +271,7 @@ class Sampler:
                 e = hwmon_value(hw[name][0], "energy", "Esocket0")
                 break
         if e is None:
-            v = read("/sys/class/powercap/intel-rapl:0/energy_uj")
+            v = read("/sys/class/powercap/intel-rapl:0/energy_uj")  # often root-only; then no power shown
             e = int(v) if v and v.isdigit() else None
         if e is not None:
             if self.prev_energy is not None and dt > 0 and e >= self.prev_energy:

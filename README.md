@@ -5,7 +5,8 @@ Turn a touch screen into a control panel for your Linux desktop.
 ![EdgeDeck on a 2560×720 touch screen](docs/screenshot.png)
 
 EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small
-touch display, a portable monitor, or a screen you just want to keep stats on.
+touch display, a portable monitor, or a screen you just want to keep stats on. It works
+with the screen lying down or standing upright: on an upright screen the panel stacks vertically.
 
 - **System:** CPU, GPU and memory usage with the top 3 processes for each, temperatures, power,
   network speed, disks, liquid cooler (NZXT Kraken and other coolers with a kernel driver) and uptime.
@@ -39,7 +40,9 @@ open EdgeDeck from the app menu again.
 - **KDE Plasma** gets everything. On other desktops, everything works except bringing an
   already-open app to the front (EdgeDeck starts the app again instead, which brings most apps forward)
   and keeping new windows off the touch screen.
-- GPU stats: NVIDIA (needs `nvidia-smi`, which comes with the driver) and AMD.
+- CPU: AMD and Intel (temperature, clock, per-core load; package power where the system allows reading it).
+- GPU: NVIDIA (needs `nvidia-smi`, which comes with the driver), AMD, and Intel (clock, and temperature and
+  power where the driver shares them; Intel's busy % needs root, so it isn't shown).
 
 ## Settings
 
@@ -53,7 +56,8 @@ open EdgeDeck from the app menu again.
 | Audio outputs | Short names for the Output button, for example "Headphones". |
 | Keep new windows off the touch screen | KDE Plasma: when you tap the panel, new windows would open there. This moves them to your main screen. |
 | Start EdgeDeck when I log in | Starts the panel at login. |
-| Look | Background image, moving background, accent colours. |
+| Background | Pick one of your own pictures and drag or zoom it to choose the part that fills the panel. |
+| Cards | Card opacity from see-through to solid, optional frosted glass, moving background, accent colours. |
 
 The settings are saved in `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/config.json`.
 

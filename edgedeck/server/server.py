@@ -16,7 +16,7 @@ import tempfile
 import threading
 import time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, unquote
+from urllib.parse import parse_qs, urlparse, unquote
 
 import actions
 import apps as appmod
@@ -40,7 +40,9 @@ DEFAULT_CONFIG = {
     "background_image": "",
     "accent_cpu": "#5eead4",
     "accent_gpu": "#a78bfa",
-    "moving_background": False,   # the animated background costs ~10% of a CPU core
+    "moving_background": False,
+    "card_opacity": 80,           # 0 = see-through cards, 100 = solid
+    "card_blur": False,           # frosted glass behind the cards (costs CPU)   # the animated background costs ~10% of a CPU core
     "keep_windows_off_panel": True,
     "autostart": True,
 }
@@ -353,6 +355,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(icon) if icon else self.send_error(404)
         if path == "/api/background":
             bgp = os.path.expanduser(str(load_config().get("background_image") or ""))
+            want = parse_qs(urlparse(self.path).query).get("path", [""])[0]
+            folder = os.path.realpath(os.path.join(os.path.dirname(STATE["config_path"]), "backgrounds")) + os.sep
+            if want and (os.path.realpath(want).startswith(folder) or want == bgp):
+                bgp = want  # preview of a picture uploaded in settings but not saved yet
             if bgp and (mimetypes.guess_type(bgp)[0] or "").startswith("image/"):
                 return self.send_file(bgp)
             return self.send_error(404)
@@ -375,6 +381,23 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         parts = path.strip("/").split("/")
         refresh_session_env()
+        if path == "/api/background":
+            # the settings page sends the image already cropped to the panel's shape
+            n = int(self.headers.get("Content-Length", "0"))
+            ctype = self.headers.get("Content-Type", "")
+            ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(ctype)
+            if not ext or not 0 < n <= 40 << 20:
+                return self.send_json({"ok": False, "error": "send a JPEG, PNG or WebP image under 40 MB"}, 400)
+            folder = os.path.join(os.path.dirname(STATE["config_path"]), "backgrounds")
+            os.makedirs(folder, exist_ok=True)
+            # keep a few recent ones (the saved config may still point to the previous image)
+            for old in sorted(os.listdir(folder))[:-3]:
+                if os.path.join(folder, old) != os.path.expanduser(str(load_config().get("background_image") or "")):
+                    os.remove(os.path.join(folder, old))
+            dest = os.path.join(folder, f"background-{int(time.time())}{ext}")
+            with open(dest, "wb") as f:
+                f.write(self.rfile.read(n))
+            return self.send_json({"ok": True, "path": dest})
         if path == "/api/config":
             try:
                 n = int(self.headers.get("Content-Length", "0"))
