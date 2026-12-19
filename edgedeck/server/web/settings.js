@@ -1,0 +1,166 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+const HOST = window.EDGEDECK || {};        // injected by the EdgeDeck app: { monitors, firstRun }
+const tell = (msg) => window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify(msg));
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const GB = 1024 ** 3;
+
+let cfg = {}, catalog = {}, installed = [], dirty = false;
+const markDirty = () => { dirty = true; status("Unsaved changes"); };
+function status(t, cls = "") { const s = $("status"); s.textContent = t; s.className = "status " + cls; }
+
+/* ---------- touch screen ---------- */
+function renderScreens() {
+  const mons = HOST.monitors || [];
+  const opts = mons.map((m) => ({ id: m.connector, title: m.model || m.connector, sub: `${m.connector} · ${m.width}×${m.height}` }));
+  if (cfg.screen && !opts.some((o) => o.id === cfg.screen)) opts.push({ id: cfg.screen, title: cfg.screen, sub: "not connected" });
+  opts.push({ id: "", title: "Don't show the panel", sub: "Pick a screen later" });
+  $("screens").innerHTML = opts.map((o) => `<button class="choice${o.id === (cfg.screen || "") ? " on" : ""}" data-id="${esc(o.id)}"><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></button>`).join("");
+  $("screens").querySelectorAll(".choice").forEach((b) => b.onclick = () => { cfg.screen = b.dataset.id; renderScreens(); markDirty(); });
+}
+
+/* ---------- app buttons ---------- */
+const appName = (a) => a.name || installed.find((x) => x.desktop === a.desktop)?.name || a.desktop;
+function renderApps() {
+  const el = $("apps");
+  if (!cfg.apps.length) { el.innerHTML = `<li class="empty">No app buttons yet. Search below to add some.</li>`; return; }
+  el.innerHTML = cfg.apps.map((a, i) => `<li><img src="/api/icon/desktop:${encodeURIComponent(a.desktop)}" alt="" onerror="this.style.visibility='hidden'">` +
+    `<span class="name">${esc(appName(a))}</span><span class="tag">${esc(a.desktop)}</span>` +
+    `<button class="icon" data-mv="${i},-1" title="Move up">↑</button><button class="icon" data-mv="${i},1" title="Move down">↓</button>` +
+    `<button class="icon" data-rm="${i}" title="Remove">✕</button></li>`).join("");
+  el.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { const [i, d] = b.dataset.mv.split(",").map(Number); move(cfg.apps, i, d); renderApps(); markDirty(); });
+  el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { cfg.apps.splice(+b.dataset.rm, 1); renderApps(); markDirty(); });
+}
+function move(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+
+function searchApps() {
+  const q = $("app-search").value.trim().toLowerCase(), box = $("app-results");
+  if (!q) { box.classList.remove("show"); return; }
+  const hits = installed.filter((a) => (a.name + " " + a.desktop + " " + a.comment).toLowerCase().includes(q)).slice(0, 40);
+  box.innerHTML = hits.length ? hits.map((a) => `<button data-d="${esc(a.desktop)}"><img src="/api/icon/desktop:${encodeURIComponent(a.desktop)}" alt="" onerror="this.style.visibility='hidden'">` +
+    `<span>${esc(a.name)}</span><small>${esc(a.comment).slice(0, 60)}</small></button>`).join("") : `<div class="empty" style="padding:10px 12px">No matching apps</div>`;
+  box.classList.add("show");
+  box.querySelectorAll("button").forEach((b) => b.onclick = () => {
+    if (!cfg.apps.some((a) => a.desktop === b.dataset.d)) cfg.apps.push({ desktop: b.dataset.d });
+    $("app-search").value = ""; box.classList.remove("show"); renderApps(); markDirty();
+  });
+}
+
+/* ---------- quick actions ---------- */
+const actLabel = (a) => typeof a === "string" ? (catalog[a]?.label || a) : (a.label || "Custom");
+function renderActions() {
+  const el = $("actions");
+  el.innerHTML = cfg.actions.length ? cfg.actions.map((a, i) => `<li><span class="name">${esc(actLabel(a))}</span>` +
+    `<span class="tag">${typeof a === "string" ? (catalog[a]?.hold ? "hold" : "") : esc(a.command)}</span>` +
+    `<button class="icon" data-mv="${i},-1">↑</button><button class="icon" data-mv="${i},1">↓</button><button class="icon" data-rm="${i}">✕</button></li>`).join("")
+    : `<li class="empty">No quick actions.</li>`;
+  el.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { const [i, d] = b.dataset.mv.split(",").map(Number); move(cfg.actions, i, d); renderActions(); markDirty(); });
+  el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { cfg.actions.splice(+b.dataset.rm, 1); renderActions(); markDirty(); });
+  const missing = Object.keys(catalog).filter((k) => !cfg.actions.includes(k));
+  $("action-add").innerHTML = missing.map((k) => `<button data-add="${k}">+ ${esc(catalog[k].label)}</button>`).join("");
+  $("action-add").querySelectorAll("button").forEach((b) => b.onclick = () => { cfg.actions.push(b.dataset.add); renderActions(); markDirty(); });
+}
+$("c-add").onclick = () => {
+  const label = $("c-label").value.trim(), command = $("c-cmd").value.trim();
+  if (!label || !command) return;
+  cfg.actions.push({ id: "custom", label, command, icon: "terminal", hold: $("c-hold").checked });
+  $("c-label").value = $("c-cmd").value = ""; $("c-hold").checked = false; renderActions(); markDirty();
+};
+
+/* ---------- weather ---------- */
+let cityTimer;
+function renderCity() {
+  const w = cfg.weather || {};
+  $("city-current").textContent = w.lat != null ? `Showing weather for ${w.name || `${w.lat}, ${w.lon}`}` : "No location set yet.";
+}
+$("city").addEventListener("input", () => {
+  clearTimeout(cityTimer);
+  const q = $("city").value.trim(), box = $("city-results");
+  if (q.length < 2) { box.classList.remove("show"); return; }
+  cityTimer = setTimeout(async () => {
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&name=${encodeURIComponent(q)}`).then((r) => r.json());
+      const res = r.results || [];
+      box.innerHTML = res.length ? res.map((c, i) => `<button data-i="${i}"><span>${esc(c.name)}</span><small>${esc([c.admin1, c.country].filter(Boolean).join(", "))}</small></button>`).join("")
+        : `<div class="empty" style="padding:10px 12px">No places found</div>`;
+      box.classList.add("show");
+      box.querySelectorAll("button").forEach((b) => b.onclick = () => {
+        const c = res[+b.dataset.i];
+        cfg.weather = { name: c.name, lat: c.latitude, lon: c.longitude };
+        $("city").value = ""; box.classList.remove("show"); renderCity(); markDirty();
+      });
+    } catch { box.innerHTML = `<div class="empty" style="padding:10px 12px">Can't reach the weather service</div>`; box.classList.add("show"); }
+  }, 300);
+});
+
+/* ---------- disks ---------- */
+async function renderDisks() {
+  const mounts = await fetch("/api/mounts").then((r) => r.json()).catch(() => []);
+  const chosen = new Map((cfg.disks || []).map((d) => [d.path, d.label]));
+  const useDefault = !(cfg.disks || []).length;
+  $("disks").innerHTML = mounts.map((m, i) => `<div class="item"><input type="checkbox" data-i="${i}" ${useDefault || chosen.has(m.path) ? "checked" : ""}>` +
+    `<span class="sub">${esc(m.path)} · ${Math.round(m.total / GB)} GB</span><input type="text" data-l="${i}" value="${esc(chosen.get(m.path) || "")}" placeholder="Name"></div>`).join("")
+    || `<div class="empty">No disks found.</div>`;
+  const update = () => {
+    cfg.disks = mounts.map((m, i) => ({ path: m.path, label: document.querySelector(`[data-l="${i}"]`).value.trim() || m.path,
+      on: document.querySelector(`[data-i="${i}"]`).checked })).filter((d) => d.on).map(({ path, label }) => ({ path, label }));
+    markDirty();
+  };
+  $("disks").querySelectorAll("input").forEach((e) => e.addEventListener("input", update));
+}
+
+/* ---------- audio outputs ---------- */
+async function renderOutputs() {
+  const outs = await fetch("/api/outputs").then((r) => r.json()).catch(() => []);
+  const names = cfg.output_names || {};
+  $("outputs").innerHTML = outs.map((o) => `<div class="item"><span class="sub">${esc(o.description)}</span><input type="text" data-sink="${esc(o.name)}" value="${esc(names[o.name] || "")}" placeholder="Short name"></div>`).join("")
+    || `<div class="empty">No audio outputs found.</div>`;
+  $("outputs").querySelectorAll("input").forEach((e) => e.addEventListener("input", () => {
+    cfg.output_names = cfg.output_names || {};
+    if (e.value.trim()) cfg.output_names[e.dataset.sink] = e.value.trim(); else delete cfg.output_names[e.dataset.sink];
+    markDirty();
+  }));
+}
+
+/* ---------- simple fields ---------- */
+const FIELDS = ["locale", "screenshot_command", "background_image", "accent_cpu", "accent_gpu"];
+const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background"];
+function bindFields() {
+  FIELDS.forEach((k) => { $(k).value = cfg[k] || ""; $(k).addEventListener("input", () => { cfg[k] = $(k).value.trim(); markDirty(); }); });
+  CHECKS.forEach((k) => { $(k).checked = !!cfg[k]; $(k).addEventListener("change", () => { cfg[k] = $(k).checked; markDirty(); }); });
+  $("units").value = cfg.units || "metric"; $("units").onchange = () => { cfg.units = $("units").value; markDirty(); };
+  $("hour12").value = String(!!cfg.hour12); $("hour12").onchange = () => { cfg.hour12 = $("hour12").value === "true"; markDirty(); };
+}
+
+/* ---------- save / quit ---------- */
+$("save").onclick = async () => {
+  try {
+    const r = await fetch("/api/config", { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(cfg) }).then((r) => r.json());
+    if (!r.ok) throw new Error(r.error);
+    dirty = false; status("Saved ✓", "ok");
+    tell({ type: "saved", config: cfg });
+  } catch (e) { status("Couldn't save: " + e.message, "err"); }
+};
+$("quit").onclick = () => tell({ type: "quit" });
+document.addEventListener("click", (e) => { if (!e.target.closest(".picker")) document.querySelectorAll(".results").forEach((r) => r.classList.remove("show")); });
+$("app-search").addEventListener("input", searchApps);
+window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("save").click(); } });
+
+(async function init() {
+  const [c, cat, inst, layout] = await Promise.all([
+    fetch("/api/config").then((r) => r.json()), fetch("/api/catalog").then((r) => r.json()),
+    fetch("/api/installed-apps").then((r) => r.json()), fetch("/api/layout").then((r) => r.json()).catch(() => ({})),
+  ]);
+  cfg = c; catalog = cat; installed = inst;
+  cfg.apps = cfg.apps || []; cfg.actions = cfg.actions || [];
+  $("version").textContent = layout.version ? `version ${layout.version}` : "";
+  $("welcome").hidden = !HOST.firstRun;
+  if (HOST.firstRun && !cfg.screen) {  // guess: a touch-panel-shaped screen (much wider than tall)
+    const wide = (HOST.monitors || []).find((m) => m.width / m.height > 2.5);
+    if (wide) { cfg.screen = wide.connector; dirty = true; }
+  }
+  renderScreens(); renderApps(); renderActions(); renderCity(); bindFields();
+  await Promise.all([renderDisks(), renderOutputs()]);
+  status(dirty ? "Unsaved changes" : "");
+})();

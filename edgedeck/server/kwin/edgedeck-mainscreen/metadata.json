@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "edgedeck-mainscreen",
+    "Name": "EdgeDeck: keep windows off the touch panel",
+    "Description": "Moves new windows that open on the EdgeDeck touch screen to your main screen.",
+    "EnabledByDefault": false,
+    "License": "MIT",
+    "Version": "1.0"
+  },
+  "X-Plasma-API": "javascript",
+  "KPackageStructure": "KWin/Script"
+}

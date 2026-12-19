@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=EdgeDeck
+GenericName=Touch control panel
+Comment=Turn a touch screen into a control panel with system stats, media, weather and app buttons
+Exec=edgedeck
+Icon=io.github.karaborg.EdgeDeck
+Terminal=false
+Categories=Utility;System;Monitor;
+Keywords=touch;panel;dashboard;stats;monitor;xeneon;edge;stream;deck;
+StartupNotify=true
+SingleMainWindow=true

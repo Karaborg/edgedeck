@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""EdgeDeck host service: serves the touch panel and settings pages and runs their buttons.
+
+Runs on the host (the Flatpak app starts it with flatpak-spawn --host) because it needs to read
+/proc and /sys, talk to the desktop over D-Bus and launch apps. Python standard library only.
+Listens on 127.0.0.1 only. Every POST needs the per-launch token the app passes in EDGEDECK_TOKEN.
+"""
+import argparse
+import hmac
+import json
+import mimetypes
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, unquote
+
+import actions
+import apps as appmod
+from stats import Sampler
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(ROOT, "web")
+VERSION = (open(os.path.join(ROOT, "VERSION")).read().strip() if os.path.exists(os.path.join(ROOT, "VERSION")) else "dev")
+
+DEFAULT_CONFIG = {
+    "screen": "",                 # connector name of the touch screen, e.g. "DP-3"
+    "locale": "",                 # "" = system language
+    "hour12": False,
+    "units": "metric",            # or "imperial"
+    "weather": {"name": "", "lat": None, "lon": None},
+    "disks": [],                  # [{"path": "/", "label": "System"}]; empty = system + home
+    "apps": [],                   # [{"desktop": "org.mozilla.firefox.desktop"}]
+    "actions": actions.DEFAULT_ACTIONS,
+    "output_names": {},           # {"<pactl sink name>": "Headphones"}
+    "screenshot_command": "",
+    "background_image": "",
+    "accent_cpu": "#5eead4",
+    "accent_gpu": "#a78bfa",
+    "moving_background": False,   # the animated background costs ~10% of a CPU core
+    "keep_windows_off_panel": True,
+    "autostart": True,
+}
+
+STATE = {"config_path": None, "token": "", "port": 0, "config": dict(DEFAULT_CONFIG), "mtime": 0, "apps": [],
+         "lock": threading.Lock()}
+
+
+# ---------- config ----------
+def load_config():
+    path = STATE["config_path"]
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return STATE["config"]
+    if mtime != STATE["mtime"]:
+        try:
+            with open(path) as f:
+                user = json.load(f)
+            cfg = {**DEFAULT_CONFIG, **(user if isinstance(user, dict) else {})}
+            index = appmod.desktop_files()
+            STATE["apps"] = [appmod.App(e, index) for e in cfg.get("apps", []) if isinstance(e, dict)]
+            STATE["config"], STATE["mtime"] = cfg, mtime
+        except Exception as ex:
+            print("config error:", ex, flush=True)
+    return STATE["config"]
+
+
+def save_config(cfg):
+    clean = {k: cfg[k] for k in DEFAULT_CONFIG if k in cfg}
+    path = STATE["config_path"]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".config-")
+    with os.fdopen(fd, "w") as f:
+        json.dump(clean, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)
+    load_config()
+    apply_integration()
+
+
+# ---------- KDE integration: keep new windows off the touch screen ----------
+KWIN_SCRIPT = "edgedeck-mainscreen"
+
+
+def apply_integration():
+    cfg = load_config()
+    if not shutil.which("kwriteconfig6"):
+        return
+    enabled = bool(cfg.get("keep_windows_off_panel")) and bool(cfg.get("screen"))
+    dest = os.path.expanduser(f"~/.local/share/kwin/scripts/{KWIN_SCRIPT}")
+    try:
+        if enabled:
+            if os.path.isdir(dest):
+                shutil.rmtree(dest)
+            shutil.copytree(os.path.join(ROOT, "kwin", KWIN_SCRIPT), dest)
+        kw = ["kwriteconfig6", "--file", "kwinrc"]
+        subprocess.run(kw + ["--group", f"Script-{KWIN_SCRIPT}", "--key", "PanelScreen", cfg.get("screen", "")], timeout=3)
+        subprocess.run(kw + ["--group", "Plugins", "--key", f"{KWIN_SCRIPT}Enabled", "true" if enabled else "false"], timeout=3)
+        bus = ["busctl", "--user", "call", "org.kde.KWin"]
+        subprocess.run(bus + ["/Scripting", "org.kde.kwin.Scripting", "unloadScript", "s", KWIN_SCRIPT], capture_output=True, timeout=3)
+        subprocess.run(bus + ["/KWin", "org.kde.KWin", "reconfigure"], capture_output=True, timeout=3)
+    except Exception as ex:
+        print("kwin integration:", ex, flush=True)
+
+
+# ---------- media (MPRIS over busctl) ----------
+MPRIS_PATH, MPRIS_IFACE = "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player"
+_media = {"art": None, "player": None}
+
+
+def busctl(*args, timeout=2):
+    r = subprocess.run(["busctl", "--user", *args], capture_output=True, text=True, timeout=timeout)
+    return r.stdout if r.returncode == 0 else None
+
+
+def mpris_prop(player, prop):
+    out = busctl("get-property", player, MPRIS_PATH, MPRIS_IFACE, prop, "--json=short")
+    try:
+        return json.loads(out)["data"] if out else None
+    except Exception:
+        return None
+
+
+def media_state():
+    out = busctl("list", "--json=short")
+    try:
+        players = [x["name"] for x in json.loads(out or "[]") if x.get("name", "").startswith("org.mpris.MediaPlayer2.")]
+    except Exception:
+        players = []
+    best = None
+    for p in players:
+        status = mpris_prop(p, "PlaybackStatus")
+        if status is None:
+            continue
+        rank = {"Playing": 0, "Paused": 1}.get(status, 2) - (0.5 if p == _media["player"] else 0)
+        if best is None or rank < best[0]:
+            best = (rank, p, status)
+    if not best:
+        return {"active": False}
+    _, player, status = best
+    _media["player"] = player
+    meta = mpris_prop(player, "Metadata") or {}
+
+    def g(k, default=None):
+        v = meta.get(k)
+        return v["data"] if isinstance(v, dict) and "data" in v else default
+    artist = g("xesam:artist", [])
+    if isinstance(artist, list):
+        artist = ", ".join(a for a in artist if a)
+    art = g("mpris:artUrl")
+    _media["art"] = art
+    art_out = (f"/api/art?v={abs(hash(art))}" if art.startswith("file://") else art) if art else None
+    return {"active": True, "app": player.replace("org.mpris.MediaPlayer2.", "").split(".")[0], "status": status,
+            "title": g("xesam:title", ""), "artist": artist or "", "album": g("xesam:album", ""), "art": art_out,
+            "length": (g("mpris:length", 0) or 0) / 1e6, "position": (mpris_prop(player, "Position") or 0) / 1e6}
+
+
+def media_command(cmd):
+    m = {"playpause": "PlayPause", "next": "Next", "previous": "Previous", "pause": "Pause"}.get(cmd)
+    if not m or not _media["player"]:
+        return False
+    return busctl("call", _media["player"], MPRIS_PATH, MPRIS_IFACE, m) is not None
+
+
+def pause_media():
+    try:
+        if media_state().get("status") == "Playing":
+            media_command("pause")
+    except Exception:
+        pass
+
+
+# ---------- buttons ----------
+def refresh_session_env():
+    """Pick up the current desktop session variables (DISPLAY, WAYLAND_DISPLAY, XDG_SESSION_ID, ...)
+    so launched apps and session commands work even if we started before the session was ready."""
+    try:
+        out = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True, timeout=2).stdout
+    except Exception:
+        return
+    for line in out.splitlines():
+        k, sep, v = line.partition("=")
+        if sep and k and k not in ("PATH", "EDGEDECK_TOKEN") and not v.startswith("$"):
+            os.environ[k] = v
+
+
+def layout():
+    cfg = load_config()
+    acts = [actions.describe(a) for a in cfg.get("actions", [])]
+    return {"version": VERSION, "rev": STATE["mtime"], "apps": [a.public() for a in STATE["apps"]],
+            "actions": [dict(a, index=i) for i, a in enumerate(acts) if a]}
+
+
+def button_state():
+    cfg = load_config()
+    inst = appmod.flatpak_instances()
+    table = appmod.proc_table()
+    out = {"rev": STATE["mtime"], "apps": {a.id: a.running(inst, table) for a in STATE["apps"]}}
+    ids = {a if isinstance(a, str) else "" for a in cfg.get("actions", [])}
+    if "mic" in ids:
+        out["mic"] = actions.mic_state()
+    if "output" in ids:
+        out["output"] = actions.output_state(cfg.get("output_names") or {})
+    return out
+
+
+def run_app(index, op):
+    load_config()
+    if not (0 <= index < len(STATE["apps"])) or op not in ("open", "focus", "close"):
+        return None
+    a = STATE["apps"][index]
+    inst = appmod.flatpak_instances()
+    return a.open(inst) if op == "open" else a.focus() if op == "focus" else a.close(inst)
+
+
+def run_action(index):
+    cfg = load_config()
+    lst = cfg.get("actions", [])
+    if not (0 <= index < len(lst)):
+        return None
+    entry = lst[index]
+    if isinstance(entry, dict) and entry.get("command"):
+        c = entry["command"]
+        actions.spawn(c if isinstance(c, list) else ["sh", "-c", c])
+        return ""
+    names = cfg.get("output_names") or {}
+    return {
+        "mic": actions.mic_toggle,
+        "output": lambda: actions.output_cycle(names),
+        "screenshot": lambda: actions.screenshot(cfg.get("screenshot_command")),
+        "night": lambda: actions.screens_off(pause_media),
+        "playpause": lambda: str(media_command("playpause")),
+        "lock": lambda: actions.session("lock"),
+        "sleep": lambda: actions.session("sleep"),
+        "restart": lambda: actions.session("restart"),
+        "shutdown": lambda: actions.session("shutdown"),
+    }.get(entry, lambda: None)()
+
+
+REAL_FS = {"ext4", "ext3", "btrfs", "xfs", "f2fs", "ntfs", "ntfs3", "fuseblk", "vfat", "exfat", "bcachefs", "zfs"}
+
+
+def mounts():
+    """Real disks for the settings page: one entry per device (btrfs subvolumes and bind mounts
+    of the same device count once), larger than 2 GB."""
+    by_dev, dev_of = {}, {}
+    try:
+        lines = open("/proc/mounts").read().splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        dev, mnt, fs = line.split()[:3]
+        mnt = mnt.replace("\\040", " ")
+        if fs not in REAL_FS or mnt.startswith(("/boot", "/efi", "/snap", "/run/", "/sysroot", "/usr")):
+            continue
+        try:
+            st, sv = os.stat(mnt), os.statvfs(mnt)
+        except OSError:
+            continue
+        dev_of[st.st_dev] = dev
+        total = sv.f_blocks * sv.f_frsize
+        if total >= 2 * 1024 ** 3:
+            by_dev.setdefault(dev, {"device": dev, "total": total, "paths": []})["paths"].append(mnt)
+
+    def device(path):
+        try:
+            return dev_of.get(os.stat(os.path.expanduser(path)).st_dev)
+        except OSError:
+            return None
+    # name each disk the way the user knows it: as configured, else home, else /, else its mount point
+    preferred = [d.get("path") for d in (load_config().get("disks") or []) if isinstance(d, dict)]
+    preferred += [os.path.expanduser("~"), "/"]
+    out = []
+    for dev, m in by_dev.items():
+        path = next((p for p in preferred if p and device(p) == dev), None)
+        path = path or sorted(m["paths"], key=lambda p: (p.startswith(("/etc", "/var")) and p.count("/") < 3, len(p)))[0]
+        out.append({"path": path, "device": dev, "total": m["total"]})
+    return sorted(out, key=lambda m: m["path"])
+
+
+# ---------- HTTP ----------
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send_json(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_file(self, path):
+        try:
+            with open(path, "rb") as f:
+                body = f.read()
+        except Exception:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def host_ok(self):
+        # Blocks DNS-rebinding: a web page that points its own domain at 127.0.0.1 sends its own Host header.
+        return self.headers.get("Host") in (f"127.0.0.1:{STATE['port']}", f"localhost:{STATE['port']}")
+
+    def do_GET(self):
+        if not self.host_ok():
+            return self.send_error(403)
+        path = urlparse(self.path).path
+        if path == "/api/ping":
+            STATE["ping"] = time.time()
+            return self.send_json({"ok": True})
+        if path == "/api/stats":
+            with SAMPLER.lock:
+                return self.send_json(SAMPLER.data)
+        if path == "/api/media":
+            try:
+                return self.send_json(media_state())
+            except Exception:
+                return self.send_json({"active": False})
+        if path == "/api/config":
+            return self.send_json(load_config())
+        if path == "/api/layout":
+            return self.send_json(layout())
+        if path == "/api/state":
+            return self.send_json(button_state())
+        if path == "/api/installed-apps":
+            return self.send_json(appmod.installed_apps())
+        if path == "/api/outputs":
+            return self.send_json(actions.sinks())
+        if path == "/api/catalog":
+            return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
+        if path == "/api/mounts":
+            return self.send_json(mounts())
+        if path.startswith("/api/icon/"):
+            key = unquote(path.rsplit("/", 1)[1])
+            if key.startswith("desktop:"):  # icon for the settings picker
+                p = appmod.desktop_files().get(key[8:])
+                e = appmod.parse_desktop(p) if p else None
+                icon = appmod.find_icon(e.get("Icon")) if e else None
+            else:
+                load_config()
+                icon = next((a.icon for a in STATE["apps"] if a.id == key), None)
+            return self.send_file(icon) if icon else self.send_error(404)
+        if path == "/api/background":
+            bgp = os.path.expanduser(str(load_config().get("background_image") or ""))
+            if bgp and (mimetypes.guess_type(bgp)[0] or "").startswith("image/"):
+                return self.send_file(bgp)
+            return self.send_error(404)
+        if path == "/api/art":
+            url = _media["art"] or ""
+            fp = unquote(urlparse(url).path) if url.startswith("file://") else ""
+            if fp and (mimetypes.guess_type(fp)[0] or "").startswith("image/"):
+                return self.send_file(fp)
+            return self.send_error(404)
+        if path == "/":
+            path = "/index.html"
+        fp = os.path.normpath(os.path.join(WEB, path.lstrip("/")))
+        if not fp.startswith(WEB + os.sep):
+            return self.send_error(403)
+        return self.send_file(fp)
+
+    def do_POST(self):
+        if not self.host_ok() or not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
+            return self.send_error(403)
+        path = urlparse(self.path).path
+        parts = path.strip("/").split("/")
+        refresh_session_env()
+        if path == "/api/config":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                cfg = json.loads(self.rfile.read(min(n, 1 << 20)))
+                if not isinstance(cfg, dict):
+                    raise ValueError("config must be an object")
+                save_config(cfg)
+                return self.send_json({"ok": True, "rev": STATE["mtime"]})
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
+        if len(parts) == 4 and parts[:2] == ["api", "app"] and parts[2].isdigit():
+            res = run_app(int(parts[2]), parts[3])
+        elif len(parts) == 3 and parts[:2] == ["api", "action"] and parts[2].isdigit():
+            res = run_action(int(parts[2]))
+        elif len(parts) == 3 and parts[:2] == ["api", "media"]:
+            return self.send_json({"ok": media_command(parts[2])})
+        else:
+            return self.send_error(404)
+        if res is None:
+            return self.send_error(404)
+        return self.send_json({"ok": True, "out": res, "state": button_state()})
+
+
+SAMPLER = Sampler(load_config)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=os.path.expanduser("~/.config/edgedeck/config.json"))
+    ap.add_argument("--port", type=int, default=47815)
+    ap.add_argument("--watchdog", type=int, default=0, help="exit if the app hasn't pinged for this many seconds")
+    args = ap.parse_args()
+    STATE["config_path"], STATE["port"] = args.config, args.port
+    STATE["token"] = os.environ.pop("EDGEDECK_TOKEN", "")
+    if not STATE["token"]:
+        raise SystemExit("EDGEDECK_TOKEN is not set")
+    load_config()
+    threading.Thread(target=apply_integration, daemon=True).start()
+    threading.Thread(target=SAMPLER.loop, daemon=True).start()
+    if args.watchdog:
+        STATE["ping"] = time.time()
+
+        def watchdog():  # the app died without stopping us (crash, kill): don't linger
+            while time.time() - STATE["ping"] < args.watchdog:
+                time.sleep(2)
+            print("app is gone, exiting", flush=True)
+            os._exit(0)
+        threading.Thread(target=watchdog, daemon=True).start()
+    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print(f"EdgeDeck {VERSION}: http://127.0.0.1:{args.port}", flush=True)
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

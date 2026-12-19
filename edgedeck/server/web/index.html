@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeDeck Panel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg"><div class="bg-img" id="bg-img"></div><div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div><div class="grain"></div><div class="vignette"></div></div>
+
+<main class="grid">
+  <!-- clock + weather + app buttons -->
+  <section class="card time-card">
+    <div class="clock"><span id="hm">--:--</span><span id="sec" class="sec">--</span></div>
+    <div id="date" class="date">—</div>
+
+    <div class="weather" id="weather">
+      <div class="w-now">
+        <div class="w-icon" id="w-icon"></div>
+        <div>
+          <div class="w-temp"><span id="w-temp">--</span><span class="deg">°</span></div>
+          <div class="w-desc" id="w-desc">Loading weather…</div>
+        </div>
+        <div class="w-meta">
+          <div><span class="muted">Location</span><b id="w-city">—</b></div>
+          <div><span class="muted">Feels like</span><b id="w-feel">--°</b></div>
+          <div><span class="muted">H / L</span><b id="w-hl">--° / --°</b></div>
+        </div>
+      </div>
+      <div class="w-days" id="w-days"></div>
+    </div>
+
+    <div class="apps" id="apps"></div>
+  </section>
+
+  <!-- system -->
+  <section class="card sys-card">
+    <div class="engines">
+      <div class="engine" id="cpu" style="--accent: var(--cpu)">
+        <div class="engine-top">
+          <div class="ring">
+            <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg>
+            <div class="ring-label"><b class="val">--</b><span>%</span></div>
+          </div>
+          <div class="engine-info">
+            <div class="eyebrow">CPU</div>
+            <div class="engine-name" id="cpu-name">—</div>
+            <div class="kv">
+              <div><span class="muted">Temp</span><b id="cpu-temp" class="temp">--°</b></div>
+              <div><span class="muted">Power</span><b id="cpu-power">-- W</b></div>
+              <div><span class="muted">Clock</span><b id="cpu-freq">-- GHz</b></div>
+            </div>
+          </div>
+        </div>
+        <canvas class="spark" id="cpu-spark"></canvas>
+        <ol class="procs" id="cpu-procs"></ol>
+        <div class="cores" id="cores"></div>
+      </div>
+
+      <div class="engine" id="gpu" style="--accent: var(--gpu)">
+        <div class="engine-top">
+          <div class="ring">
+            <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg>
+            <div class="ring-label"><b class="val">--</b><span>%</span></div>
+          </div>
+          <div class="engine-info">
+            <div class="eyebrow">GPU</div>
+            <div class="engine-name" id="gpu-name">—</div>
+            <div class="kv">
+              <div><span class="muted">Temp</span><b id="gpu-temp" class="temp">--°</b></div>
+              <div><span class="muted">Power</span><b id="gpu-power">-- W</b></div>
+              <div><span class="muted">Clock</span><b id="gpu-clock">-- MHz</b></div>
+            </div>
+          </div>
+        </div>
+        <canvas class="spark" id="gpu-spark"></canvas>
+        <ol class="procs" id="gpu-procs"></ol>
+        <div class="bar-row">
+          <span class="muted">VRAM</span>
+          <div class="bar"><i id="vram-bar"></i></div>
+          <b id="vram-txt">-- / -- GB</b>
+        </div>
+      </div>
+
+      <div class="engine" id="ram" style="--accent: var(--ram)">
+        <div class="engine-top">
+          <div class="ring">
+            <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg>
+            <div class="ring-label"><b class="val">--</b><span>%</span></div>
+          </div>
+          <div class="engine-info">
+            <div class="eyebrow">RAM</div>
+            <div class="engine-name" id="ram-name">—</div>
+            <div class="kv">
+              <div><span class="muted">Used</span><b id="ram-used">-- GB</b></div>
+              <div><span class="muted">Cache</span><b id="ram-cache">-- GB</b></div>
+              <div><span class="muted">Temp</span><b id="ram-temp" class="temp">--°</b></div>
+            </div>
+          </div>
+        </div>
+        <canvas class="spark" id="ram-spark"></canvas>
+        <ol class="procs" id="ram-procs"></ol>
+        <div class="bar-row">
+          <span class="muted">Swap</span>
+          <div class="bar"><i id="swap-bar"></i></div>
+          <b id="swap-txt">-- / -- GB</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips">
+      <div class="chip">
+        <span class="muted">Network</span>
+        <div class="net"><span class="down">↓</span><b id="net-rx">--</b></div>
+        <div class="net"><span class="up">↑</span><b id="net-tx">--</b></div>
+      </div>
+      <div class="chip" id="aio-chip">
+        <span class="muted">Liquid cooling</span>
+        <b id="coolant" class="big">--°</b>
+        <small id="pump" class="muted">pump -- rpm</small>
+      </div>
+      <div class="chip wide" id="disk-chip">
+        <div id="disks" class="disks"></div>
+      </div>
+      <div class="chip">
+        <span class="muted">Uptime</span>
+        <b id="uptime" class="big">--</b>
+        <small class="muted" id="nvme">NVMe --°</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- media + quick actions -->
+  <div class="side">
+    <section class="card media-card idle" id="media">
+      <div class="media-bg" id="media-bg"></div>
+      <div class="media-body">
+        <div class="art" id="art"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <div class="media-info">
+          <div class="eyebrow" id="m-app">Media</div>
+          <div class="m-title" id="m-title">Nothing playing</div>
+          <div class="m-artist" id="m-artist">Play something in any music or video app</div>
+        </div>
+      </div>
+      <div class="progress">
+        <span id="m-pos">0:00</span>
+        <div class="bar"><i id="m-bar"></i></div>
+        <span id="m-len">0:00</span>
+      </div>
+      <div class="controls">
+        <button data-cmd="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM5 19V5"/></svg></button>
+        <button data-cmd="playpause" class="play" aria-label="Play/Pause">
+          <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4v16l13-8z"/></svg>
+          <svg viewBox="0 0 24 24" class="i-pause"><path d="M7 4h3v16H7zM14 4h3v16h-3z"/></svg>
+        </button>
+        <button data-cmd="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4zM19 5v14"/></svg></button>
+      </div>
+    </section>
+    <section class="card actions-card" id="actions"></section>
+  </div>
+</main>
+
+<div id="offline" class="offline">Can’t reach the service…</div>
+<script src="app.js"></script>
+</body>
+</html>

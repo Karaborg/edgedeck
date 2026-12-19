@@ -1,0 +1,46 @@
+name: Flatpak
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flatpak tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder appstream
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Check the service code
+        run: python3 -m py_compile edgedeck/app.py edgedeck/server/*.py
+
+      - name: Build
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --repo=repo --force-clean \
+            build-dir flatpak/io.github.karaborg.EdgeDeck.yml
+          flatpak build-bundle repo EdgeDeck.flatpak io.github.karaborg.EdgeDeck \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EdgeDeck-flatpak
+          path: EdgeDeck.flatpak
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "EdgeDeck $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" EdgeDeck.flatpak --clobber

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeDeck Settings</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"></span><div><h1>EdgeDeck</h1><small id="version"></small></div></div>
+  <div class="head-actions">
+    <span id="status" class="status"></span>
+    <button id="quit" class="ghost">Quit EdgeDeck</button>
+    <button id="save" class="primary">Save</button>
+  </div>
+</header>
+
+<main>
+  <section id="welcome" class="card welcome" hidden>
+    <h2>Welcome 👋</h2>
+    <p>EdgeDeck turns a touch screen into a control panel: system stats, weather, media, app buttons and quick actions.
+      Pick your touch screen below, choose your apps, then press <b>Save</b>. You can open this window again any time from your app menu.</p>
+  </section>
+
+  <section class="card">
+    <h2>Touch screen</h2>
+    <p class="hint">The panel fills this screen. Tip: on KDE Plasma, EdgeDeck can also keep new windows off it (see Behaviour).</p>
+    <div id="screens" class="choices"></div>
+  </section>
+
+  <section class="card">
+    <h2>App buttons</h2>
+    <p class="hint">Tap a button to open the app, or bring it to the front if it's already open. Hold it to close the app.</p>
+    <ol id="apps" class="list"></ol>
+    <div class="picker">
+      <input id="app-search" type="search" placeholder="Add an app: type to search your installed apps…" autocomplete="off">
+      <div id="app-results" class="results"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Quick actions</h2>
+    <p class="hint">Up to 8 fit on the panel. Sleep, Restart and Shut down need a 1-second hold.</p>
+    <ol id="actions" class="list"></ol>
+    <div class="row wrap" id="action-add"></div>
+    <details class="custom">
+      <summary>Add your own command</summary>
+      <div class="row wrap">
+        <input id="c-label" placeholder="Label, e.g. Game mode">
+        <input id="c-cmd" class="grow" placeholder="Command, e.g. notify-send hello">
+        <label class="check"><input type="checkbox" id="c-hold"> needs hold</label>
+        <button id="c-add">Add</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="card two">
+    <div>
+      <h2>Weather</h2>
+      <div class="picker">
+        <input id="city" type="search" placeholder="Search a city…" autocomplete="off">
+        <div id="city-results" class="results"></div>
+      </div>
+      <p class="hint" id="city-current"></p>
+      <div class="row">
+        <label>Units <select id="units"><option value="metric">°C</option><option value="imperial">°F</option></select></label>
+        <label>Clock <select id="hour12"><option value="false">24-hour</option><option value="true">12-hour</option></select></label>
+      </div>
+      <label class="block">Language for dates <input id="locale" placeholder="Leave empty to use the system language (e.g. en-GB, de-DE)"></label>
+    </div>
+    <div>
+      <h2>Disks</h2>
+      <p class="hint">Tick the disks to show and give them a short name.</p>
+      <div id="disks" class="list plain"></div>
+    </div>
+  </section>
+
+  <section class="card two">
+    <div>
+      <h2>Audio outputs</h2>
+      <p class="hint">The Output button cycles through these. Give them short names if you like.</p>
+      <div id="outputs" class="list plain"></div>
+    </div>
+    <div>
+      <h2>Behaviour</h2>
+      <label class="check"><input type="checkbox" id="keep_windows_off_panel"> Keep new windows off the touch screen <small>(KDE Plasma)</small></label>
+      <label class="check"><input type="checkbox" id="autostart"> Start EdgeDeck when I log in</label>
+      <label class="block">Screenshot command <input id="screenshot_command" placeholder="Empty = auto (Flameshot, Spectacle or GNOME Screenshot)"></label>
+      <h2 class="mt">Look</h2>
+      <label class="check"><input type="checkbox" id="moving_background"> Moving background <small>(uses more power)</small></label>
+      <label class="block">Background image <input id="background_image" placeholder="Path to an image, e.g. ~/Pictures/wall.jpg"></label>
+      <div class="row">
+        <label>CPU colour <input type="color" id="accent_cpu"></label>
+        <label>GPU colour <input type="color" id="accent_gpu"></label>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>

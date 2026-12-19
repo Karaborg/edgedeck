@@ -1,0 +1,477 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let CFG = { locale: "", hour12: false, units: "metric", weather: {} };
+// Per-launch token from the EdgeDeck app (in the URL fragment, never sent over the network)
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get("token") || sessionStorage.getItem("edgedeck-token") || "";
+sessionStorage.setItem("edgedeck-token", TOKEN);
+const post = (url, body) => fetch(url, { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/json" },
+  body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json());
+const LOCALE = () => CFG.locale || navigator.language || "en-GB";
+
+/* ───────── helpers ───────── */
+const GB = 1024 ** 3;
+const fmtGB = (b) => (b / GB).toFixed(b / GB >= 100 ? 0 : 1);
+function fmtRate(bps) {
+  const u = ["B/s", "KB/s", "MB/s", "GB/s"];
+  let i = 0;
+  while (bps >= 1000 && i < u.length - 1) { bps /= 1024; i++; }
+  return `${bps.toFixed(bps < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
+}
+function fmtTime(s) {
+  if (!isFinite(s) || s < 0) s = 0;
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+function fmtUptime(s) {
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+function tempColor(t, warn = 70, hot = 85) {
+  if (t == null) return "";
+  return t >= hot ? "var(--hot)" : t >= warn ? "var(--warn)" : "var(--text)";
+}
+const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
+
+/* ───────── clock ───────── */
+function tickClock() {
+  const now = new Date();
+  const hm = now.toLocaleTimeString(LOCALE(), { hour: "2-digit", minute: "2-digit", hour12: CFG.hour12 });
+  set("hm", hm.replace(/\s?[AP]M/i, ""));
+  set("sec", String(now.getSeconds()).padStart(2, "0"));
+  set("date", now.toLocaleDateString(LOCALE(), { weekday: "long", day: "numeric", month: "long" }));
+}
+
+/* ───────── rings + sparklines ───────── */
+const CIRC = 2 * Math.PI * 52;
+function setRing(el, pct) {
+  pct = Math.max(0, Math.min(100, pct || 0));
+  el.querySelector(".arc").style.strokeDashoffset = CIRC * (1 - pct / 100);
+  el.querySelector(".val").textContent = Math.round(pct);
+}
+
+class Spark {
+  constructor(canvas, color, len = 90) {
+    this.c = canvas; this.ctx = canvas.getContext("2d"); this.color = color;
+    this.data = new Array(len).fill(null);
+  }
+  push(v) { this.data.push(v); this.data.shift(); this.draw(); }
+  draw() {
+    const { c, ctx } = this;
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    // grid line
+    ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+    for (const f of [0.5]) { ctx.beginPath(); ctx.moveTo(0, h * f + .5); ctx.lineTo(w, h * f + .5); ctx.stroke(); }
+    const n = this.data.length, step = w / (n - 1), pad = 3;
+    const pts = [];
+    this.data.forEach((v, i) => { if (v != null) pts.push([i * step, pad + (h - 2 * pad) * (1 - v / 100)]); });
+    if (pts.length < 2) return;
+    const path = new Path2D();
+    path.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2;
+      path.bezierCurveTo(mx, y0, mx, y1, x1, y1);
+    }
+    const fill = new Path2D(path);
+    fill.lineTo(pts[pts.length - 1][0], h); fill.lineTo(pts[0][0], h); fill.closePath();
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, this.color + "55"); g.addColorStop(1, this.color + "00");
+    ctx.fillStyle = g; ctx.fill(fill);
+    ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke(path);
+    const [lx, ly] = pts[pts.length - 1];
+    ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(lx - 2, ly, 3, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+let cpuSpark, gpuSpark, ramSpark;
+
+/* ───────── system ───────── */
+async function pollStats() {
+  try {
+    const r = await fetch("/api/stats", { cache: "no-store" });
+    const d = await r.json();
+    $("offline").classList.remove("show");
+    if (!d.cpu) return;
+    renderStats(d);
+  } catch {
+    $("offline").classList.add("show");
+  }
+}
+
+function renderStats(d) {
+  const { cpu, gpu, mem, net, sensors: s, disks } = d;
+
+  // CPU
+  setRing($("cpu"), cpu.usage);
+  set("cpu-name", cpu.name.replace(/\b(\d+)-Core Processor\b/, "").replace(/AMD |Intel\(R\) |Core\(TM\) /g, "").trim());
+  set("cpu-temp", s.cpu_temp != null ? `${Math.round(s.cpu_temp)}°C` : "—");
+  $("cpu-temp").style.color = tempColor(s.cpu_temp, 75, 88);
+  set("cpu-power", s.cpu_power != null ? `${Math.round(s.cpu_power)} W` : "—");
+  set("cpu-freq", cpu.freq_max ? `${(cpu.freq_max / 1000).toFixed(2)} GHz` : "—");
+  cpuSpark.push(cpu.usage);
+
+  const coresEl = $("cores");
+  if (coresEl.children.length !== cpu.cores.length) {
+    coresEl.innerHTML = cpu.cores.map(() => "<i></i>").join("");
+  }
+  cpu.cores.forEach((v, i) => coresEl.children[i].style.setProperty("--h", `${Math.max(3, v)}%`));
+
+  // GPU
+  if (gpu && gpu.name) {
+    setRing($("gpu"), gpu.util);
+    set("gpu-name", gpu.name);
+    set("gpu-temp", gpu.temp != null ? `${Math.round(gpu.temp)}°C` : "—");
+    $("gpu-temp").style.color = tempColor(gpu.temp, 75, 85);
+    set("gpu-power", gpu.power != null ? `${Math.round(gpu.power)} W` : "—");
+    set("gpu-clock", gpu.clock != null ? `${Math.round(gpu.clock)} MHz` : "—");
+    $("vram-bar").style.width = `${(gpu.mem_used / gpu.mem_total) * 100}%`;
+    set("vram-txt", `${fmtGB(gpu.mem_used)} / ${fmtGB(gpu.mem_total)} GB`);
+    gpuSpark.push(gpu.util);
+  } else set("gpu-name", "No GPU data");
+
+  // RAM
+  const ramPct = (mem.used / mem.total) * 100;
+  setRing($("ram"), ramPct);
+  set("ram-name", `${Math.ceil(mem.total / GB / 8) * 8} GB${s.dimm && s.dimm.length ? ` · ${s.dimm.length} modules` : ""}`);
+  set("ram-used", `${fmtGB(mem.used)} GB`);
+  set("ram-cache", `${fmtGB(mem.cached || 0)} GB`);
+  if (s.dimm && s.dimm.length) {
+    set("ram-temp", s.dimm.map((t) => `${Math.round(t)}°`).join(" · "));
+    $("ram-temp").style.color = tempColor(Math.max(...s.dimm), 60, 75);
+  } else set("ram-temp", "—");
+  $("swap-bar").style.width = mem.swap_total ? `${(mem.swap_used / mem.swap_total) * 100}%` : "0";
+  set("swap-txt", `${fmtGB(mem.swap_used)} / ${fmtGB(mem.swap_total)} GB`);
+  ramSpark.push(ramPct);
+
+  // network
+  set("net-rx", fmtRate(net.rx));
+  set("net-tx", fmtRate(net.tx));
+
+  // AIO
+  if (s.coolant != null) {
+    set("coolant", `${s.coolant.toFixed(1)}°C`);
+    set("pump", `pump ${s.pump ?? "--"} · fan ${s.fan ?? "--"} rpm`);
+  } else {
+    $("aio-chip").querySelector(".muted").textContent = "Load average";
+    set("coolant", cpu.load[0].toFixed(2));
+    set("pump", `${cpu.load[1].toFixed(2)} · ${cpu.load[2].toFixed(2)}`);
+  }
+
+  // Disk
+  if (disks && disks.length) {
+    const el = $("disks");
+    if (el.children.length !== disks.length) {
+      el.innerHTML = disks.map(() => `<div class="disk"><span class="muted"></span><div class="bar"><i></i></div><b></b></div>`).join("");
+    }
+    disks.forEach((x, i) => {
+      const row = el.children[i], pct = (x.used / x.total) * 100;
+      row.querySelector("span").textContent = x.label;
+      const bar = row.querySelector("i");
+      bar.style.width = `${pct}%`;
+      bar.style.background = pct > 90 ? "var(--hot)" : pct > 75 ? "var(--warn)" : "#fbbf24";
+      row.querySelector("b").textContent = `${fmtGB(x.total - x.used)} GB free`;
+    });
+  }
+
+  // top 3 processes
+  if (d.procs) {
+    const P = d.procs;
+    renderProcs("cpu-procs", P.cpu, (x) => `${x.v.toFixed(x.v < 10 ? 1 : 0)}%`);
+    renderProcs("gpu-procs", P.gpu, (x) => x.sm > 0 ? `${Math.round(x.sm)}%` : x.fb >= 1024 ? `${(x.fb / 1024).toFixed(1)} GB` : `${Math.round(x.fb)} MB`);
+    renderProcs("ram-procs", P.mem, (x) => `${fmtGB(x.v)} GB`);
+  }
+
+  set("uptime", fmtUptime(d.uptime));
+  set("nvme", s.nvme && s.nvme.length ? `NVMe ${s.nvme.map((t) => Math.round(t) + "°").join(" · ")}` : "");
+}
+
+const PROC_NAMES = { "Isolated Web Co": "firefox", "Web Content": "firefox", "kwin_wayland": "KWin",
+  "plasmashell": "Plasma", "Xwayland": "Xwayland" };
+const prettyProc = (n) => PROC_NAMES[n] || n.replace(/\.exe$/i, "").replace(/\.x86_64$/, "").replace(/\.bin$/, "");
+function renderProcs(id, rows, fmt) {
+  const el = $(id);
+  rows = rows || [];
+  while (el.children.length < 3) el.insertAdjacentHTML("beforeend", `<li><b class="n"></b><b class="v"></b></li>`);
+  for (let i = 0; i < 3; i++) {
+    const li = el.children[i], x = rows[i];
+    li.style.visibility = x ? "" : "hidden";
+    if (!x) continue;
+    const n = li.querySelector(".n"), v = li.querySelector(".v"), name = prettyProc(x.name), val = fmt(x);
+    if (n.textContent !== name) n.textContent = name;
+    if (v.textContent !== val) v.textContent = val;
+  }
+}
+
+/* ───────── media ───────── */
+let media = null, mediaAt = 0;
+
+async function pollMedia() {
+  try {
+    const r = await fetch("/api/media", { cache: "no-store" });
+    media = await r.json();
+    mediaAt = performance.now();
+    renderMedia();
+  } catch {}
+}
+
+const APP_NAMES = { spotify: "Spotify", firefox: "Firefox", chromium: "Chromium", vlc: "VLC", mpv: "mpv",
+  elisa: "Elisa", strawberry: "Strawberry", rhythmbox: "Rhythmbox", plasma: "Plasma" };
+
+let lastArt = null;
+function renderMedia() {
+  const card = $("media");
+  if (!media || !media.active) {
+    card.classList.add("idle"); card.classList.remove("playing");
+    set("m-app", "Media"); set("m-title", "Nothing playing");
+    set("m-artist", "Play something in any music or video app");
+    setArt(null); set("m-pos", "0:00"); set("m-len", "0:00"); $("m-bar").style.width = "0";
+    return;
+  }
+  card.classList.remove("idle");
+  card.classList.toggle("playing", media.status === "Playing");
+  const app = APP_NAMES[media.app.toLowerCase()] || media.app;
+  set("m-app", `${app} · ${media.status === "Playing" ? "playing" : "paused"}`);
+  set("m-title", media.title || "Unknown track");
+  set("m-artist", [media.artist, media.album].filter(Boolean).join(" — ") || "");
+  setArt(media.art);
+  tickProgress();
+}
+
+function tickProgress() {
+  if (!media || !media.active) return;
+  let pos = media.position;
+  if (media.status === "Playing") pos += (performance.now() - mediaAt) / 1000;
+  if (media.length > 0) {
+    pos = Math.min(pos, media.length);
+    $("m-bar").style.width = `${(pos / media.length) * 100}%`;
+    set("m-len", fmtTime(media.length));
+  } else {
+    $("m-bar").style.width = "0"; set("m-len", "--:--");
+  }
+  set("m-pos", fmtTime(pos));
+}
+
+function setArt(url) {
+  if (url === lastArt) return;
+  lastArt = url;
+  const art = $("art"), bg = $("media-bg");
+  if (!url) {
+    art.style.backgroundImage = ""; art.classList.remove("has-art"); bg.style.backgroundImage = "";
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    art.style.backgroundImage = `url("${url}")`; art.classList.add("has-art");
+    bg.style.backgroundImage = `url("${url}")`;
+  };
+  img.src = url;
+}
+
+document.querySelectorAll(".controls button").forEach((b) => {
+  b.addEventListener("click", async () => {
+    await post(`/api/media/${b.dataset.cmd}`).catch(() => {});
+    setTimeout(pollMedia, 150);
+  });
+});
+
+/* ───────── weather (Open-Meteo, no API key needed) ───────── */
+function wType(code) {
+  if (code === 0) return "clear";
+  if (code <= 2) return "partly";
+  if (code === 3) return "cloudy";
+  if (code === 45 || code === 48) return "fog";
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 95) return "storm";
+  return "cloudy";
+}
+const W_DESC = {
+  0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Rime fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Heavy snow showers", 95: "Thunderstorm", 96: "Thunderstorm, hail", 99: "Thunderstorm, hail",
+};
+
+function wIcon(code, day = true) {
+  const t = wType(code);
+  const sun = `<circle class="sunf" cx="12" cy="12" r="4.2"/><g class="sun">${[0,45,90,135,180,225,270,315].map((a) => {
+    const r = (a * Math.PI) / 180, x1 = 12 + Math.cos(r) * 6.6, y1 = 12 + Math.sin(r) * 6.6, x2 = 12 + Math.cos(r) * 8.6, y2 = 12 + Math.sin(r) * 8.6;
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; }).join("")}</g>`;
+  const moon = `<path class="moon" d="M16.5 14.5A6.5 6.5 0 0 1 9.5 5a6.5 6.5 0 1 0 7 9.5z"/>`;
+  const cloud = (dx = 0, dy = 0) => `<path class="cloud" transform="translate(${dx} ${dy})" d="M7 18h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 18z"/>`;
+  let body;
+  switch (t) {
+    case "clear": body = day ? sun : moon; break;
+    case "partly": body = `<g transform="translate(-3 -3) scale(.8)">${day ? sun : moon}</g>${cloud(1.5, 2)}`; break;
+    case "cloudy": body = cloud(0, 0); break;
+    case "fog": body = `${cloud(0, -3)}<g class="fog"><line x1="5" y1="19" x2="19" y2="19"/><line x1="7" y1="22" x2="17" y2="22"/></g>`; break;
+    case "rain": body = `${cloud(0, -3)}<g class="rain"><line x1="9" y1="18" x2="8" y2="21"/><line x1="13" y1="18" x2="12" y2="21"/><line x1="17" y1="18" x2="16" y2="21"/></g>`; break;
+    case "snow": body = `${cloud(0, -3)}<g class="snow"><circle cx="9" cy="19.5" r=".6"/><circle cx="13" cy="21" r=".6"/><circle cx="17" cy="19.5" r=".6"/></g>`; break;
+    case "storm": body = `${cloud(0, -3)}<path class="bolt" d="M13 15.5 10.5 19.5h3L11.5 23"/>`; break;
+  }
+  return `<svg class="wi" viewBox="0 0 24 24">${body}</svg>`;
+}
+
+let geo = null;
+async function loadWeather() {
+  try {
+    const W = CFG.weather || {};
+    if (W.lat == null || W.lon == null) { set("w-desc", "Set your location in EdgeDeck settings"); return; }
+    geo = { latitude: W.lat, longitude: W.lon, name: W.name || "" };
+    const imperial = CFG.units === "imperial";
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}` +
+      `&current=temperature_2m,apparent_temperature,weather_code,is_day` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7` + (imperial ? "&temperature_unit=fahrenheit" : "");
+    const w = await fetch(url).then((r) => r.json());
+    const c = w.current;
+    $("w-icon").innerHTML = wIcon(c.weather_code, c.is_day);
+    set("w-temp", Math.round(c.temperature_2m));
+    set("w-desc", W_DESC[c.weather_code] || "");
+    set("w-city", geo.name);
+    set("w-feel", `${Math.round(c.apparent_temperature)}°`);
+    set("w-hl", `${Math.round(w.daily.temperature_2m_max[0])}° / ${Math.round(w.daily.temperature_2m_min[0])}°`);
+
+    // next 6 days
+    const D = w.daily;
+    let html = "";
+    for (let i = 1; i < Math.min(7, D.time.length); i++) {
+      const day = new Date(D.time[i] + "T12:00").toLocaleDateString(LOCALE(), { weekday: "short" });
+      const rain = D.precipitation_probability_max ? D.precipitation_probability_max[i] : null;
+      html += `<div class="w-day"><div class="h">${i === 1 ? "Tomorrow" : day}</div>${wIcon(D.weather_code[i], true)}` +
+        `<div class="t">${Math.round(D.temperature_2m_max[i])}°<span>${Math.round(D.temperature_2m_min[i])}°</span></div>` +
+        `<div class="p">${rain != null && rain >= 20 ? `☂ ${rain}%` : ""}</div></div>`;
+    }
+    $("w-days").innerHTML = html;
+  } catch (e) {
+    set("w-desc", "Weather unavailable");
+  }
+}
+
+/* ───────── quick actions + app buttons (built from the config) ───────── */
+const ICONS = {
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>',
+  speaker: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/>',
+  screenshot: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+  sleep: '<path d="M10 3H6v18h4zM18 3h-4v18h4z"/>',
+  restart: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+};
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let LAYOUT = null;
+
+function buildButtons(L) {
+  const acts = $("actions");
+  acts.innerHTML = L.actions.map((a) => `<button class="act${a.hold ? " hold" : ""}${a.id === "shutdown" ? " danger" : ""}" data-index="${a.index}" data-kind="${esc(a.id)}">` +
+    `<svg viewBox="0 0 24 24">${ICONS[a.icon] || ICONS.star}</svg><span>${esc(a.label)}</span>` +
+    `${a.hold ? "<small>hold</small><i class=\"fill\"></i>" : a.id === "mic" || a.id === "output" ? `<small class="st">—</small>` : ""}</button>`).join("");
+  acts.style.display = L.actions.length ? "" : "none";
+  acts.querySelectorAll(".act").forEach(wireAction);
+
+  const apps = $("apps");
+  apps.innerHTML = L.apps.map((a, i) => `<button class="app" data-index="${i}" data-app="${esc(a.id)}">` +
+    `<img src="/api/icon/${encodeURIComponent(a.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(a.name)}</span><i class="dot"></i><i class="fill"></i></button>`).join("");
+  apps.style.display = L.apps.length ? "" : "none";
+  apps.classList.toggle("many", L.apps.length > 8);
+  apps.querySelectorAll(".app").forEach(wireApp);
+}
+
+function applyState(st) {
+  if (!st) return;
+  if (LAYOUT && st.rev !== undefined && st.rev !== LAYOUT.rev) { location.reload(); return; } // settings changed
+  document.querySelectorAll('.act[data-kind="mic"]').forEach((b) => {
+    b.classList.toggle("muted", st.mic === "muted"); b.classList.toggle("on", st.mic === "on");
+    b.querySelector(".st").textContent = st.mic === "muted" ? "muted" : st.mic === "on" ? "on" : "no device";
+  });
+  document.querySelectorAll('.act[data-kind="output"] .st').forEach((e) => { if (st.output) e.textContent = st.output; });
+  if (st.apps) document.querySelectorAll(".app").forEach((b) => b.classList.toggle("running", !!st.apps[b.dataset.app]));
+}
+async function pollState() {
+  try { applyState(await fetch("/api/state", { cache: "no-store" }).then((r) => r.json())); } catch {}
+}
+
+async function doAction(btn) {
+  btn.classList.add("done");
+  setTimeout(() => btn.classList.remove("done"), 700);
+  try { applyState((await post(`/api/action/${btn.dataset.index}`)).state); } catch {}
+}
+const HOLD_MS = 1200;
+function wireAction(btn) {
+  if (!btn.classList.contains("hold")) { btn.addEventListener("click", () => doAction(btn)); return; }
+  // Sleep / restart / shut down: hold for 1.2 s so a stray touch does nothing
+  let timer = null;
+  const cancel = () => { clearTimeout(timer); timer = null; btn.classList.remove("pressing"); };
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); btn.setPointerCapture?.(e.pointerId);
+    btn.classList.add("pressing");
+    timer = setTimeout(() => { btn.classList.remove("pressing"); timer = null; doAction(btn); }, HOLD_MS);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, cancel));
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+// App buttons: tap = open (or bring to front if running), hold 1 s = close
+function wireApp(btn) {
+  let timer = null, held = false;
+  const send = async (op) => {
+    btn.classList.add("done"); setTimeout(() => btn.classList.remove("done"), 700);
+    try { applyState((await post(`/api/app/${btn.dataset.index}/${op}`)).state); } catch {}
+    setTimeout(pollState, 2500); setTimeout(pollState, 7000);
+  };
+  const reset = () => { clearTimeout(timer); timer = null; btn.classList.remove("pressing", "holding"); };
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); btn.setPointerCapture?.(e.pointerId);
+    held = false; btn.classList.add("pressing");
+    if (btn.classList.contains("running")) requestAnimationFrame(() => btn.classList.add("holding"));
+    timer = setTimeout(() => { held = true; reset(); if (btn.classList.contains("running")) send("close"); }, 1000);
+  });
+  btn.addEventListener("pointerup", () => { const wasTimer = timer !== null; reset(); if (wasTimer && !held) send(btn.classList.contains("running") ? "focus" : "open"); });
+  ["pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, reset));
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+/* ───────── hide the cursor (touch screen) ───────── */
+let cursorTimer;
+document.addEventListener("pointermove", () => {
+  document.body.classList.remove("hide-cursor");
+  clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => document.body.classList.add("hide-cursor"), 2500);
+});
+
+/* ───────── start ───────── */
+(async function init() {
+  try { CFG = { ...CFG, ...(await fetch("/api/config").then((r) => r.json())) }; } catch {}
+  try { LAYOUT = await fetch("/api/layout").then((r) => r.json()); buildButtons(LAYOUT); } catch {}
+  const root = document.documentElement.style;
+  if (CFG.accent_cpu) root.setProperty("--cpu", CFG.accent_cpu);
+  if (CFG.accent_gpu) root.setProperty("--gpu", CFG.accent_gpu);
+  const css = getComputedStyle(document.documentElement);
+  cpuSpark = new Spark($("cpu-spark"), css.getPropertyValue("--cpu").trim());
+  gpuSpark = new Spark($("gpu-spark"), css.getPropertyValue("--gpu").trim());
+  ramSpark = new Spark($("ram-spark"), css.getPropertyValue("--ram").trim());
+  document.body.classList.add("hide-cursor");
+  if (!CFG.moving_background) document.body.classList.add("calm");
+  if (CFG.background_image) {
+    const im = new Image();
+    im.onload = () => { $("bg-img").style.backgroundImage = `url("${im.src}")`; document.querySelector(".bg").classList.add("has-img"); document.body.classList.add("has-img"); };
+    im.src = /^https?:/.test(CFG.background_image) ? CFG.background_image : "/api/background";
+  }
+
+  tickClock(); setInterval(tickClock, 1000);
+  pollStats(); setInterval(pollStats, 1000);
+  pollMedia(); setInterval(pollMedia, 1500);
+  setInterval(tickProgress, 500);
+  loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
+  pollState(); setInterval(pollState, 3000);
+  window.addEventListener("resize", () => { cpuSpark.draw(); gpuSpark.draw(); ramSpark.draw(); });
+  // reload once a day so a page left open for weeks stays fresh
+  setTimeout(() => location.reload(), 24 * 3600 * 1000);
+})();

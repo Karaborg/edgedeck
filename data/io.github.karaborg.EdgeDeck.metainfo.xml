@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.karaborg.EdgeDeck</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>EdgeDeck</name>
+  <summary>Turn a touch screen into a control panel</summary>
+  <description>
+    <p>EdgeDeck fills a touch screen, such as the Corsair Xeneon Edge or any small second display,
+      with a panel for your desktop:</p>
+    <ul>
+      <li>CPU, GPU and memory usage with the top processes, temperatures, network and disks</li>
+      <li>Clock and a 7-day weather forecast</li>
+      <li>Now playing with media controls, for any player</li>
+      <li>App buttons: tap to open or bring to the front, hold to close</li>
+      <li>Quick actions: mute the mic, switch audio output, screenshot, screens off, lock, sleep, restart, shut down</li>
+    </ul>
+    <p>Everything is picked in a settings window. No terminal needed.</p>
+  </description>
+  <launchable type="desktop-id">io.github.karaborg.EdgeDeck.desktop</launchable>
+  <url type="homepage">https://github.com/Karaborg/edgedeck</url>
+  <url type="bugtracker">https://github.com/Karaborg/edgedeck/issues</url>
+  <developer id="io.github.karaborg">
+    <name>Karaborg</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>touch</control>
+    <control>pointing</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-12-19">
+      <description><p>First release.</p></description>
+    </release>
+  </releases>
+</component>

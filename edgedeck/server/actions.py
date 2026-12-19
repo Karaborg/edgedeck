@@ -1,0 +1,181 @@
+"""Quick action buttons (mic, audio output, screenshot, screen off, lock, power) with desktop fallbacks."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+
+C_ENV = {**os.environ, "LC_ALL": "C"}  # parse tool output in English (avoids e.g. Turkish "I"/"ı" issues)
+
+# id: (label, icon, needs hold)
+CATALOG = {
+    "mic":        ("Mic", "mic", False),
+    "output":     ("Output", "speaker", False),
+    "screenshot": ("Screenshot", "screenshot", False),
+    "night":      ("Screens off", "moon", False),
+    "lock":       ("Lock", "lock", False),
+    "playpause":  ("Play / Pause", "play", False),
+    "sleep":      ("Sleep", "sleep", True),
+    "restart":    ("Restart", "restart", True),
+    "shutdown":   ("Shut down", "power", True),
+}
+DEFAULT_ACTIONS = ["mic", "output", "screenshot", "night", "lock", "sleep", "restart", "shutdown"]
+
+
+def run(cmd, timeout=4):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=C_ENV)
+        return r.returncode == 0, r.stdout
+    except Exception:
+        return False, ""
+
+
+def spawn(cmd):
+    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+def has_bus_name(name):
+    ok, out = run(["busctl", "--user", "list", "--json=short"])
+    try:
+        return ok and any(x.get("name") == name for x in json.loads(out))
+    except Exception:
+        return False
+
+
+# ---------- audio ----------
+def mic_state():
+    if shutil.which("pactl"):
+        ok, out = run(["pactl", "get-source-mute", "@DEFAULT_SOURCE@"])
+        if ok:
+            return "muted" if "yes" in out else "on"
+    return "none"
+
+
+def mic_toggle():
+    if shutil.which("pactl"):
+        run(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"])
+    elif shutil.which("wpctl"):
+        run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+    return mic_state()
+
+
+def sinks():
+    """Usable outputs: not S/PDIF, and the active port is plugged in."""
+    ok, out = run(["pactl", "-f", "json", "list", "sinks"])
+    try:
+        data = json.loads(out) if ok else []
+    except Exception:
+        data = []
+    res = []
+    for s in data:
+        name = s.get("name", "")
+        if "iec958" in name or "spdif" in name.lower():
+            continue
+        ports = {p.get("name"): p for p in s.get("ports", [])}
+        port = ports.get(s.get("active_port"))
+        if port and port.get("availability") == "not available":
+            continue
+        clean = lambda v: "" if v in (None, "(null)") else v
+        desc = clean(s.get("description")) or clean((port or {}).get("description")) or name.split(".")[-1]
+        res.append({"name": name, "description": desc, "port": clean((port or {}).get("description"))})
+    return res
+
+
+def short_sink_name(s, names):
+    if s["name"] in names:
+        return names[s["name"]]
+    port = s.get("port", "")
+    if re.search(r"hdmi|displayport", s["name"] + port, re.I):
+        return "Monitor"
+    if re.search(r"headphone", port, re.I):
+        return "Headphones"
+    if re.search(r"speaker", port, re.I):
+        return "Speakers"
+    d = re.sub(r"\s+(Analog|Digital)\s+(Stereo|Surround.*|Mono)$", "", s["description"])
+    d = re.sub(r"\b(Gaming Headset|Headset|Wireless|USB Audio|Audio)\b", "", d).strip(" -")
+    return (d or s["description"])[:14]
+
+
+def output_state(names):
+    ok, cur = run(["pactl", "get-default-sink"])
+    cur = cur.strip()
+    for s in sinks():
+        if s["name"] == cur:
+            return short_sink_name(s, names)
+    return "—"
+
+
+def output_cycle(names):
+    lst = sinks()
+    if not lst:
+        return "no output"
+    ok, cur = run(["pactl", "get-default-sink"])
+    cur = cur.strip()
+    idx = next((i for i, s in enumerate(lst) if s["name"] == cur), -1)
+    nxt = lst[(idx + 1) % len(lst)]
+    run(["pactl", "set-default-sink", nxt["name"]])
+    return short_sink_name(nxt, names)
+
+
+# ---------- screen / session ----------
+def screenshot(custom):
+    if custom:
+        spawn(custom if isinstance(custom, list) else ["sh", "-c", custom])
+        return ""
+    ok, out = run(["flatpak", "list", "--app", "--columns=application"])
+    if ok and "org.flameshot.Flameshot" in out.split():
+        spawn(["flatpak", "run", "org.flameshot.Flameshot", "gui"])
+    elif shutil.which("flameshot"):
+        spawn(["flameshot", "gui"])
+    elif shutil.which("spectacle"):
+        spawn(["spectacle", "-r"])
+    elif shutil.which("gnome-screenshot"):
+        spawn(["gnome-screenshot", "-i"])
+    else:
+        return "no tool"
+    return ""
+
+
+def screens_off(pause_media):
+    pause_media()
+    time.sleep(0.4)
+    if shutil.which("kscreen-doctor"):
+        run(["kscreen-doctor", "--dpms", "off"])
+    else:  # GNOME and others: start the screensaver (blanks the screens)
+        run(["busctl", "--user", "call", "org.gnome.ScreenSaver", "/org/gnome/ScreenSaver",
+             "org.gnome.ScreenSaver", "SetActive", "b", "true"])
+    return ""
+
+
+def session(op):
+    kde = has_bus_name("org.kde.Shutdown")
+    if op == "lock":
+        run(["loginctl", "lock-session"])
+    elif op == "sleep":
+        run(["systemctl", "suspend"])
+    elif op == "restart":
+        if kde:
+            run(["busctl", "--user", "call", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", "logoutAndReboot"])
+        else:
+            run(["systemctl", "reboot"])
+    elif op == "shutdown":
+        if kde:
+            run(["busctl", "--user", "call", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", "logoutAndShutdown"])
+        else:
+            run(["systemctl", "poweroff"])
+    return ""
+
+
+def describe(entry):
+    """Config entry (a catalog id, or a custom {label, icon, command, hold}) -> button description."""
+    if isinstance(entry, str):
+        if entry not in CATALOG:
+            return None
+        label, icon, hold = CATALOG[entry]
+        return {"id": entry, "label": label, "icon": icon, "hold": hold}
+    if isinstance(entry, dict) and entry.get("command"):
+        return {"id": entry.get("id") or "custom", "label": entry.get("label", "Custom"),
+                "icon": entry.get("icon", "terminal"), "hold": bool(entry.get("hold"))}
+    return None

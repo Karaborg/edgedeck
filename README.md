@@ -1,0 +1,109 @@
+# EdgeDeck
+
+Turn a touch screen into a control panel for your Linux desktop.
+
+![EdgeDeck on a 2560×720 touch screen](docs/screenshot.png)
+
+EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small
+touch display, a portable monitor, or a screen you just want to keep stats on.
+
+- **System:** CPU, GPU and memory usage with the top 3 processes for each, temperatures, power,
+  network speed, disks, liquid cooler (NZXT Kraken and other coolers with a kernel driver) and uptime.
+- **Clock and weather:** the time, today's weather and the next 6 days (from [Open-Meteo](https://open-meteo.com), no account needed).
+- **Media:** what's playing in any app (Spotify, browsers, VLC…), with play, pause, next and previous.
+- **App buttons:** tap to open an app, or to bring it to the front if it's already open. Hold to close it.
+  A green dot shows which apps are running.
+- **Quick actions:** mute the mic, switch audio output, take a screenshot, turn the screens off,
+  lock, sleep, restart, shut down, or run your own command. Sleep, restart and shut down need a
+  1-second hold, so a stray touch does nothing.
+
+Everything is set up in a settings window. No terminal or config file needed.
+
+> EdgeDeck is a community project. It isn't made by or affiliated with Corsair.
+
+## Install
+
+1. Download `EdgeDeck.flatpak` from the [latest release](https://github.com/Karaborg/edgedeck/releases/latest).
+2. Double-click it to install it with your software center (Discover, GNOME Software…).
+   Or in a terminal: `flatpak install --user EdgeDeck.flatpak`
+3. Start **EdgeDeck** from your app menu.
+
+The first time, the settings window opens: pick your touch screen, add some app buttons, choose
+your city, then press **Save**. The panel appears on the touch screen. To change something later,
+open EdgeDeck from the app menu again.
+
+### Requirements
+
+- Linux with Flatpak, on Wayland or X11.
+- `python3` on the system. Almost every distribution has it (Fedora, Bazzite, Ubuntu, Arch, openSUSE…).
+- **KDE Plasma** gets everything. On other desktops, everything works except bringing an
+  already-open app to the front (EdgeDeck starts the app again instead, which brings most apps forward)
+  and keeping new windows off the touch screen.
+- GPU stats: NVIDIA (needs `nvidia-smi`, which comes with the driver) and AMD.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| Touch screen | The screen the panel fills. |
+| App buttons | Any app from your app menu, in the order you like. |
+| Quick actions | Up to 8 buttons. Add your own command with a label, and choose whether it needs a hold. |
+| Weather | Search your city. °C or °F, 24- or 12-hour clock, and the language for dates. |
+| Disks | Which disks to show, with short names. |
+| Audio outputs | Short names for the Output button, for example "Headphones". |
+| Keep new windows off the touch screen | KDE Plasma: when you tap the panel, new windows would open there. This moves them to your main screen. |
+| Start EdgeDeck when I log in | Starts the panel at login. |
+| Look | Background image, moving background, accent colours. |
+
+The settings are saved in `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/config.json`.
+
+## How it works
+
+The Flatpak app shows the panel and the settings window. The buttons and stats need things a
+sandboxed app can't do: read `/proc` and `/sys`, start and close other apps, change audio
+settings and talk to the desktop over D-Bus. So the app starts a small service on your system
+(Python, standard library only) with `flatpak-spawn --host`, and stops it when the app quits.
+That's why the Flatpak asks for the `org.freedesktop.Flatpak` permission.
+
+The service only listens on `127.0.0.1`. Buttons work only with a secret token that the app creates
+each time it starts, so web pages and other programs can't press them. The only network request
+EdgeDeck makes is for the weather, to Open-Meteo.
+
+## Build from source
+
+```bash
+git clone https://github.com/Karaborg/edgedeck.git
+cd edgedeck
+flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51
+flatpak-builder --user --install --force-clean build-dir flatpak/io.github.karaborg.EdgeDeck.yml
+flatpak run io.github.karaborg.EdgeDeck
+```
+
+Without Flatpak, if your system has GTK 4, WebKitGTK 6 and PyGObject: `python3 edgedeck/app.py`.
+Add `--debug` for the web inspector (right-click the panel).
+
+Project layout:
+
+```
+edgedeck/app.py         GTK app: panel window, settings window, starts the service
+edgedeck/server/        the service: stats, apps, quick actions, web pages
+  server.py             HTTP API on 127.0.0.1
+  stats.py              CPU / GPU / memory / sensors / processes
+  apps.py               app buttons from .desktop files
+  actions.py            quick actions
+  web/                  panel (index.html) and settings (settings.html)
+  kwin/                 KDE script that keeps new windows off the touch screen
+flatpak/                Flatpak manifest
+data/                   desktop file, icon, AppStream metadata
+```
+
+## Troubleshooting
+
+- **The panel is on the wrong screen:** open EdgeDeck from the app menu and pick the right one under Touch screen.
+- **Something doesn't work:** the service log is at `~/.var/app/io.github.karaborg.EdgeDeck/cache/edgedeck/service.log`.
+- **An app button doesn't show as running:** some apps start under a different process name.
+  Add `"process": "<name>"` to that app in the config file.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

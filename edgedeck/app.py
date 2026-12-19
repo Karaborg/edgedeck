@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""EdgeDeck app: shows the panel full screen on the touch screen and the settings window.
+
+Inside Flatpak it copies the host service (server/) to its data folder, which the host can read,
+and starts it on the host with flatpak-spawn --host. The service stops when the app quits.
+"""
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+# GTK's Vulkan renderer falls back to software (lavapipe) when the Flatpak has no matching Vulkan
+# driver, e.g. NVIDIA, and then draws the panel on the CPU. OpenGL works everywhere and is fast.
+os.environ.setdefault("GSK_RENDERER", "gl")
+
+import gi  # noqa: E402
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("WebKit", "6.0")
+from gi.repository import Gdk, Gio, GLib, Gtk, WebKit  # noqa: E402
+
+APP_ID = "io.github.karaborg.EdgeDeck"
+HERE = os.path.dirname(os.path.abspath(__file__))
+IN_FLATPAK = os.path.exists("/.flatpak-info")
+SERVER_SRC = os.environ.get("EDGEDECK_SERVER_SRC") or ("/app/share/edgedeck/server" if IN_FLATPAK else os.path.join(HERE, "server"))
+CONFIG = os.path.join(GLib.get_user_config_dir(), "edgedeck", "config.json")
+LOG = os.path.join(GLib.get_user_cache_dir(), "edgedeck", "service.log")
+
+
+def free_port(start=47815):
+    for port in range(start, start + 20):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise SystemExit("No free port for the EdgeDeck service")
+
+
+def tree_hash(root):
+    h = hashlib.sha256()
+    for d, dirs, files in sorted(os.walk(root)):
+        dirs[:] = sorted(x for x in dirs if x != "__pycache__")
+        for name in sorted(files):
+            p = os.path.join(d, name)
+            h.update(os.path.relpath(p, root).encode())
+            with open(p, "rb") as f:
+                h.update(f.read())
+    return h.hexdigest()
+
+
+def read_config():
+    try:
+        with open(CONFIG) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+class EdgeDeck(Gtk.Application):
+    def __init__(self, background):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.background = background
+        self.server = None
+        self.token = secrets.token_urlsafe(24)
+        self.port = 0
+        self.panel = None
+        self.settings = None
+        self.screen = None
+        self.config_mtime = 0
+        self.autostart = None
+        self.first_activation = True
+        self.held = False
+
+    # ---------- service ----------
+    def server_dir(self):
+        """Copy the service where the host can read it (Flatpak's /app isn't visible to the host)."""
+        if not IN_FLATPAK:
+            return SERVER_SRC
+        dest = os.path.join(GLib.get_user_data_dir(), "edgedeck", "server")
+        digest = tree_hash(SERVER_SRC)
+        try:
+            same = open(os.path.join(dest, ".hash")).read() == digest
+        except OSError:
+            same = False
+        if not same:
+            shutil.rmtree(dest, ignore_errors=True)
+            shutil.copytree(SERVER_SRC, dest, ignore=shutil.ignore_patterns("__pycache__"))
+            with open(os.path.join(dest, ".hash"), "w") as f:
+                f.write(digest)
+        return dest
+
+    def host(self, argv, **kw):
+        cmd = ["flatpak-spawn", "--host", *argv] if IN_FLATPAK else argv
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10, **kw)
+
+    def start_server(self):
+        if self.host(["sh", "-c", "command -v python3"]).returncode != 0:
+            self.fatal("EdgeDeck needs Python 3 on your system (the python3 command). Install it and start EdgeDeck again.")
+            return False
+        self.port = free_port()
+        script = os.path.join(self.server_dir(), "server.py")
+        argv = ["python3", "-u", script, "--config", CONFIG, "--port", str(self.port), "--watchdog", "30"]
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        log = open(LOG, "w")
+        if IN_FLATPAK:
+            cmd = ["flatpak-spawn", "--host", "--watch-bus", f"--env=EDGEDECK_TOKEN={self.token}", *argv]
+            self.server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+        else:
+            self.server = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "EDGEDECK_TOKEN": self.token})
+        for _ in range(60):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/layout", timeout=1).read()
+                return True
+            except Exception:
+                if self.server.poll() is not None:
+                    break
+                time.sleep(0.2)
+        self.fatal(f"The EdgeDeck service didn't start. Details are in {LOG}")
+        return False
+
+    def url(self, page=""):
+        return f"http://127.0.0.1:{self.port}/{page}#token={self.token}"
+
+    def fatal(self, text):
+        d = Gtk.AlertDialog(message="EdgeDeck can't start", detail=text)
+        win = Gtk.ApplicationWindow(application=self)
+        d.choose(win, None, lambda *a: self.quit())
+
+    # ---------- app lifecycle ----------
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        if not self.start_server():
+            return
+        os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+        Gdk.Display.get_default().get_monitors().connect("items-changed", lambda *a: self.place_panel())
+        GLib.timeout_add_seconds(2, self.watch_config)
+        GLib.timeout_add_seconds(5, self.ping)
+
+    def do_activate(self):
+        if not self.port:
+            return
+        first = self.first_activation
+        self.first_activation = False
+        if first:
+            self.apply_config(force=True)
+            if self.background and read_config().get("screen"):
+                return
+            if read_config().get("screen") and os.path.exists(CONFIG):
+                return  # normal start: just the panel; open the app again for settings
+        self.show_settings(first_run=not os.path.exists(CONFIG))
+
+    def do_shutdown(self):
+        if self.server and self.server.poll() is None:
+            self.server.terminate()
+            try:
+                self.server.wait(3)
+            except Exception:
+                self.server.kill()
+        Gtk.Application.do_shutdown(self)
+
+    def ping(self):
+        def go():
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/ping", timeout=2).read()
+            except Exception:
+                pass
+        threading.Thread(target=go, daemon=True).start()
+        return True
+
+    # ---------- config ----------
+    def watch_config(self):
+        self.apply_config()
+        return True
+
+    def apply_config(self, force=False):
+        try:
+            mtime = os.path.getmtime(CONFIG)
+        except OSError:
+            mtime = 0
+        if not force and mtime == self.config_mtime:
+            return
+        self.config_mtime = mtime
+        cfg = read_config()
+        self.screen = cfg.get("screen") or None
+        self.place_panel()
+        if self.screen and not self.held:
+            self.hold()  # keep running in the background with the panel
+            self.held = True
+        elif not self.screen and self.held:
+            self.release()
+            self.held = False
+        want = cfg.get("autostart", True) and bool(self.screen)
+        if want != self.autostart:
+            self.autostart = want
+            self.set_autostart(want)
+
+    def set_autostart(self, enable):
+        if not IN_FLATPAK:
+            return
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+            opts = {"reason": GLib.Variant("s", "Show the EdgeDeck panel when you log in"),
+                    "autostart": GLib.Variant("b", enable),
+                    "commandline": GLib.Variant("as", ["edgedeck", "--background"]),
+                    "dbus-activatable": GLib.Variant("b", False)}
+            bus.call("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                     "org.freedesktop.portal.Background", "RequestBackground",
+                     GLib.Variant("(sa{sv})", ("", opts)), None, Gio.DBusCallFlags.NONE, -1, None, None)
+        except Exception as ex:
+            print("autostart:", ex, flush=True)
+
+    # ---------- windows ----------
+    def monitors(self):
+        m = Gdk.Display.get_default().get_monitors()
+        return [m.get_item(i) for i in range(m.get_n_items())]
+
+    def place_panel(self):
+        mon = next((m for m in self.monitors() if m.get_connector() == self.screen), None) if self.screen else None
+        if not mon:
+            if self.panel:
+                self.panel.set_visible(False)
+            return
+        if not self.panel:
+            self.panel = self.make_panel()
+        self.panel.fullscreen_on_monitor(mon)
+        self.panel.present()
+
+    def make_web(self, ucm=None):
+        web = WebKit.WebView(user_content_manager=ucm) if ucm else WebKit.WebView()
+        s = web.get_settings()
+        s.set_enable_developer_extras("--debug" in sys.argv)
+        s.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
+        web.connect("context-menu", lambda *a: "--debug" not in sys.argv)  # no right-click menu
+        black = Gdk.RGBA()
+        black.parse("#07080c")
+        web.set_background_color(black)
+        return web
+
+    def make_panel(self):
+        win = Gtk.ApplicationWindow(application=self, title="EdgeDeck Panel")
+        win.set_decorated(False)
+        win.set_deletable(False)
+        web = self.make_web()
+        web.load_uri(self.url())
+        win.set_child(web)
+        win.connect("close-request", lambda *a: True)  # the panel can't be closed by accident
+        return win
+
+    def show_settings(self, first_run=False):
+        if self.settings:
+            self.settings.present()
+            return
+        ucm = WebKit.UserContentManager()
+        mons = [{"connector": m.get_connector(), "model": m.get_model() or "", "width": m.get_geometry().width,
+                 "height": m.get_geometry().height} for m in self.monitors()]
+        ucm.add_script(WebKit.UserScript.new(
+            f"window.EDGEDECK = {json.dumps({'monitors': mons, 'firstRun': first_run})};",
+            WebKit.UserContentInjectedFrames.TOP_FRAME, WebKit.UserScriptInjectionTime.START, None, None))
+        ucm.register_script_message_handler("edgedeck", None)
+        ucm.connect("script-message-received::edgedeck", self.on_message)
+        win = Gtk.ApplicationWindow(application=self, title="EdgeDeck Settings")
+        win.set_default_size(1120, 860)
+        web = self.make_web(ucm)
+        web.load_uri(self.url("settings.html"))
+        win.set_child(web)
+        win.connect("close-request", self.on_settings_closed)
+        self.settings = win
+        win.present()
+
+    def on_settings_closed(self, win):
+        self.settings = None
+        return False
+
+    def on_message(self, ucm, value):
+        try:
+            msg = json.loads(value.to_string())
+        except Exception:
+            return
+        if msg.get("type") == "quit":
+            if self.held:
+                self.release()
+                self.held = False
+            self.quit()
+        elif msg.get("type") == "saved":
+            self.apply_config(force=True)
+
+
+def main():
+    background = "--background" in sys.argv
+    argv = [a for a in sys.argv if a not in ("--background", "--debug")]
+    return EdgeDeck(background).run(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

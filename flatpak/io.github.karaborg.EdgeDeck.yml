@@ -1,0 +1,34 @@
+app-id: io.github.karaborg.EdgeDeck
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: edgedeck
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # weather forecasts (Open-Meteo)
+  - --share=network
+  # The panel service has to run on the host: it reads system stats from /proc and /sys,
+  # launches and closes your apps, and controls audio, media and the session over D-Bus.
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: edgedeck
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 edgedeck/app.py /app/share/edgedeck/app.py
+      - cp -r edgedeck/server /app/share/edgedeck/server
+      - find /app/share/edgedeck -name __pycache__ -prune -exec rm -rf {} +
+      - install -Dm755 flatpak/edgedeck.sh /app/bin/edgedeck
+      - install -Dm644 data/io.github.karaborg.EdgeDeck.desktop /app/share/applications/io.github.karaborg.EdgeDeck.desktop
+      - install -Dm644 data/io.github.karaborg.EdgeDeck.metainfo.xml /app/share/metainfo/io.github.karaborg.EdgeDeck.metainfo.xml
+      - install -Dm644 data/io.github.karaborg.EdgeDeck.svg /app/share/icons/hicolor/scalable/apps/io.github.karaborg.EdgeDeck.svg
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - .flatpak-builder
+          - build-dir
+          - repo
