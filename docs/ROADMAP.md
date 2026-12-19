@@ -46,3 +46,21 @@ Each would be a tile on the Apps page and fill the middle panel when opened.
 | **Claude / OpenAI chat** | A chat on the panel. | Uses the user's own API key, kept in the system keyring (not in EdgeDeck's config). Typing uses the normal keyboard: tapping the chat box gives the panel keyboard focus, and the card frame glows soft white while it has focus (like the red low-battery glow), so it's clear where the keys go. No on-screen keyboard. |
 | **Speed test** | Download, upload and ping, with a history graph. | Runs from the host service against a public speed-test service (e.g. Cloudflare's), no account needed. |
 | **DNS leak test** | Shows which DNS servers really answer your lookups (and their provider and country), so you can check that a VPN or your own DNS (e.g. Pi-hole) isn't being bypassed. | Look up a few unique random names under a test domain whose name server records who asked (a public leak-test service with an API, e.g. bash.ws). The resolvers it saw are the ones you use. Flags a leak when they belong to your ISP while a VPN is on, or when they differ from the DNS you set. |
+
+### Even more plugin ideas
+
+| Plugin | What it does | Notes |
+| --- | --- | --- |
+| **Pi-hole** | Queries today, % blocked, top blocked domains; "pause blocking 5 min" button. | Pi-hole v6 REST API with the app password, kept in the plugin's own folder. |
+| **Steam** | Recently played games as big tiles: tap to launch. Download progress, friends online. | Reads Steam's local files (no account login needed for the library); friends need a Steam Web API key. |
+| **Gaming tools** | MangoHud on/off, FPS cap (60/120/144/unlimited), GPU power profile, Game Mode status. | MangoHud reloads its config live; GPU profiles via `nvidia-smi` / sysfs where allowed. |
+| **System updates** | Pending updates for the system (rpm-ostree / Bazzite, apt, dnf…) and Flatpaks, with an "update" button. | Asks the user's password through the normal system prompt (polkit), never stores it. |
+| **Containers** | Docker / Podman / Distrobox containers: running or not, CPU and memory, start/stop. | Uses the `podman` / `docker` CLI on the host. |
+| **Homelab** | Health of your own servers (Raspberry Pi, NAS…): up/down, CPU, temperature, disk. | Ping + an optional small exporter (e.g. node_exporter); no SSH keys stored. |
+| **Focus timer** | Pomodoro: 25/5 minute cycles with a ring on the panel and popups. | Uses plugin popups, like Reminders. |
+| **Calendar** | Today's and tomorrow's events, with a popup before each one. | Any calendar's ICS link (Google, Outlook, Nextcloud) or KDE's calendar. |
+| **Stream chat** | Twitch / YouTube live chat and viewer count next to OBS. | Twitch chat is readable anonymously; YouTube needs an API key. |
+| **Soundboard** | Big buttons that play short sounds, optionally into Discord/OBS. | Plays through PipeWire; a virtual output can feed voice apps. |
+| **GitHub** | Your PRs, review requests and CI status; a popup when a build fails. | A fine-grained read-only token. |
+| **Clipboard history** | The last copied texts and pictures; tap one to copy it again. | Needs care with passwords: skips text copied from password managers. |
+| **Network monitor** | Live ping to a few hosts (router, 1.1.1.1, a game server) with a graph and packet loss. | Complements Speed test; no internet service needed for local hosts. |
