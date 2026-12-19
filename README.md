@@ -24,7 +24,15 @@ Everything is set up in a settings window. No terminal or config file needed.
 
 ## Install
 
-1. Download `EdgeDeck.flatpak` from the [latest release](https://github.com/Karaborg/edgedeck/releases/latest).
+EdgeDeck runs on Linux today. Windows and macOS versions may come later.
+
+### Linux
+
+Any distribution with Flatpak works: Fedora, Bazzite, Ubuntu, Debian, Linux Mint, Arch, openSUSE and others.
+Ubuntu and Debian don't include Flatpak out of the box: install it first with `sudo apt install flatpak`
+and add Flathub (`flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`).
+
+1. Download `EdgeDeck-<version>-linux-x86_64.flatpak` from the [latest release](https://github.com/Karaborg/edgedeck/releases/latest).
 2. Double-click it to install it with your software center (Discover, GNOME Software…).
    Or in a terminal: `flatpak install --user EdgeDeck.flatpak`
 3. Start **EdgeDeck** from your app menu.
