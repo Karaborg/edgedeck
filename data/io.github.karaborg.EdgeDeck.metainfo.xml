@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.2.4" date="2026-12-20">
+      <description><p>The page dots under the middle panel get their own space, like on the media card.</p></description>
+    </release>
     <release version="0.2.3" date="2026-12-20">
       <description><p>Speed test: tap a bar under "Last tests" to see that test's ping, download, upload and ratings.</p></description>
     </release>

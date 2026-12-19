@@ -486,3 +486,9 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
   animation: charge-pulse 1.4s ease-in-out infinite; }
 @keyframes charge-stripes { from { background-position: 0 0; } to { background-position: 1.6rem 0; } }
 @keyframes charge-pulse { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+
+/* page dots under the middle panel: their own strip of space, like the media card */
+.sys-card { padding-bottom: 3.6rem; }
+.apps-card { padding-bottom: 3.6rem; }
+#cpager-dots { bottom: 1.3rem; gap: .7rem; }
+#cpager-dots i { width: .6rem; height: .6rem; }
