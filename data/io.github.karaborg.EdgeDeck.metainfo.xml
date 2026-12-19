@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.5.5" date="2026-12-20">
+      <description><p>Reminders beside the clock all have the same width, whatever their names.</p></description>
+    </release>
     <release version="0.5.4" date="2026-12-20">
       <description><p>Reminders: once its popup is answered, a reminder leaves the list beside the clock right away. ✕ now finishes it (a daily one moves to tomorrow); "In 5 min" brings the popup back without listing it.</p></description>
     </release>
