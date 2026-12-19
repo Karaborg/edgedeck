@@ -630,7 +630,7 @@ $("clock-rem").addEventListener("click", () => {  // tap: open Reminders
 async function pollReminders() {
   try {
     const r = await post("/api/plugin/reminders/list", {});
-    clockRem = r.ok ? r.result.slice(0, 3) : []; clockRemAt = Date.now();
+    clockRem = r.ok ? r.result.filter((x) => !x.snoozed).slice(0, 3) : []; clockRemAt = Date.now();
   } catch { clockRem = []; }
   renderReminders();
 }
@@ -676,6 +676,7 @@ async function answerAlert(action) {
   if (!a) return;
   try { await post(`/api/plugin/${encodeURIComponent(a.plugin)}/alert`, { alert: a.id, action }); } catch {}
   notifyNow = null;
+  if (a.plugin === "reminders") pollReminders();  // off the clock list right away
   setTimeout(pollAlerts, 300);
 }
 $("notify-close").addEventListener("click", (e) => { e.stopPropagation(); answerAlert("close"); });

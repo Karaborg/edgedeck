@@ -69,10 +69,12 @@ def handle(action, payload, ctx):
         for r in items:
             if r["id"] != rid:
                 continue
-            if act in ("snooze", "close"):        # In 5 min, or ✕
+            if act == "snooze":                   # In 5 min: popup again later, but off the clock list
                 r["due"] = time.time() + 5 * 60
-            elif r.get("daily") and act == "done":  # every day: move to tomorrow
+                r["snoozed"] = True
+            elif r.get("daily") and act in ("done", "close"):  # every day: move to tomorrow
                 r["due"] = _next_at(r["time"], time.time() + 60)
+                r.pop("snoozed", None)
             else:
                 r["done"] = True
         items = [r for r in items if not r.get("done")]
