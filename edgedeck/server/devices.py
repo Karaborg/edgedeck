@@ -111,7 +111,7 @@ def parse_solaar(text):
 
 class Solaar:
     """Runs `solaar show` in the background (it takes several seconds) and keeps the last result."""
-    EVERY = 60  # seconds: fresh enough to notice charging; each read talks to the devices, so not much more often
+    EVERY = 30  # seconds: notice plugging in or out of the charger quickly; each read talks to the devices
 
     def __init__(self):
         self.cmd = solaar_command()

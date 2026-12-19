@@ -170,6 +170,12 @@ def screenshot(choice):
     if not tools:
         spawn(["sh", "-c", choice])  # a custom command
         return ""
+    if "flameshot" in tools and has_bus_name("org.flameshot.Flameshot"):
+        # Ask the Flameshot that's already running (tray). A second, short-lived Flameshot would take
+        # the copied picture with it when it exits: on Wayland the clipboard belongs to a running program.
+        ok, _ = run(["busctl", "--user", "call", "org.flameshot.Flameshot", "/", "org.flameshot.Flameshot", "captureScreen"])
+        if ok:
+            return ""
     fps = installed_flatpaks()
     for t in tools:
         cmd, fp, args = SCREENSHOT_TOOLS[t]

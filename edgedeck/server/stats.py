@@ -381,7 +381,7 @@ class Sampler:
         return out
 
     def devices(self):
-        if time.time() - self.dev_t > 20:  # batteries change slowly
+        if time.time() - self.dev_t > 10:  # charging changes should show up quickly
             self.dev_t = time.time()
             try:
                 self.dev_last = devmod.all_devices()

@@ -508,7 +508,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 
 /* next reminders, to the right of the clock */
 .clock { position: relative; }
-.clock-rem { list-style: none; margin-left: auto; align-self: center; display: flex; flex-direction: column; gap: .7rem;
+.clock-rem { list-style: none; margin-left: auto; align-self: flex-start; margin-top: .4rem; cursor: pointer; display: flex; flex-direction: column; gap: .7rem;
   max-width: 15rem; min-width: 0; line-height: 1.2; }
 .clock-rem li { display: flex; flex-direction: column; padding: .55rem .9rem .6rem; border-radius: 1.1rem;
   background: rgba(253,186,116,.08); border: 1px solid rgba(253,186,116,.22); min-width: 0; }

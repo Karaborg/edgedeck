@@ -622,6 +622,11 @@ $("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePa
 
 /* ───────── next reminders beside the clock ───────── */
 let clockRem = [], clockRemAt = 0;
+$("clock-rem").addEventListener("click", () => {  // tap: open Reminders
+  if (!CPAGES.includes("apps")) return;
+  showCenterPage(CPAGES.indexOf("apps"));
+  openPluginView("reminders");
+});
 async function pollReminders() {
   try {
     const r = await post("/api/plugin/reminders/list", {});
@@ -635,7 +640,9 @@ function renderReminders() {
   if (!clockRem.length) return;
   const since = Math.floor((Date.now() - clockRemAt) / 1000);
   const left = (s) => s <= 0 ? "now" : s < 3600 ? `in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : s < 86400 ? `in ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : "tomorrow";
-  const html = clockRem.map((r) => {
+  const shown = clockRem.filter((r) => r.left - since > -5);  // a due one goes away 5 s after its popup
+  el.hidden = !shown.length;
+  const html = shown.map((r) => {
     const s = r.left - since;
     const when = r.kind === "time" ? `${r.time}${s > 0 && s < 3600 ? " · " + left(s) : ""}` : left(s);
     return `<li class="${s <= 0 ? "due" : ""}"><b>${esc(r.text)}</b><span>${esc(when)}</span></li>`;
