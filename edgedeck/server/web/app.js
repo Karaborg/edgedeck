@@ -690,12 +690,12 @@ async function setupPlugins() {
     `<b>${esc(p.name)}</b><span>${esc(p.description)}</span></button>`).join("");
   $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => { if (!cSwiped) openPluginView(t.dataset.id); }));
   showCenterPage(0);
-  const want = new URLSearchParams(location.hash.slice(1)).get("open");  // developer aid, see app.py
-  if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want); }
+  const [want, extra] = (new URLSearchParams(location.hash.slice(1)).get("open") || "").split(":");  // developer aid, see app.py
+  if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
 }
-function openPluginView(id) {
+function openPluginView(id, extra) {
   openPlugin = id;
-  $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html`;
+  $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html` + (extra ? "#" + encodeURIComponent(extra) : "");
   $("plug-home").hidden = true; $("plug-view").hidden = false;
 }
 function closePluginView() {

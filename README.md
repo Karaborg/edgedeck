@@ -28,8 +28,9 @@ upright: on an upright screen the panel stacks vertically.
   **Speed test** (ping, download, upload, ratings, history) a **DNS leak test** (which DNS servers
   really answer your lookups, e.g. to check a VPN or Pi-hole), a **Water reminder** (a popup every
   couple of hours and a glass counter) **Reminders** (your own popups after
-  a countdown or at a time) and **OBS** (record, go live, scenes with a live preview, audio mutes; it
-  connects by itself when OBS's WebSocket server is on). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
+  a countdown or at a time) **OBS** (record, go live, scenes with a live preview, audio mutes; it
+  connects by itself when OBS's WebSocket server is on) and **AWS** (a live diagram of your VPCs, subnets,
+  EC2 instances and who can reach whom; read-only by default, see [docs/AWS.md](docs/AWS.md)). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,
   lock, play/pause, sleep, restart, shut down, or run your own command. Each one is Tap or Hold
   (a 1-second press, so a stray touch does nothing).

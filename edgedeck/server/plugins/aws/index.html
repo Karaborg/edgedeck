@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { position: relative; }
+  [hidden] { display: none !important; }
+  h1 { position: absolute; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
+  select, input[type=text] { font: inherit; font-size: 1.4rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line);
+    border-radius: 1rem; padding: .7rem 1rem; color-scheme: dark; outline: none; }
+  input[type=text]:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.4rem rgba(255,255,255,.15); }
+
+  /* ----- connect ----- */
+  #connect { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1.1fr; gap: 2.4rem; padding: 4.6rem 2.6rem 2.4rem 6.4rem; }
+  .ro { border-radius: 1.6rem; padding: 1.6rem 1.8rem; background: rgba(74,222,128,.07); border: 1px solid rgba(74,222,128,.35); display: flex; flex-direction: column; gap: .9rem; }
+  .ro > b { font-size: 1.7rem; color: var(--good); } .ro p b { color: var(--good); font-weight: 600; }
+  .ro p { font-size: 1.25rem; color: var(--text); line-height: 1.45; }
+  .ro p.muted { color: var(--muted); }
+  .form { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; }
+  .opt { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; font-size: 1.3rem; }
+  .file-ok { color: var(--good); font-size: 1.2rem; }
+  .or { color: var(--muted); font-size: 1.1rem; letter-spacing: .2em; text-transform: uppercase; }
+  #c-go { font-size: 1.6rem; padding: 1.1rem; border-radius: 1.4rem; margin-top: .4rem; }
+  .err { color: var(--hot); font-size: 1.25rem; min-height: 1.5rem; }
+  .mode { display: flex; gap: .7rem; align-items: baseline; font-size: 1.3rem; } .mode span { color: var(--muted); font-size: 1.15rem; }
+  .mode input { width: 1.6rem; height: 1.6rem; accent-color: var(--cpu); }
+  .info .pill.act { border-color: rgba(251,191,36,.5); color: var(--warn); }
+  .sheet { position: absolute; z-index: 4; min-width: 22rem; padding: 1rem; border-radius: 1.4rem; background: rgba(12,14,20,.97);
+    border: 1px solid var(--line); box-shadow: 0 1.6rem 4rem rgba(0,0,0,.6); display: flex; flex-direction: column; gap: .6rem; }
+  .sheet .head { font-size: 1.3rem; font-weight: 600; padding: .2rem .4rem .4rem; } .sheet .head small { display: block; color: var(--muted); font-weight: 400; font-size: 1.05rem; }
+  .sheet button { text-align: left; font-size: 1.4rem; padding: .9rem 1.2rem; position: relative; overflow: hidden; }
+  .sheet button.danger { color: #fecaca; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.12); }
+  .sheet button .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.35); pointer-events: none; }
+  .sheet button.holding .fill { width: 100%; transition: width 1.5s linear; }
+  .sheet .note { color: var(--muted); font-size: 1.15rem; padding: .2rem .4rem; max-width: 26rem; line-height: 1.4; }
+
+  /* ----- diagram ----- */
+  #diagram { position: absolute; inset: 0; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .bar { position: absolute; top: 1.1rem; right: 1.6rem; display: flex; gap: .6rem; align-items: center; z-index: 2; }
+  .bar button { padding: .6rem 1rem; font-size: 1.2rem; }
+  .bar select { font-size: 1.2rem; padding: .5rem .8rem; }
+  .info { position: absolute; left: 6.4rem; top: 1.2rem; z-index: 2; font-size: 1.1rem; color: var(--muted); display: flex; gap: 1rem; align-items: center; }
+  .info .pill { padding: .2rem .7rem; border-radius: .7rem; border: 1px solid rgba(74,222,128,.4); color: var(--good); }
+  .zoom { position: absolute; right: 1.6rem; bottom: 2.2rem; display: flex; flex-direction: column; gap: .5rem; z-index: 2; }
+  .zoom button { width: 3.6rem; height: 3.6rem; padding: 0; font-size: 1.8rem; border-radius: 1rem; }
+  svg text { font-family: inherit; }
+  .vpc rect { fill: rgba(167,139,250,.05); stroke: rgba(167,139,250,.55); stroke-width: 1.5; }
+  .vpc text.t { fill: #c4b5fd; font-size: 15px; font-weight: 600; } .vpc text.s { fill: var(--muted); font-size: 12px; }
+  .sub rect { fill: rgba(255,255,255,.03); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .sub.pub rect { stroke: rgba(94,234,212,.55); } .sub.priv rect { stroke: rgba(253,186,116,.55); }
+  .sub text.t { font-size: 12.5px; font-weight: 600; } .sub.pub text.t { fill: var(--cpu); } .sub.priv text.t { fill: var(--ram); }
+  .sub text.s, .sub text.e { fill: var(--muted); font-size: 11px; }
+  .inst rect { fill: #141821; stroke: rgba(255,255,255,.16); stroke-width: 1.2; cursor: pointer; }
+  .inst.sel rect { stroke: #fff; stroke-width: 2; }
+  .inst text.t { fill: var(--text); font-size: 13px; font-weight: 600; } .inst text.s { fill: var(--muted); font-size: 11px; }
+  .net circle { fill: rgba(96,165,250,.12); stroke: #60a5fa; stroke-width: 1.5; } .net text { fill: #93c5fd; font-size: 13px; font-weight: 600; }
+  .edge path { fill: none; stroke: rgba(238,241,246,.45); stroke-width: 1.6; }
+  .edge.world path { stroke: rgba(96,165,250,.7); }
+  .edge text { fill: var(--text); font-size: 11px; paint-order: stroke; stroke: #0b0d12; stroke-width: 4px; }
+  .lb rect { fill: rgba(96,165,250,.10); stroke: #60a5fa; stroke-width: 1.2; } .lb text { fill: #bfdbfe; font-size: 11.5px; }
+  .details { position: absolute; right: 1.6rem; top: 5.2rem; bottom: 2.2rem; width: 32rem; z-index: 3; border-radius: 1.6rem; padding: 1.6rem 1.8rem;
+    background: rgba(12,14,20,.96); border: 1px solid var(--line); overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: .9rem; }
+  .details h2 { font-size: 1.8rem; font-weight: 600; } .details .kv { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1.2rem; font-size: 1.2rem; }
+  .details .kv span { color: var(--muted); } .details .kv b { font-weight: 500; overflow-wrap: anywhere; }
+  .details .rule { font-size: 1.15rem; color: var(--muted); } .details .rule b { color: var(--text); font-weight: 500; }
+  .details .x { position: absolute; top: 1rem; right: 1rem; padding: .3rem .8rem; }
+  .empty-note { position: absolute; left: 0; right: 0; bottom: 2.4rem; text-align: center; color: var(--muted); font-size: 1.25rem; pointer-events: none; }
+</style>
+</head>
+<body>
+  <h1>AWS</h1>
+
+  <section id="connect" hidden>
+    <div class="ro">
+      <b>Read-only by default</b>
+      <p>In <b>Read-only</b> mode EdgeDeck only reads your AWS account to draw it, and can't start, stop, change or delete anything.
+        Instance actions are only possible if you choose <b>Allow actions</b>.</p>
+      <p>For read-only use, connect it with an IAM user or role that has the AWS managed <b>ReadOnlyAccess</b> policy (or the smaller
+        policy in docs/AWS.md). Then even a mistake can't change your account.</p>
+      <p class="muted">Your key stays on this computer, in EdgeDeck's own folder (only you can read it). It isn't included in exported settings, and Remove EdgeDeck deletes it.</p>
+    </div>
+    <div class="form">
+      <div class="eyebrow">Access key</div>
+      <div class="opt"><button id="c-file-btn">Choose access key file…</button><span class="file-ok" id="c-file-ok"></span>
+        <input type="file" id="c-file" hidden></div>
+      <div class="muted" style="font-size:1.1rem">The accessKeys.csv you downloaded from the AWS console, or a credentials file.</div>
+      <div class="opt" id="c-prof-row"><span class="or">or</span> use AWS CLI profile <select id="c-profile"></select></div>
+      <div class="eyebrow">Role to switch into (optional)</div>
+      <input type="text" id="c-role" placeholder="arn:aws:iam::123456789012:role/ReadOnly">
+      <div class="opt">Region <select id="c-region"></select></div>
+      <div class="eyebrow">Mode</div>
+      <label class="mode"><input type="radio" name="mode" value="ro" checked> <b>Read-only</b> <span>(recommended) look, never change</span></label>
+      <label class="mode"><input type="radio" name="mode" value="act"> <b>Allow actions</b> <span>hold an instance to start, stop, reboot or terminate it. Needs a user with those permissions.</span></label>
+      <button class="primary" id="c-go">Connect</button>
+      <button id="c-sample">Show a sample diagram first</button>
+      <div class="err" id="c-err"></div>
+    </div>
+  </section>
+
+  <section id="diagram" hidden>
+    <div class="info"><span class="pill">Read-only</span><span id="who"></span><span id="when"></span></div>
+    <div class="bar">
+      <select id="region"></select>
+      <button id="refresh">Refresh</button>
+      <button id="account">Account…</button>
+    </div>
+    <svg id="view"><g id="stage"></g></svg>
+    <div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="zfit" style="font-size:1.2rem">Fit</button></div>
+    <div class="empty-note" id="empty"></div>
+    <div class="details" id="details" hidden></div>
+    <div class="sheet" id="sheet" hidden></div>
+  </section>
+
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  let setup = null, keyFile = null, data = null;
+
+  /* ---------- connect ---------- */
+  async function showConnect(s) {
+    setup = s;
+    $("connect").hidden = false; $("diagram").hidden = true;
+    $("c-profile").innerHTML = `<option value="">—</option>` + s.profiles.map((p) => `<option value="${esc(p.name)}"${s.mode === "profile" && s.profile === p.name ? " selected" : ""}>${esc(p.name)}${p.region ? " (" + esc(p.region) + ")" : ""}</option>`).join("");
+    $("c-prof-row").hidden = !s.profiles.length;
+    $("c-region").innerHTML = s.regions.map((r) => `<option${r === (s.region || "eu-west-1") ? " selected" : ""}>${r}</option>`).join("");
+    $("c-role").value = s.role_arn || "";
+    $("c-file-ok").textContent = s.key_hint ? `Using key ${s.key_hint}` : "";
+    document.querySelector(`input[name=mode][value=${s.allow_actions ? "act" : "ro"}]`).checked = true;
+  }
+  $("c-file-btn").onclick = () => $("c-file").click();
+  $("c-file").onchange = async () => {
+    const f = $("c-file").files[0];
+    if (!f) return;
+    keyFile = await f.text();
+    $("c-file-ok").textContent = `Loaded ${f.name}`;
+    $("c-profile").value = "";
+  };
+  $("c-profile").onchange = () => {
+    const p = (setup.profiles || []).find((x) => x.name === $("c-profile").value);
+    if (p && p.region) $("c-region").value = p.region;
+    if ($("c-profile").value) { keyFile = null; $("c-file-ok").textContent = ""; }
+  };
+  $("c-sample").onclick = async () => {
+    try {
+      data = await edgedeck.call("sample");
+      $("connect").hidden = true; $("diagram").hidden = false;
+      $("region").innerHTML = `<option>${data.region}</option>`;
+      $("who").textContent = "sample — not your account"; $("account").textContent = "Connect…";
+      layout(data); fit();
+      $("when").textContent = `${data.counts.running}/${data.counts.instances} running`;
+    } catch (e) { $("c-err").textContent = e.message; }
+  };
+  $("c-go").onclick = async () => {
+    $("c-err").textContent = ""; $("c-go").disabled = true; $("c-go").textContent = "Checking…";
+    const p = { role_arn: $("c-role").value, region: $("c-region").value, allow_actions: document.querySelector("input[name=mode]:checked").value === "act" };
+    if ($("c-profile").value) Object.assign(p, { mode: "profile", profile: $("c-profile").value });
+    else if (keyFile) p.key_file = keyFile;
+    try { await edgedeck.call("connect", p); keyFile = null; start(); }
+    catch (e) { $("c-err").textContent = e.message; }
+    $("c-go").disabled = false; $("c-go").textContent = "Connect";
+  };
+
+  /* ---------- diagram ---------- */
+  const CARD_W = 230, CARD_H = 52, SUB_W = 260, GAP = 22;
+  let view = { x: 0, y: 0, k: 1 }, size = { w: 1000, h: 600 }, pos = {};
+  function layout(d) {
+    let html = "", x = 40, top = 130;
+    pos = {};
+    const hasWorld = d.edges.some((e) => e.from === "internet") || d.vpcs.some((v) => v.internet);
+    let maxH = 0;
+    d.vpcs.forEach((v) => {
+      const subs = v.subnets, lbs = d.lbs.filter((l) => l.vpc === v.id);
+      const cols = Math.max(1, Math.min(subs.length, 4)), rows = Math.ceil(subs.length / cols) || 1;
+      const subH = subs.map((s) => 52 + Math.max(1, s.instances.length) * (CARD_H + 10) + 6);
+      const rowH = [...Array(rows)].map((_, r) => Math.max(...subH.slice(r * cols, r * cols + cols), 100));
+      const lbRow = lbs.length ? 50 : 0;
+      const vw = cols * SUB_W + (cols - 1) * GAP + 48, vh = 64 + lbRow + rowH.reduce((a, b) => a + b, 0) + (rows - 1) * GAP + 24;
+      html += `<g class="vpc"><rect x="${x}" y="${top}" width="${vw}" height="${vh}" rx="16"/>` +
+        `<text class="t" x="${x + 20}" y="${top + 28}">${esc(v.name || "VPC")}${v.default ? " (default)" : ""}</text>` +
+        `<text class="s" x="${x + 20}" y="${top + 47}">${esc(v.id)} · ${esc(v.cidr)}${v.internet ? " · internet gateway" : ""}</text></g>`;
+      if (v.internet) pos["igw:" + v.id] = { x: x + vw / 2, y: top };
+      lbs.forEach((l, i) => {
+        const lx = x + 24 + i * 210, ly = top + 60;
+        html += `<g class="lb"><rect x="${lx}" y="${ly}" width="196" height="34" rx="9"/><text x="${lx + 12}" y="${ly + 21}">${esc(l.type === "network" ? "NLB" : "ALB")} · ${esc(l.name).slice(0, 20)}</text></g>`;
+      });
+      let yy = top + 64 + lbRow;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const s = subs[r * cols + c];
+          if (!s) continue;
+          const sx = x + 24 + c * (SUB_W + GAP), sy = yy;
+          html += `<g class="sub ${s.public ? "pub" : "priv"}"><rect x="${sx}" y="${sy}" width="${SUB_W}" height="${rowH[r]}" rx="12"/>` +
+            `<text class="t" x="${sx + 14}" y="${sy + 22}">${esc(s.name || (s.public ? "Public subnet" : "Private subnet"))}</text>` +
+            `<text class="s" x="${sx + 14}" y="${sy + 39}">${esc(s.az)} · ${esc(s.cidr)}</text>`;
+          if (!s.instances.length) html += `<text class="e" x="${sx + 14}" y="${sy + 72}">No instances</text>`;
+          s.instances.forEach((i, k) => {
+            const ix = sx + 15, iy = sy + 50 + k * (CARD_H + 10);
+            const col = { running: "#4ade80", stopped: "#64748b", pending: "#fbbf24", stopping: "#fbbf24", "shutting-down": "#f87171" }[i.state] || "#94a3b8";
+            pos[i.id] = { x: ix + CARD_W / 2, y: iy + CARD_H / 2, inst: i };
+            html += `<g class="inst" data-id="${esc(i.id)}"><rect x="${ix}" y="${iy}" width="${CARD_W}" height="${CARD_H}" rx="10"/>` +
+              `<circle cx="${ix + 16}" cy="${iy + 19}" r="5" fill="${col}"/>` +
+              `<text class="t" x="${ix + 28}" y="${iy + 23}">${esc((i.name || i.id).slice(0, 24))}</text>` +
+              `<text class="s" x="${ix + 14}" y="${iy + 41}">${esc(i.type)} · ${esc(i.private_ip)}${i.public_ip ? " · " + esc(i.public_ip) : ""}</text></g>`;
+          });
+          html += `</g>`;
+        }
+        yy += rowH[r] + GAP;
+      }
+      maxH = Math.max(maxH, vh);
+      x += vw + 60;
+    });
+    const totalW = Math.max(x - 20, 400);
+    if (hasWorld) {
+      pos.internet = { x: totalW / 2, y: 50 };
+      html = `<g class="net"><circle cx="${totalW / 2}" cy="50" r="30"/><text x="${totalW / 2}" y="55" text-anchor="middle">Internet</text></g>` + html;
+    }
+    // arrows: who can reach whom (security group inbound rules)
+    let edges = "";
+    d.edges.forEach((e) => {
+      const a = pos[e.from], b = pos[e.to];
+      if (!a || !b) return;
+      const world = e.from === "internet";
+      const ay = world ? a.y + 30 : a.y, by = b.y - CARD_H / 2;
+      const mx = (a.x + b.x) / 2, my = (ay + by) / 2;
+      const c = world ? `M${a.x},${ay} C${a.x},${my} ${b.x},${my} ${b.x},${by}` : `M${a.x},${a.y} C${a.x + 140},${a.y} ${b.x + 140},${b.y} ${b.x + CARD_W / 2},${b.y}`;
+      edges += `<g class="edge ${world ? "world" : ""}"><path d="${c}" marker-end="url(#arrow${world ? "W" : ""})"/>` +
+        `<text x="${world ? mx : Math.max(a.x, b.x) + 150}" y="${world ? my : (a.y + b.y) / 2}" text-anchor="middle">${esc(e.ports)}</text></g>`;
+    });
+    const defs = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="rgba(238,241,246,.6)"/></marker>` +
+      `<marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#60a5fa"/></marker></defs>`;
+    size = { w: totalW, h: top + maxH + 40 };
+    $("stage").innerHTML = defs + html + edges;
+    $("stage").querySelectorAll(".inst").forEach((g) => {
+      let t = null, longed = false;
+      g.addEventListener("pointerdown", (ev) => { longed = false; t = setTimeout(() => { longed = true; if (!dragged) openSheet(g.dataset.id, ev); }, 650); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((n) => g.addEventListener(n, () => clearTimeout(t)));
+      g.addEventListener("click", () => { if (!dragged && !longed) showDetails(g.dataset.id); });
+    });
+    $("empty").textContent = d.counts.instances ? "" : "No EC2 instances in this region. The diagram fills in as you add them.";
+  }
+  function apply() { $("stage").setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); }
+  function fit() {
+    const r = $("view").getBoundingClientRect();
+    if (r.width < 50) { requestAnimationFrame(fit); return; }  // not laid out yet (was hidden)
+    const k = Math.min((r.width - 40) / size.w, (r.height - 120) / size.h, 1.4);
+    view = { k, x: (r.width - size.w * k) / 2, y: 70 + (r.height - 100 - size.h * k) / 2 };
+    apply();
+  }
+  function zoom(f, cx, cy) {
+    const r = $("view").getBoundingClientRect();
+    cx = cx ?? r.width / 2; cy = cy ?? r.height / 2;
+    const k = Math.max(.2, Math.min(4, view.k * f));
+    view.x = cx - (cx - view.x) * (k / view.k); view.y = cy - (cy - view.y) * (k / view.k); view.k = k;
+    apply();
+  }
+  let drag = null, dragged = false;
+  $("view").addEventListener("pointerdown", (e) => { drag = { x: e.clientX - view.x, y: e.clientY - view.y, sx: e.clientX, sy: e.clientY }; dragged = false; $("view").setPointerCapture(e.pointerId); });
+  $("view").addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 6) dragged = true;
+    if (dragged) { view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; apply(); }
+  });
+  $("view").addEventListener("pointerup", () => { drag = null; setTimeout(() => { dragged = false; }, 0); });
+  $("view").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("view").getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  $("zin").onclick = () => zoom(1.25); $("zout").onclick = () => zoom(0.8); $("zfit").onclick = fit;
+
+  function showDetails(id) {
+    const p = pos[id];
+    if (!p) return;
+    const i = p.inst;
+    document.querySelectorAll(".inst").forEach((g) => g.classList.toggle("sel", g.dataset.id === id));
+    const rules = i.sgs.map((g) => {
+      const sg = data.sgs[g] || { name: g, rules: [] };
+      const lines = sg.rules.map((r) => `<div class="rule">port <b>${esc(r.ports)}</b> from ${r.from.map((f) => esc(data.sgs[f] ? data.sgs[f].name : f)).join(", ") || "—"}</div>`).join("") || `<div class="rule">No inbound rules</div>`;
+      return `<div><b>${esc(sg.name)}</b> <span class="muted" style="font-size:1.05rem">${esc(g)}</span>${lines}</div>`;
+    }).join("");
+    $("details").innerHTML = `<button class="x" id="dx">✕</button><h2>${esc(i.name || i.id)}</h2>` +
+      `<div class="kv"><span>ID</span><b>${esc(i.id)}</b><span>State</span><b>${esc(i.state)}</b><span>Type</span><b>${esc(i.type)}</b>` +
+      `<span>Private IP</span><b>${esc(i.private_ip || "—")}</b><span>Public IP</span><b>${esc(i.public_ip || "—")}</b>` +
+      `<span>Zone</span><b>${esc(i.az)}</b><span>Platform</span><b>${esc(i.platform)}</b><span>Launched</span><b>${esc(i.launched)}</b></div>` +
+      `<div class="eyebrow">Security groups · inbound</div>${rules}`;
+    $("details").hidden = false;
+    $("dx").onclick = () => { $("details").hidden = true; document.querySelectorAll(".inst").forEach((g) => g.classList.remove("sel")); };
+  }
+
+  // Hold an instance: its actions (only with "Allow actions"; terminate needs a 1.5 s hold)
+  function openSheet(id, ev) {
+    const p = pos[id];
+    if (!p || (data && data.sample && false)) return;
+    const i = p.inst, sh = $("sheet");
+    const can = setup && setup.allow_actions && !(data && data.sample);
+    const ops = { running: ["stop", "reboot", "terminate"], stopped: ["start", "terminate"], pending: [], stopping: [] }[i.state] || ["terminate"];
+    const label = { start: "Start", stop: "Stop", reboot: "Reboot", terminate: "Terminate…" };
+    sh.innerHTML = `<div class="head">${esc(i.name || i.id)}<small>${esc(i.id)} · ${esc(i.state)}</small></div>` +
+      (can ? ops.map((o) => `<button data-op="${o}" class="${o === "terminate" ? "danger" : ""}">${label[o]}<i class="fill"></i></button>`).join("") || `<div class="note">Nothing to do while it's ${esc(i.state)}.</div>`
+           : `<div class="note">${data && data.sample ? "This is a sample." : "Read-only mode. To start, stop or terminate instances, turn on \"Allow actions\" under Account…"}</div>`) +
+      `<button data-op="close">Close</button>`;
+    const r = $("diagram").getBoundingClientRect();
+    sh.style.left = Math.min(ev.clientX - r.left, r.width - 260) + "px"; sh.style.top = Math.min(ev.clientY - r.top, r.height - 260) + "px";
+    sh.hidden = false;
+    sh.querySelectorAll("button").forEach((b) => {
+      const op = b.dataset.op;
+      if (op === "close") { b.onclick = () => { sh.hidden = true; }; return; }
+      if (op !== "terminate") { b.onclick = () => runOp(i, op, b); return; }
+      let timer = null;  // terminate: confirm by holding
+      b.onclick = null; b.firstChild.textContent = "Hold to terminate";
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.classList.add("holding"); timer = setTimeout(() => { b.classList.remove("holding"); runOp(i, "terminate", b); }, 1500); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((n) => b.addEventListener(n, () => { clearTimeout(timer); b.classList.remove("holding"); }));
+    });
+  }
+  async function runOp(i, op, btn) {
+    btn.disabled = true;
+    try {
+      await edgedeck.call("instance", { id: i.id, op, confirm: op === "terminate" ? i.id : undefined, region: $("region").value });
+      $("sheet").hidden = true;
+      setTimeout(() => loadDiagram(true), 1500);
+    } catch (e) { btn.disabled = false; $("sheet").insertAdjacentHTML("beforeend", `<div class="note" style="color:var(--hot)">${esc(e.message)}</div>`); }
+  }
+  async function loadDiagram(refresh) {
+    $("refresh").disabled = true; $("refresh").textContent = "Loading…";
+    try {
+      data = await edgedeck.call("diagram", { region: $("region").value, refresh: !!refresh });
+      layout(data); fit();
+      $("when").textContent = `${data.counts.running}/${data.counts.instances} running · updated ${data.time}`;
+    } catch (e) { $("empty").textContent = e.message; }
+    $("refresh").disabled = false; $("refresh").textContent = "Refresh";
+  }
+  async function start() {
+    const s = await edgedeck.call("setup").catch(() => null);
+    if (!s || !s.connected) { if (s) showConnect(s); return; }
+    setup = s;
+    $("connect").hidden = true; $("diagram").hidden = false;
+    $("region").innerHTML = s.regions.map((r) => `<option${r === s.region ? " selected" : ""}>${r}</option>`).join("");
+    $("who").textContent = s.mode === "profile" ? `profile ${s.profile}` : `key ${s.key_hint}`;
+    document.querySelector(".info .pill").textContent = s.allow_actions ? "Actions on" : "Read-only";
+    document.querySelector(".info .pill").classList.toggle("act", !!s.allow_actions);
+    loadDiagram(false);
+  }
+  $("region").onchange = () => loadDiagram(true);
+  $("refresh").onclick = () => { if (data && data.sample) return; loadDiagram(true); };
+  $("account").onclick = async () => showConnect(setup || await edgedeck.call("setup"));
+  setInterval(() => { if (!$("diagram").hidden && !(data && data.sample)) loadDiagram(false); }, 60000);
+  start().then(() => { if (location.hash === "#sample") $("c-sample").click(); });
+</script>
+</body>
+</html>

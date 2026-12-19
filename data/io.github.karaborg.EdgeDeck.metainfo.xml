@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.5.0" date="2026-12-20">
+      <description><p>New plugin: AWS. A live diagram of your VPCs, subnets, EC2 instances and load balancers, with arrows for the traffic security groups allow. Read-only by default; optionally hold an instance to start, stop, reboot or terminate it. Connect with an access key file, an AWS CLI profile and an optional role.</p></description>
+    </release>
     <release version="0.4.1" date="2026-12-20">
       <description><p>Your next reminders show beside the clock, with a live countdown or their time.</p></description>
     </release>
