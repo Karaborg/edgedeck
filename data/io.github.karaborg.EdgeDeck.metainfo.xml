@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.6.4" date="2026-12-20">
+      <description><p>Reminders beside the clock keep a clear gap from the seconds.</p></description>
+    </release>
     <release version="0.6.3" date="2026-12-20">
       <description><p>Steam: space before the first game, and the row fades softly at the edges where there's more to scroll.</p></description>
     </release>

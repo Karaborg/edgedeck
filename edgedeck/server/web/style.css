@@ -519,3 +519,9 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 /* reminders beside the clock: one fixed width, whatever the names */
 .clock-rem { width: 15.5rem; max-width: 15.5rem; flex: none; }
 .clock-rem li { width: 100%; box-sizing: border-box; }
+
+/* keep a clear gap between the seconds and the reminders */
+.clock .sec { margin-right: 1.6rem; }
+.clock-rem { width: 11.5rem; max-width: 11.5rem; }
+.clock-rem b { font-size: 1.25rem; }
+.clock-rem span { font-size: 1.1rem; }
