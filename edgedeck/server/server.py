@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse, unquote
 
 import actions
 import apps as appmod
+import updater
 from stats import Sampler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -343,6 +344,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(appmod.installed_apps())
         if path == "/api/outputs":
             return self.send_json(actions.sinks())
+        if path == "/api/update":
+            force = "force" in parse_qs(urlparse(self.path).query)
+            return self.send_json({**updater.check(VERSION, force), **updater.status()})
         if path == "/api/screenshot-tools":
             return self.send_json(actions.screenshot_tools())
         if path == "/api/catalog":
@@ -387,6 +391,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         parts = path.strip("/").split("/")
         refresh_session_env()
+        if path == "/api/update":
+            return self.send_json({"ok": updater.start_update(VERSION)})
         if path == "/api/background":
             # the settings page sends the image already cropped to the panel's shape
             n = int(self.headers.get("Content-Length", "0"))

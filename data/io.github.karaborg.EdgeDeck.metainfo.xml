@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.2" date="2026-12-19">
+      <description><p>Update button in Settings: checks GitHub for a newer version, installs it and restarts EdgeDeck.</p></description>
+    </release>
     <release version="0.1.1" date="2026-12-19">
       <description>
         <ul>

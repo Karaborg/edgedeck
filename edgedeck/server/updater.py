@@ -1,0 +1,110 @@
+"""Self-update for the Flatpak build: find the newest GitHub release, download its Linux bundle,
+check its SHA-256, install it over the current one and restart EdgeDeck."""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+import urllib.request
+
+REPO = "Karaborg/edgedeck"
+APP_ID = "io.github.karaborg.EdgeDeck"
+ASSET = re.compile(r"^EdgeDeck-[\d.]+-linux-x86_64\.flatpak$")
+CACHE = os.path.expanduser("~/.cache/edgedeck-update")
+
+_state = {"checked": 0, "info": None, "busy": False, "step": "", "error": ""}
+_lock = threading.Lock()
+
+
+def parse(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3]) or (0,)
+
+
+def install_scope():
+    """'--user' or '--system', or None when EdgeDeck isn't installed as a Flatpak (running from source)."""
+    try:
+        loc = subprocess.run(["flatpak", "info", "--show-location", APP_ID], capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        return None
+    if not loc.strip():
+        return None
+    return "--user" if loc.startswith(os.path.expanduser("~")) else "--system"
+
+
+def check(current, force=False):
+    """Latest release info, cached for an hour."""
+    with _lock:
+        if not force and _state["info"] and time.time() - _state["checked"] < 3600:
+            return _state["info"]
+    info = {"current": current, "latest": None, "available": False, "installable": False, "error": ""}
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                     headers={"Accept": "application/vnd.github+json", "User-Agent": "EdgeDeck-updater"})
+        rel = json.load(urllib.request.urlopen(req, timeout=8))
+        asset = next((a for a in rel.get("assets", []) if ASSET.match(a.get("name", ""))), None)
+        latest = rel.get("tag_name", "").lstrip("v")
+        info.update(latest=latest, notes_url=rel.get("html_url"), available=parse(latest) > parse(current) and asset is not None)
+        if asset:
+            info.update(url=asset["browser_download_url"], size=asset.get("size"), digest=asset.get("digest") or "")
+        info["installable"] = install_scope() is not None
+    except urllib.error.HTTPError as ex:
+        info["error"] = "no public release found on GitHub" if ex.code == 404 else f"GitHub answered {ex.code}"
+    except Exception:
+        info["error"] = "couldn't reach GitHub"
+    with _lock:
+        _state.update(info=info, checked=time.time())
+    return info
+
+
+def status():
+    with _lock:
+        return {"busy": _state["busy"], "step": _state["step"], "update_error": _state["error"]}
+
+
+def start_update(current):
+    with _lock:
+        if _state["busy"]:
+            return False
+        _state.update(busy=True, step="Checking…", error="")
+    threading.Thread(target=_run, args=(current,), daemon=True).start()
+    return True
+
+
+def _step(text):
+    with _lock:
+        _state["step"] = text
+
+
+def _run(current):
+    try:
+        info = check(current, force=True)
+        if not info.get("available"):
+            raise RuntimeError(info.get("error") or "already up to date")
+        scope = install_scope()
+        if not scope:
+            raise RuntimeError("EdgeDeck isn't installed as a Flatpak here; update it from source")
+        _step(f"Downloading {info['latest']}…")
+        os.makedirs(CACHE, exist_ok=True)
+        path = os.path.join(CACHE, f"EdgeDeck-{info['latest']}.flatpak")
+        req = urllib.request.Request(info["url"], headers={"User-Agent": "EdgeDeck-updater"})
+        data = urllib.request.urlopen(req, timeout=60).read()
+        want = info.get("digest", "")
+        if want.startswith("sha256:") and hashlib.sha256(data).hexdigest() != want[7:]:
+            raise RuntimeError("the download is damaged (checksum doesn't match)")
+        with open(path, "wb") as f:
+            f.write(data)
+        _step("Installing…")
+        r = subprocess.run(["flatpak", "install", scope, "-y", "--noninteractive", "--reinstall", "--bundle", path],
+                           capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else "install failed")
+        os.remove(path)
+        _step("Restarting…")
+        # Restart outside of our own process tree: stopping the app also stops this service.
+        subprocess.Popen(["sh", "-c", f"sleep 1; flatpak kill {APP_ID}; sleep 2; flatpak run {APP_ID}"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception as ex:
+        with _lock:
+            _state.update(busy=False, error=str(ex), step="")

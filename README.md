@@ -41,6 +41,11 @@ The first time, the settings window opens: pick your touch screen, add some app 
 your city, then press **Save**. The panel appears on the touch screen. To change something later,
 open EdgeDeck from the app menu again.
 
+### Updates
+
+Open Settings and press **Check for updates**. When a newer version exists, the button turns into
+**Update to …**: EdgeDeck downloads it from GitHub, checks it, installs it and restarts itself.
+
 ### Requirements
 
 - Linux with Flatpak, on Wayland or X11.

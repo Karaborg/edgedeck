@@ -252,6 +252,42 @@ $("save").onclick = async () => {
   } catch (e) { status("Couldn't save: " + e.message, "err"); }
 };
 $("quit").onclick = () => tell({ type: "quit" });
+
+/* ---------- updates ---------- */
+async function checkUpdate(force = false) {
+  const u = await fetch("/api/update" + (force ? "?force" : "")).then((r) => r.json()).catch(() => null);
+  const b = $("update");
+  if (!u) return null;
+  b.hidden = false;
+  if (u.busy) { b.disabled = true; b.textContent = u.step || "Updating…"; return u; }
+  b.disabled = false;
+  b.dataset.mode = u.available && u.installable ? "install" : "check";
+  b.textContent = b.dataset.mode === "install" ? `Update to ${u.latest}` : "Check for updates";
+  b.classList.toggle("update", b.dataset.mode === "install");
+  b.classList.toggle("ghost", b.dataset.mode !== "install");
+  b.title = u.available && !u.installable ? "This copy runs from source: update it with git." : `You have ${u.current}.`;
+  if (u.update_error) status("Update failed: " + u.update_error, "err");
+  else if (u.error && force) status("Couldn't check for updates: " + u.error, "err");
+  return u;
+}
+$("update").onclick = async () => {
+  const b = $("update");
+  if (b.dataset.mode !== "install") {
+    b.disabled = true; b.textContent = "Checking…";
+    const u = await checkUpdate(true);
+    if (u && !u.error && !u.available) status(`EdgeDeck is up to date (${u.current})`, "ok");
+    return;
+  }
+  if (dirty && !confirm("You have unsaved changes. Update anyway? They will be lost.")) return;
+  b.disabled = true; b.textContent = "Starting update…";
+  await fetch("/api/update", { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN } }).catch(() => {});
+  const poll = setInterval(async () => {
+    const u = await checkUpdate();
+    if (!u) { b.textContent = "Restarting…"; return; }  // the service went away: EdgeDeck is restarting
+    if (!u.busy) clearInterval(poll);
+  }, 1000);
+};
+
 document.addEventListener("click", (e) => { if (!e.target.closest(".picker")) document.querySelectorAll(".results").forEach((r) => r.classList.remove("show")); });
 $("app-search").addEventListener("input", searchApps);
 window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("save").click(); } });
@@ -272,4 +308,5 @@ window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.ke
   renderScreens(); setRatio(); renderBackground(); renderApps(); renderActions(); renderCity(); bindFields();
   await Promise.all([renderDisks(), renderOutputs(), renderShotTool()]);
   status(dirty ? "Unsaved changes" : "");
+  checkUpdate();
 })();
