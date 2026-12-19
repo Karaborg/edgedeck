@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.5.6" date="2026-12-20">
+      <description><p>Devices whose battery level is worked out from the voltage (like many Logitech headsets) show "charging" instead of a too-high percentage while on the charger.</p></description>
+    </release>
     <release version="0.5.5" date="2026-12-20">
       <description><p>Reminders beside the clock all have the same width, whatever their names.</p></description>
     </release>

@@ -555,7 +555,7 @@ function renderDevices(all) {
     const p = x.percent, cls = x.charging ? "charging" : isLow(x) ? "low" : p != null && p <= 40 ? "mid" : "";
     return `<li class="${cls}"><svg viewBox="0 0 24 24">${DEV_ICONS[x.kind] || DEV_ICONS.bluetooth}</svg>` +
       `<span class="n">${esc(x.name)}</span><div class="bar"><i style="width:${p ?? 0}%"></i></div>` +
-      `<b class="v">${p != null ? p + "%" : "—"}${x.charging ? BOLT : ""}</b></li>`;
+      `<b class="v">${x.charging && x.estimated ? "charging" : p != null ? p + "%" : "—"}${x.charging ? BOLT : ""}</b></li>`;
   }).join("") : `<li class="empty">No wireless devices with a battery right now</li>`;
   if (el.innerHTML !== html) el.innerHTML = html;
   dots($("dev-dots"), devPages, devPage);

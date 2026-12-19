@@ -97,6 +97,7 @@ def parse_solaar(text):
         elif k == "Battery":
             p = re.match(r"(\d+)%", v)
             cur["percent"] = int(p.group(1)) if p else None
+            cur["estimated"] = "mV" in v  # worked out from the voltage: reads too high while charging
             cur["charging"] = "RECHARGING" in v or "CHARGING" in v.replace("DISCHARGING", "")
     out = []
     for d in devs:
@@ -105,7 +106,7 @@ def parse_solaar(text):
         unit = (d["unit"] or "").lower()
         out.append({"id": unit if unit and unit != "ffffffff" else "solaar:" + d["name"], "name": d["name"],
                     "kind": SOLAAR_KINDS.get(d["kind"] or "", "bluetooth") or "bluetooth",
-                    "percent": d["percent"], "charging": d["charging"]})
+                    "percent": d["percent"], "charging": d["charging"], "estimated": d.get("estimated", False)})
     return out
 
 
