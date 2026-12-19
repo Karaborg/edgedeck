@@ -10,6 +10,13 @@ upright: on an upright screen the panel stacks vertically.
 
 > EdgeDeck is a community project. It isn't made by or affiliated with Corsair.
 
+| | |
+| --- | --- |
+| ![Apps page with plugins](docs/screenshots/apps.png) | ![Speed test plugin](docs/screenshots/speedtest.png) |
+| **Apps page:** swipe the middle panel to your plugins | **Speed test** with ratings and history |
+| ![AWS plugin, sample diagram](docs/screenshots/aws.png) | ![Devices page](docs/screenshots/devices.png) |
+| **AWS:** VPCs, subnets, instances and who can reach whom (sample) | **Devices:** swipe the media card for battery levels |
+
 ## What's on the panel
 
 - **System:** CPU, GPU and memory usage with the top 3 processes for each, temperatures, power,
