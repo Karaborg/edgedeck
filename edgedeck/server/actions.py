@@ -193,12 +193,14 @@ def session(op):
     return ""
 
 
-def describe(entry):
-    """Config entry (a catalog id, or a custom {label, icon, command, hold}) -> button description."""
+def describe(entry, hold_overrides=None):
+    """Config entry (a catalog id, or a custom {label, icon, command, hold}) -> button description.
+    hold_overrides: {"lock": True, "sleep": False} replaces the built-in tap/hold choice."""
     if isinstance(entry, str):
         if entry not in CATALOG:
             return None
         label, icon, hold = CATALOG[entry]
+        hold = bool((hold_overrides or {}).get(entry, hold))
         return {"id": entry, "label": label, "icon": icon, "hold": hold}
     if isinstance(entry, dict) and entry.get("command"):
         return {"id": entry.get("id") or "custom", "label": entry.get("label", "Custom"),

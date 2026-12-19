@@ -18,6 +18,12 @@ function renderScreens() {
   opts.push({ id: "", title: "Don't show the panel", sub: "Pick a screen later" });
   $("screens").innerHTML = opts.map((o) => `<button class="choice${o.id === (cfg.screen || "") ? " on" : ""}" data-id="${esc(o.id)}"><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></button>`).join("");
   $("screens").querySelectorAll(".choice").forEach((b) => b.onclick = () => { cfg.screen = b.dataset.id; renderScreens(); setRatio(); markDirty(); });
+  // warn when the panel would cover the monitor people work on
+  const area = (m) => m.width * m.height, chosen = mons.find((m) => m.connector === cfg.screen);
+  const biggest = mons.length > 1 && chosen && mons.every((m) => area(chosen) >= area(m));
+  $("screen-warn").hidden = !biggest;
+  if (biggest) $("screen-warn").textContent = `${chosen.model || chosen.connector} is your biggest screen. The panel will cover all of it, and your other windows ` +
+    `can't be used there while EdgeDeck runs. If you have a small touch screen, pick that one instead.`;
 }
 
 /* ---------- app buttons ---------- */
@@ -48,15 +54,27 @@ function searchApps() {
 }
 
 /* ---------- quick actions ---------- */
+const isHold = (a) => typeof a === "string" ? (cfg.action_hold && a in cfg.action_hold ? !!cfg.action_hold[a] : !!catalog[a]?.hold) : !!a.hold;
 const actLabel = (a) => typeof a === "string" ? (catalog[a]?.label || a) : (a.label || "Custom");
 function renderActions() {
   const el = $("actions");
   el.innerHTML = cfg.actions.length ? cfg.actions.map((a, i) => `<li><span class="name">${esc(actLabel(a))}</span>` +
-    `<span class="tag">${typeof a === "string" ? (catalog[a]?.hold ? "hold" : "") : esc(a.command)}</span>` +
+    (typeof a === "string" ? "" : `<span class="tag">${esc(a.command)}</span>`) +
+    `<select data-hold="${i}" title="Tap: works at a touch. Hold: needs a 1-second press, so a stray touch does nothing.">` +
+    `<option value="tap"${isHold(a) ? "" : " selected"}>Tap</option><option value="hold"${isHold(a) ? " selected" : ""}>Hold 1 s</option></select>` +
     `<button class="icon" data-mv="${i},-1">↑</button><button class="icon" data-mv="${i},1">↓</button><button class="icon" data-rm="${i}">✕</button></li>`).join("")
     : `<li class="empty">No quick actions.</li>`;
   el.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { const [i, d] = b.dataset.mv.split(",").map(Number); move(cfg.actions, i, d); renderActions(); markDirty(); });
   el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { cfg.actions.splice(+b.dataset.rm, 1); renderActions(); markDirty(); });
+  el.querySelectorAll("[data-hold]").forEach((s) => s.onchange = () => {
+    const a = cfg.actions[+s.dataset.hold], hold = s.value === "hold";
+    if (typeof a !== "string") a.hold = hold;
+    else {
+      cfg.action_hold = cfg.action_hold || {};
+      if (hold === !!catalog[a]?.hold) delete cfg.action_hold[a]; else cfg.action_hold[a] = hold;  // only store changes
+    }
+    markDirty();
+  });
   const missing = Object.keys(catalog).filter((k) => !cfg.actions.includes(k));
   $("action-add").innerHTML = missing.map((k) => `<button data-add="${k}">+ ${esc(catalog[k].label)}</button>`).join("");
   $("action-add").querySelectorAll("button").forEach((b) => b.onclick = () => { cfg.actions.push(b.dataset.add); renderActions(); markDirty(); });

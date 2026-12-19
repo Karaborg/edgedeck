@@ -384,7 +384,7 @@ class Sampler:
         if time.time() - self.dev_t > 20:  # batteries change slowly
             self.dev_t = time.time()
             try:
-                self.dev_last = devmod.devices()
+                self.dev_last = devmod.all_devices()
             except Exception:
                 pass
         return self.dev_last

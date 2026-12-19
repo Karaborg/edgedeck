@@ -25,11 +25,20 @@ function output(match) {
 function overlaps(a, b) {
     return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
+function area(o) { return o.geometry.width * o.geometry.height; }
+function mainOutput() {  // the biggest screen that isn't the panel
+    let best = null;
+    const s = workspace.screens;
+    for (let i = 0; i < s.length; i++) if (s[i].name !== PANEL && (!best || area(s[i]) > area(best))) best = s[i];
+    return best;
+}
 function fix(w) {
     if (!KEEP_OFF || !PANEL || !w || !w.normalWindow || isPanelWindow(w) || w.skipTaskbar || w.fullScreen || w.move || w.resize) return;
     const side = output(function (o) { return o.name === PANEL; });
-    const main = output(function (o) { return o.name !== PANEL; });
-    if (!side || !main) return;
+    const main = mainOutput();
+    // Only when the panel is on a smaller extra screen. If someone puts the panel on their biggest
+    // screen, moving every window away from it would be the opposite of helpful.
+    if (!side || !main || area(side) >= area(main)) return;
     const fg = w.frameGeometry, g = main.geometry;
     if (!overlaps(fg, side.geometry)) return;
     const width = Math.min(fg.width, g.width), height = Math.min(fg.height, g.height);

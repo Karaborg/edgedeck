@@ -38,7 +38,8 @@ DEFAULT_CONFIG = {
     "disks": [],                  # [{"path": "/", "label": "System"}]; empty = system + home
     "apps": [],                   # [{"desktop": "org.mozilla.firefox.desktop"}]
     "actions": actions.DEFAULT_ACTIONS,
-    "output_names": {},           # {"<pactl sink name>": "Headphones"}
+    "output_names": {},
+    "action_hold": {},            # {"lock": true}: tap or hold, overriding the built-in choice           # {"<pactl sink name>": "Headphones"}
     "screenshot_command": "",
     "background_image": "",
     "accent_cpu": "#5eead4",
@@ -281,7 +282,7 @@ def refresh_session_env():
 
 def layout():
     cfg = load_config()
-    acts = [actions.describe(a) for a in cfg.get("actions", [])]
+    acts = [actions.describe(a, cfg.get("action_hold")) for a in cfg.get("actions", [])]
     return {"version": VERSION, "rev": STATE["mtime"], "apps": [a.public() for a in STATE["apps"]],
             "actions": [dict(a, index=i) for i, a in enumerate(acts) if a]}
 
@@ -435,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/screenshot-tools":
             return self.send_json(actions.screenshot_tools())
         if path == "/api/devices":
-            return self.send_json(devmod.devices())
+            return self.send_json(devmod.all_devices())
         if path == "/api/catalog":
             return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
         if path == "/api/mounts":

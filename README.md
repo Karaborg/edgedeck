@@ -13,7 +13,8 @@ with the screen lying down or standing upright: on an upright screen the panel s
 - **Clock and weather:** the time, today's weather and the next 6 days (from [Open-Meteo](https://open-meteo.com), no account needed).
 - **Media:** what's playing in any app (Spotify, browsers, VLC…), with play, pause, next and previous.
 - **Devices:** swipe the media card sideways to see the batteries of wireless mice, keyboards, headsets,
-  gamepads and phones (from UPower: Bluetooth and wireless receivers). Low batteries turn red, and a badge
+  gamepads and phones (from UPower: Bluetooth and wireless receivers; and from Solaar, if installed, for
+  Logitech Bolt devices and Logitech headsets). Low batteries turn red, and a badge
   shows on the media page too.
 - **App buttons:** tap to open an app, or to bring it to the front if it's already open. Hold to close it.
   A green dot shows which apps are running.
@@ -64,9 +65,9 @@ Open Settings and press **Check for updates**. When a newer version exists, the 
 
 | Setting | What it does |
 | --- | --- |
-| Touch screen | The screen the panel fills. |
+| Panel screen | The screen the panel fills: your small touch screen, not the monitor you work on. |
 | App buttons | Any app from your app menu, in the order you like. |
-| Quick actions | Up to 8 buttons. Add your own command with a label, and choose whether it needs a hold. |
+| Quick actions | Up to 8 buttons, each set to Tap or Hold (a 1-second press). Add your own command with a label. |
 | Weather | Search your city. °C or °F, 24- or 12-hour clock, and the language for dates. |
 | Disks | Which disks to show, with short names (up to 12 letters) and their order. More than 3 show in pages. |
 | Devices | Short names, icons and which devices to show; the battery level that counts as low. |
@@ -128,7 +129,7 @@ data/                   desktop file, AppStream metadata (the icon is edgedeck/s
 
 ## Troubleshooting
 
-- **The panel is on the wrong screen:** open EdgeDeck from the app menu and pick the right one under Touch screen.
+- **The panel is on the wrong screen:** open EdgeDeck from the app menu (or click the tray icon) and pick the right one under Panel screen.
 - **Something doesn't work:** the service log is at `~/.var/app/io.github.karaborg.EdgeDeck/cache/edgedeck/service.log`.
 - **An app button doesn't show as running:** some apps start under a different process name.
   Add `"process": "<name>"` to that app in the config file.

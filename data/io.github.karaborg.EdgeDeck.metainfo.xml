@@ -29,6 +29,16 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.4" date="2026-12-19">
+      <description>
+        <ul>
+          <li>Devices also come from Solaar when it's installed: Logitech Bolt keyboards and mice, and Logitech headsets</li>
+          <li>Each quick action can be set to Tap or Hold</li>
+          <li>Clearer "Panel screen" setting, with a warning when you pick your biggest screen</li>
+          <li>Fix: putting the panel on the main monitor no longer moves all other windows away from it</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.3" date="2026-12-19">
       <description>
         <ul>

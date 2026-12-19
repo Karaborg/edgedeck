@@ -26,9 +26,11 @@
   </section>
 
   <section class="card">
-    <h2>Touch screen</h2>
-    <p class="hint">The panel fills this screen. Tip: on KDE Plasma, EdgeDeck can also keep new windows off it (see Behaviour).</p>
+    <h2>Panel screen</h2>
+    <p class="hint">Which screen should show the EdgeDeck panel? The panel fills the whole screen you pick, so choose your
+      small touch screen (like a Xeneon Edge), not the monitor you work on.</p>
     <div id="screens" class="choices"></div>
+    <p class="warn" id="screen-warn" hidden></p>
   </section>
 
   <section class="card">
@@ -43,7 +45,8 @@
 
   <section class="card">
     <h2>Quick actions</h2>
-    <p class="hint">Up to 8 fit on the panel. Sleep, Restart and Shut down need a 1-second hold.</p>
+    <p class="hint">Up to 8 fit on the panel. Choose Tap or Hold for each: Hold needs a 1-second press, so a stray touch does nothing.
+      Sleep, Restart and Shut down use Hold unless you change them.</p>
     <ol id="actions" class="list"></ol>
     <div class="row wrap" id="action-add"></div>
     <details class="custom">
@@ -88,7 +91,7 @@
     </div>
     <div>
       <h2>Behaviour</h2>
-      <label class="check"><input type="checkbox" id="keep_windows_off_panel"> Keep new windows off the touch screen <small>(KDE Plasma)</small></label>
+      <label class="check"><input type="checkbox" id="keep_windows_off_panel"> Keep new windows off the panel screen <small>(KDE Plasma; moves them to your biggest screen)</small></label>
       <label class="check"><input type="checkbox" id="autostart"> Start EdgeDeck when I log in</label>
       <label class="block">Screenshot tool
         <select id="shot-tool"></select></label>
