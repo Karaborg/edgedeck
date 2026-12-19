@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.7" date="2026-12-19">
+      <description><p>Orientation setting for the panel screen: landscape or portrait (turned left or right). On KDE Plasma EdgeDeck rotates the screen, and the panel re-fits when a screen is rotated.</p></description>
+    </release>
     <release version="0.1.6" date="2026-12-19">
       <description><p>Devices: wireless gaming headsets via HeadsetControl, phones via KDE Connect, and a hint in Settings about what to install when a device is missing.</p></description>
     </release>

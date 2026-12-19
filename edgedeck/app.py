@@ -152,7 +152,9 @@ class EdgeDeck(Gtk.Application):
         if not self.start_server():
             return
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
-        Gdk.Display.get_default().get_monitors().connect("items-changed", lambda *a: self.place_panel())
+        mons = Gdk.Display.get_default().get_monitors()
+        mons.connect("items-changed", lambda *a: (self.watch_monitors(), self.place_panel()))
+        self.watch_monitors()
         GLib.timeout_add_seconds(2, self.watch_config)
         GLib.timeout_add_seconds(5, self.ping)
         try:
@@ -238,6 +240,13 @@ class EdgeDeck(Gtk.Application):
     def monitors(self):
         m = Gdk.Display.get_default().get_monitors()
         return [m.get_item(i) for i in range(m.get_n_items())]
+
+    def watch_monitors(self):
+        """A screen turned upright changes its size: put the panel back so it fills the new shape."""
+        for m in self.monitors():
+            if not getattr(m, "_edgedeck_watched", False):
+                m.connect("notify::geometry", lambda *a: GLib.timeout_add(300, lambda: self.place_panel() and False))
+                m._edgedeck_watched = True
 
     def place_panel(self):
         mon = next((m for m in self.monitors() if m.get_connector() == self.screen), None) if self.screen else None

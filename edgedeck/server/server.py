@@ -53,6 +53,7 @@ DEFAULT_CONFIG = {
     "disk_order": "config",       # or "fullest"
     "card_opacity": 80,           # 0 = see-through cards, 100 = solid
     "card_blur": False,           # frosted glass behind the cards (costs CPU)   # the animated background costs ~10% of a CPU core
+    "orientation": "auto",        # auto (leave it to the system) | landscape | portrait-left | portrait-right
     "keep_windows_off_panel": True,
     "autostart": True,
 }
@@ -90,11 +91,37 @@ def save_config(cfg):
         json.dump(clean, f, indent=2, ensure_ascii=False)
     os.replace(tmp, path)
     load_config()
+    apply_orientation()
     apply_integration()
 
 
 # ---------- KDE integration: keep new windows off the touch screen ----------
 KWIN_SCRIPT = "edgedeck-mainscreen"
+
+
+ROTATIONS = {"landscape": "none", "portrait-left": "left", "portrait-right": "right", "landscape-flipped": "inverted"}
+
+
+def apply_orientation():
+    """Turn the panel screen when the setting asks for it (KDE Plasma via kscreen-doctor).
+    'auto' leaves the system's rotation alone. Only applied when the setting changes, so a
+    rotation the user makes in System Settings isn't undone on every start."""
+    cfg = load_config()
+    rot = ROTATIONS.get(cfg.get("orientation", "auto"))
+    screen = cfg.get("screen")
+    if not rot or not screen or not shutil.which("kscreen-doctor"):
+        return
+    want = f"{screen}:{rot}"
+    marker = os.path.join(os.path.dirname(STATE["config_path"]), ".orientation-applied")
+    try:
+        if open(marker).read() == want:
+            return
+    except OSError:
+        pass
+    r = subprocess.run(["kscreen-doctor", f"output.{screen}.rotation.{rot}"], capture_output=True, text=True, timeout=10)
+    if r.returncode == 0:
+        with open(marker, "w") as f:
+            f.write(want)
 
 
 def apply_integration():

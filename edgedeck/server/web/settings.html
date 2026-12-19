@@ -31,6 +31,17 @@
       small touch screen (like a Xeneon Edge), not the monitor you work on.</p>
     <div id="screens" class="choices"></div>
     <p class="warn" id="screen-warn" hidden></p>
+    <label class="block">Orientation
+      <select id="orientation">
+        <option value="auto">Automatic: follow the system's rotation</option>
+        <option value="landscape">Landscape (lying down)</option>
+        <option value="portrait-left">Portrait: screen turned left</option>
+        <option value="portrait-right">Portrait: screen turned right</option>
+        <option value="landscape-flipped">Landscape, upside down</option>
+      </select></label>
+    <p class="hint small">Turned your screen upright? Pick Portrait and press Save: EdgeDeck rotates the screen (KDE Plasma)
+      and the panel stacks vertically. If it comes out the wrong way round, pick the other Portrait. EdgeDeck can't tell
+      how a screen is physically turned, so "Automatic" keeps whatever rotation System Settings uses.</p>
   </section>
 
   <section class="card">

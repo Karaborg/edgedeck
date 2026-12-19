@@ -67,6 +67,7 @@ Open Settings and press **Check for updates**. When a newer version exists, the 
 | Setting | What it does |
 | --- | --- |
 | Panel screen | The screen the panel fills: your small touch screen, not the monitor you work on. |
+| Orientation | Landscape or portrait (turned left or right). EdgeDeck rotates the screen for you on KDE Plasma; Automatic keeps the system's rotation. |
 | App buttons | Any app from your app menu, in the order you like. |
 | Quick actions | Up to 8 buttons, each set to Tap or Hold (a 1-second press). Add your own command with a label. |
 | Weather | Search your city. °C or °F, 24- or 12-hour clock, and the language for dates. |
