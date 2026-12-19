@@ -372,3 +372,14 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 
 /* long app names: one line, cut with "…" */
 .app span { max-width: 100%; padding: 0 .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* forecast: a little bigger, and a row you can swipe (6 days visible, more to the side) */
+.w-days { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc((100% - 5 * .6rem) / 6);
+  gap: .6rem; margin-top: 1.6rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.w-days::-webkit-scrollbar { display: none; }
+.w-day { scroll-snap-align: start; padding: .8rem 0 .7rem; }
+.w-day .h { font-size: 1.35rem; white-space: nowrap; }
+.w-day svg { width: 2.9rem; height: 2.9rem; margin: .35rem auto; }
+.w-day .t { font-size: 1.6rem; }
+.w-day .t span { font-size: 1.35rem; }
+.w-day .p { font-size: 1.15rem; height: 1.4rem; margin-top: .2rem; }

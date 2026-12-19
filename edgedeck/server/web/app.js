@@ -319,7 +319,7 @@ async function loadWeather() {
     const imperial = CFG.units === "imperial";
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}` +
       `&current=temperature_2m,apparent_temperature,weather_code,is_day` +
-      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7` + (imperial ? "&temperature_unit=fahrenheit" : "");
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16` + (imperial ? "&temperature_unit=fahrenheit" : "");
     const w = await fetch(url).then((r) => r.json());
     const c = w.current;
     $("w-icon").innerHTML = wIcon(c.weather_code, c.is_day);
@@ -332,14 +332,18 @@ async function loadWeather() {
     // next 6 days
     const D = w.daily;
     let html = "";
-    for (let i = 1; i < Math.min(7, D.time.length); i++) {
-      const day = new Date(D.time[i] + "T12:00").toLocaleDateString(LOCALE(), { weekday: "short" });
+    for (let i = 1; i < D.time.length; i++) {  // every day Open-Meteo has (up to 15 ahead); swipe to see more
+      const dt = new Date(D.time[i] + "T12:00");
+      const day = i < 7 ? dt.toLocaleDateString(LOCALE(), { weekday: "short" })
+        : dt.toLocaleDateString(LOCALE(), { weekday: "short", day: "numeric" });
       const rain = D.precipitation_probability_max ? D.precipitation_probability_max[i] : null;
       html += `<div class="w-day"><div class="h">${i === 1 ? "Tomorrow" : day}</div>${wIcon(D.weather_code[i], true)}` +
         `<div class="t">${Math.round(D.temperature_2m_max[i])}°<span>${Math.round(D.temperature_2m_min[i])}°</span></div>` +
         `<div class="p">${rain != null && rain >= 20 ? `☂ ${rain}%` : ""}</div></div>`;
     }
+    const keep = $("w-days").scrollLeft;
     $("w-days").innerHTML = html;
+    $("w-days").scrollLeft = keep;
   } catch (e) {
     set("w-desc", "Weather unavailable");
   }
@@ -431,6 +435,19 @@ function wireApp(btn) {
   ["pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, reset));
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
+
+/* ───────── forecast row: swipe for later days, slides back to tomorrow after 5 s ───────── */
+(() => {
+  const row = $("w-days");
+  let back;
+  const later = () => { clearTimeout(back); back = setTimeout(() => row.scrollTo({ left: 0, behavior: "smooth" }), 5000); };
+  row.addEventListener("scroll", () => { if (row.scrollLeft > 0) later(); }, { passive: true });
+  // mouse drag too (touch scrolls natively)
+  let x0 = null, s0 = 0;
+  row.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { x0 = e.clientX; s0 = row.scrollLeft; } });
+  window.addEventListener("pointermove", (e) => { if (x0 != null) row.scrollLeft = s0 - (e.clientX - x0); });
+  window.addEventListener("pointerup", () => { x0 = null; });
+})();
 
 /* ───────── pages: disks, devices, media ⇄ devices ───────── */
 function dots(el, n, cur) {
