@@ -29,6 +29,14 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.2.1" date="2026-12-20">
+      <description>
+        <ul>
+          <li>Speed test: title at the top, a 0 to 1000 Mbit/s scale with a label every 100, a smaller number, ratings (excellent, good, fair, poor) and a "Good for" line</li>
+          <li>Devices: charging shows right away, with a green striped bar and a pulsing bolt instead of red</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-20">
       <description>
         <ul>

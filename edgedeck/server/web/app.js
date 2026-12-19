@@ -538,7 +538,7 @@ const DEV_ICONS = {
   media: '<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/>',
   bluetooth: '<path d="M7 7l10 10-5 4V3l5 4L7 17"/>',
 };
-const BOLT = ' <span class="bolt">⚡</span>';
+const BOLT = '<svg class="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
 const DEVS_PER_PAGE = 4;
 let devPage = 0, devPages = 1, devTurned = Date.now(), lowest = null;
 function renderDevices(all) {
@@ -552,7 +552,7 @@ function renderDevices(all) {
   const el = $("devlist");
   const page = list.slice(devPage * DEVS_PER_PAGE, devPage * DEVS_PER_PAGE + DEVS_PER_PAGE);
   const html = page.length ? page.map((x) => {
-    const p = x.percent, cls = isLow(x) ? "low" : p != null && p <= 40 ? "mid" : "";
+    const p = x.percent, cls = x.charging ? "charging" : isLow(x) ? "low" : p != null && p <= 40 ? "mid" : "";
     return `<li class="${cls}"><svg viewBox="0 0 24 24">${DEV_ICONS[x.kind] || DEV_ICONS.bluetooth}</svg>` +
       `<span class="n">${esc(x.name)}</span><div class="bar"><i style="width:${p ?? 0}%"></i></div>` +
       `<b class="v">${p != null ? p + "%" : "—"}${x.charging ? BOLT : ""}</b></li>`;

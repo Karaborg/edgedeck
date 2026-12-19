@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr auto; gap: 1.6rem 2.4rem; padding: 2rem 2.6rem 2.4rem 6.4rem; }
+  body { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto 1fr auto; gap: 1.2rem 2.4rem; padding: 1.6rem 2.6rem 2.4rem 6.4rem; }
+  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
   .gauge { grid-row: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
   .gauge svg { width: 100%; max-height: 78%; }
-  .track { stroke: rgba(255,255,255,.07); } .arc { stroke: var(--cpu); transition: stroke-dashoffset .4s ease, stroke .3s; }
+  .track { stroke: rgba(255,255,255,.07); }
+  .ticks line { stroke: rgba(255,255,255,.22); stroke-width: 1.2; stroke-linecap: round; }
+  .scale text { font-size: 7px; fill: var(--muted); text-anchor: middle; } .arc { stroke: var(--cpu); transition: stroke-dashoffset .4s ease, stroke .3s; }
   .arc.up { stroke: var(--gpu); }
-  .big { font-size: 5.6rem; font-weight: 250; letter-spacing: -.03em; fill: var(--text); }
-  .unit { font-size: 1.6rem; fill: var(--muted); }
+  .big { font-size: 30px; font-weight: 300; letter-spacing: -.02em; fill: var(--text); }
+  .unit { font-size: 10px; fill: var(--muted); letter-spacing: .04em; }
   .phase { margin-top: .2rem; font-size: 1.5rem; color: var(--muted); min-height: 2rem; }
   .side { display: flex; flex-direction: column; gap: 1.2rem; justify-content: center; min-height: 0; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-  .stat { padding: 1.2rem 1.4rem; border-radius: 1.6rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .stat { position: relative; padding: 1.2rem 1.4rem 1.4rem; border-radius: 1.6rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
   .stat b { display: block; font-size: 2.6rem; font-weight: 400; margin-top: .3rem; }
   .stat small { color: var(--muted); font-size: 1.1rem; }
   #start { font-size: 1.8rem; padding: 1.2rem; border-radius: 1.6rem; }
@@ -22,29 +25,38 @@
   .err { color: var(--hot); font-size: 1.3rem; min-height: 1.6rem; }
   .hist { display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
   .bars { display: flex; align-items: flex-end; gap: .5rem; height: 7rem; }
-  .bars i { flex: 1; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
+  .bars i { flex: 1; max-width: 3.2rem; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
   .bars i:last-child { background: var(--cpu); }
+  .rate { position: absolute; right: 1.2rem; bottom: 1.2rem; display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; font-weight: 600; }
+  .rate::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
+  .rate[hidden] { display: none; }
+  .rate.r4 { color: var(--good); } .rate.r3 { color: var(--cpu); } .rate.r2 { color: var(--warn); } .rate.r1 { color: var(--hot); }
+  .good-for { font-size: 1.25rem; color: var(--muted); min-height: 1.8rem; }
+  .good-for b { color: var(--text); font-weight: 500; }
   .bars:empty::after { content: "No tests yet"; color: var(--muted); font-size: 1.2rem; align-self: center; }
 </style>
 </head>
 <body>
+  <h1>Speed test</h1>
   <div class="gauge">
     <svg viewBox="0 0 220 150">
       <path class="track" d="M20 130 A90 90 0 1 1 200 130" fill="none" stroke-width="14" stroke-linecap="round"/>
       <path class="arc" id="arc" d="M20 130 A90 90 0 1 1 200 130" fill="none" stroke-width="14" stroke-linecap="round"
-            stroke-dasharray="424" stroke-dashoffset="424"/>
+            pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000"/>
+      <g class="ticks"><line x1="28.0" y1="130.0" x2="36.0" y2="130.0"/><line x1="32.0" y1="104.7" x2="39.6" y2="107.1"/><line x1="43.7" y1="81.8" x2="50.1" y2="86.5"/><line x1="61.8" y1="63.7" x2="66.5" y2="70.1"/><line x1="84.7" y1="52.0" x2="87.1" y2="59.6"/><line x1="110.0" y1="48.0" x2="110.0" y2="56.0"/><line x1="135.3" y1="52.0" x2="132.9" y2="59.6"/><line x1="158.2" y1="63.7" x2="153.5" y2="70.1"/><line x1="176.3" y1="81.8" x2="169.9" y2="86.5"/><line x1="188.0" y1="104.7" x2="180.4" y2="107.1"/><line x1="192.0" y1="130.0" x2="184.0" y2="130.0"/></g>
+      <g class="scale"><text x="48.0" y="133.0">0</text><text x="51.0" y="113.8">100</text><text x="59.8" y="96.6">200</text><text x="73.6" y="82.8">300</text><text x="90.8" y="74.0">400</text><text x="110.0" y="71.0">500</text><text x="129.2" y="74.0">600</text><text x="146.4" y="82.8">700</text><text x="160.2" y="96.6">800</text><text x="169.0" y="113.8">900</text><text x="172.0" y="133.0">1000</text></g>
       <text x="110" y="112" text-anchor="middle" class="big" id="num">–</text>
-      <text x="110" y="140" text-anchor="middle" class="unit" id="unit">Mbit/s</text>
+      <text x="110" y="128" text-anchor="middle" class="unit" id="unit">Mbit/s</text>
     </svg>
     <div class="phase" id="phase">Ready</div>
   </div>
   <div class="side">
-    <div class="eyebrow">Speed test</div>
     <div class="stats">
-      <div class="stat"><small>Ping</small><b id="ping">–</b><small>ms</small></div>
-      <div class="stat"><small>Download</small><b id="down">–</b><small>Mbit/s</small></div>
-      <div class="stat"><small>Upload</small><b id="up">–</b><small>Mbit/s</small></div>
+      <div class="stat"><small>Ping</small><b id="ping">–</b><small>ms</small><div class="rate" id="r-ping" hidden></div></div>
+      <div class="stat"><small>Download</small><b id="down">–</b><small>Mbit/s</small><div class="rate" id="r-down" hidden></div></div>
+      <div class="stat"><small>Upload</small><b id="up">–</b><small>Mbit/s</small><div class="rate" id="r-up" hidden></div></div>
     </div>
+    <div class="good-for" id="good-for"></div>
     <button class="primary" id="start">Start test</button>
     <div class="err" id="err"></div>
   </div>
@@ -55,15 +67,35 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const ARC = 424, SCALE = [10, 50, 100, 250, 500, 1000, 2500];  // the gauge scales to the speed
+  const MAX = 1000;  // fixed 0-1000 Mbit/s scale, labelled every 100
   function gauge(v, kind) {
-    const max = SCALE.find((m) => (v || 0) <= m) || 5000;
-    $("arc").style.strokeDashoffset = ARC * (1 - Math.min(1, (v || 0) / max));
+    $("arc").style.strokeDashoffset = 1000 * (1 - Math.min(1, (v || 0) / MAX));
     $("arc").classList.toggle("up", kind === "upload");
     $("num").textContent = v == null ? "–" : v >= 100 ? Math.round(v) : v.toFixed(1);
   }
   const fmt = (v) => v == null ? "–" : v >= 100 ? Math.round(v) : v.toFixed(1);
   const PHASE = { idle: "Ready", ping: "Measuring ping…", download: "Download…", upload: "Upload…", done: "Done", error: "Didn't work" };
+  // Ratings: 4 excellent, 3 good, 2 fair, 1 poor
+  const RATE = ["", "Poor", "Fair", "Good", "Excellent"];
+  const rPing = (v) => v < 20 ? 4 : v < 50 ? 3 : v < 100 ? 2 : 1;
+  const rDown = (v) => v >= 200 ? 4 : v >= 50 ? 3 : v >= 15 ? 2 : 1;
+  const rUp = (v) => v >= 50 ? 4 : v >= 15 ? 3 : v >= 5 ? 2 : 1;
+  function rate(id, v, fn) {
+    const el = $(id);
+    el.hidden = v == null;
+    if (v == null) return;
+    const r = fn(v);
+    el.className = "rate r" + r; el.textContent = RATE[r];
+  }
+  function goodFor(s) {
+    if (s.down == null || s.up == null || s.ping == null) { $("good-for").textContent = ""; return; }
+    const ok = [];
+    if (s.down >= 25) ok.push("4K video"); else if (s.down >= 5) ok.push("HD video");
+    if (s.ping < 50 && s.down >= 10) ok.push("online gaming");
+    if (s.up >= 3 && s.down >= 3 && s.ping < 150) ok.push("video calls");
+    if (s.up >= 10) ok.push("streaming yourself");
+    $("good-for").innerHTML = ok.length ? "Good for: <b>" + ok.join(", ") + "</b>" : "Only good for light browsing";
+  }
   let timer = null;
   async function poll() {
     let s;
@@ -71,6 +103,7 @@
     $("phase").textContent = PHASE[s.phase] || s.phase;
     $("ping").textContent = s.ping ?? "–"; $("down").textContent = fmt(s.down); $("up").textContent = fmt(s.up);
     $("err").textContent = s.error || "";
+    rate("r-ping", s.ping, rPing); rate("r-down", s.down, rDown); rate("r-up", s.up, rUp); goodFor(s);
     const running = ["ping", "download", "upload"].includes(s.phase);
     $("start").disabled = running;
     $("start").textContent = running ? "Testing…" : s.phase === "done" ? "Test again" : "Start test";

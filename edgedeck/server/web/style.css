@@ -475,3 +475,14 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
   border: 1px solid var(--line); background: rgba(10,12,18,.7); display: grid; place-items: center; }
 .plug-back svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .plug-back:active { transform: scale(.92); }
+
+/* charging: green bar with moving stripes and a pulsing bolt */
+.devlist li.charging .bar i { background: var(--good);
+  background-image: linear-gradient(115deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%);
+  background-size: 1.6rem 1.6rem; animation: charge-stripes 1.1s linear infinite; }
+.devlist li.charging .v { color: var(--good); }
+.devlist li.charging svg:not(.bolt) { stroke: var(--good); }
+.devlist .v .bolt { width: 1.3rem; height: 1.3rem; margin-left: .3rem; vertical-align: -.15rem; fill: var(--good); stroke: none;
+  animation: charge-pulse 1.4s ease-in-out infinite; }
+@keyframes charge-stripes { from { background-position: 0 0; } to { background-position: 1.6rem 0; } }
+@keyframes charge-pulse { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
