@@ -25,8 +25,12 @@
   .err { color: var(--hot); font-size: 1.3rem; min-height: 1.6rem; }
   .hist { display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
   .bars { display: flex; align-items: flex-end; gap: .5rem; height: 7rem; }
-  .bars i { flex: 1; max-width: 3.2rem; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
+  .bars i { flex: 1; max-width: 3.2rem; cursor: pointer; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
   .bars i:last-child { background: var(--cpu); }
+  .bars i.sel { background: var(--gpu); box-shadow: 0 0 1rem rgba(167,139,250,.5); }
+  .bars i::before { content: ""; position: absolute; inset: -1.2rem -.3rem 0; }  /* easier to hit */
+  .picked { font-size: 1.15rem; color: var(--muted); min-height: 1.5rem; }
+  .picked button { font-size: 1rem; padding: .2rem .8rem; border-radius: .8rem; margin-left: .6rem; }
   .rate { position: absolute; right: 1.2rem; bottom: 1rem; display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; font-weight: 600; }
   .rate::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
   .rate[hidden] { display: none; }
@@ -61,8 +65,9 @@
     <div class="err" id="err"></div>
   </div>
   <div class="hist">
-    <div class="eyebrow">Last tests · download</div>
+    <div class="eyebrow">Last tests · download <span class="muted">(tap one to see it)</span></div>
     <div class="bars" id="bars"></div>
+    <div class="picked" id="picked"></div>
   </div>
 <script src="/plugin-sdk.js"></script>
 <script>
@@ -104,9 +109,12 @@
     let s;
     try { s = await edgedeck.call("status"); } catch (e) { $("err").textContent = e.message; return; }
     $("phase").textContent = PHASE[s.phase] || s.phase;
-    $("ping").textContent = s.ping ?? "–"; $("down").textContent = fmt(s.down); $("up").textContent = fmt(s.up);
     $("err").textContent = s.error || "";
-    rate("r-ping", s.ping, rPing); rate("r-down", s.down, rDown); rate("r-up", s.up, rUp); goodFor(s);
+    current = s;
+    if (!document.querySelector(".bars i.sel") || ["ping", "download", "upload"].includes(s.phase)) {
+      document.querySelectorAll(".bars i").forEach((b) => b.classList.remove("sel")); $("picked").textContent = "";
+      showValues(s);
+    }
     const running = ["ping", "download", "upload"].includes(s.phase);
     $("start").disabled = running;
     $("start").textContent = running ? "Testing…" : s.phase === "done" ? "Test again" : "Start test";
@@ -126,10 +134,25 @@
     };
     anim = requestAnimationFrame(step);
   }
+  let hist = [], current = null;
+  function showValues(s) {
+    $("ping").textContent = s.ping ?? "–"; $("down").textContent = fmt(s.down); $("up").textContent = fmt(s.up);
+    rate("r-ping", s.ping, rPing); rate("r-down", s.down, rDown); rate("r-up", s.up, rUp); goodFor(s);
+  }
+  function pick(i) {
+    const x = hist[i];
+    document.querySelectorAll(".bars i").forEach((b, j) => b.classList.toggle("sel", j === i));
+    if (!x) return;
+    showValues(x);
+    $("picked").innerHTML = `Showing the test from ${x.when}<button id="latest">Back to latest</button>`;
+    $("latest").onclick = () => { document.querySelectorAll(".bars i").forEach((b) => b.classList.remove("sel")); $("picked").textContent = ""; if (current) showValues(current); };
+  }
   async function history() {
     const h = await edgedeck.call("history").catch(() => []);
-    const last = h.slice(-14), max = Math.max(1, ...last.map((x) => x.down || 0));
-    $("bars").innerHTML = last.map((x) => `<i style="height:${Math.max(4, (x.down || 0) / max * 100)}%" title="${x.when}"></i>`).join("");
+    hist = h.slice(-14);
+    const max = Math.max(1, ...hist.map((x) => x.down || 0));
+    $("bars").innerHTML = hist.map((x, i) => `<i data-i="${i}" style="height:${Math.max(4, (x.down || 0) / max * 100)}%"></i>`).join("");
+    $("bars").querySelectorAll("i").forEach((b) => b.onclick = () => pick(+b.dataset.i));
   }
   $("start").onclick = async () => { $("start").disabled = true; await edgedeck.call("start").catch(() => {}); poll(); };
   poll(); history();
