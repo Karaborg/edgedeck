@@ -505,3 +505,13 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
   border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); }
 .notify-actions button:first-child { background: var(--acc); color: #06121f; border-color: transparent; }
 .notify-actions button:active { transform: scale(.95); }
+
+/* next reminders, to the right of the clock */
+.clock { position: relative; }
+.clock-rem { list-style: none; margin-left: auto; align-self: center; display: flex; flex-direction: column; gap: .7rem;
+  max-width: 15rem; min-width: 0; line-height: 1.2; }
+.clock-rem li { display: flex; flex-direction: column; padding: .55rem .9rem .6rem; border-radius: 1.1rem;
+  background: rgba(253,186,116,.08); border: 1px solid rgba(253,186,116,.22); min-width: 0; }
+.clock-rem b { font-size: 1.3rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.clock-rem span { font-size: 1.15rem; color: var(--ram); font-variant-numeric: tabular-nums; }
+.clock-rem li.due { background: rgba(253,186,116,.2); border-color: var(--ram); }

@@ -620,6 +620,29 @@ $("alert-show").addEventListener("click", (e) => { e.stopPropagation(); closeAle
 $("alert").addEventListener("click", (e) => { if (e.target === $("alert")) closeAlert(); });
 $("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePage(PAGES.indexOf("devices")); });
 
+/* ───────── next reminders beside the clock ───────── */
+let clockRem = [], clockRemAt = 0;
+async function pollReminders() {
+  try {
+    const r = await post("/api/plugin/reminders/list", {});
+    clockRem = r.ok ? r.result.slice(0, 3) : []; clockRemAt = Date.now();
+  } catch { clockRem = []; }
+  renderReminders();
+}
+function renderReminders() {
+  const el = $("clock-rem");
+  el.hidden = !clockRem.length;
+  if (!clockRem.length) return;
+  const since = Math.floor((Date.now() - clockRemAt) / 1000);
+  const left = (s) => s <= 0 ? "now" : s < 3600 ? `in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : s < 86400 ? `in ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : "tomorrow";
+  const html = clockRem.map((r) => {
+    const s = r.left - since;
+    const when = r.kind === "time" ? `${r.time}${s > 0 && s < 3600 ? " · " + left(s) : ""}` : left(s);
+    return `<li class="${s <= 0 ? "due" : ""}"><b>${esc(r.text)}</b><span>${esc(when)}</span></li>`;
+  }).join("");
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
 /* ───────── popups from plugins ───────── */
 let notifyNow = null;
 async function pollAlerts() {
@@ -679,6 +702,7 @@ function closePluginView() {
   openPlugin = null;
   $("plug-frame").src = "about:blank";
   $("plug-view").hidden = true; $("plug-home").hidden = false;
+  pollReminders();  // a reminder may have been added or removed
 }
 $("plug-back").addEventListener("click", closePluginView);
 // Calls from the open plugin's frame. The plugin id comes from which frame is open, not from the message.
@@ -752,6 +776,7 @@ document.addEventListener("pointermove", () => {
   loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
   pollState(); setInterval(pollState, 3000);
   pollAlerts(); setInterval(pollAlerts, 5000);
+  pollReminders(); setInterval(pollReminders, 20000); setInterval(renderReminders, 1000);
   window.addEventListener("resize", () => { cpuSpark.draw(); gpuSpark.draw(); ramSpark.draw(); });
   // reload once a day so a page left open for weeks stays fresh
   setTimeout(() => location.reload(), 24 * 3600 * 1000);
