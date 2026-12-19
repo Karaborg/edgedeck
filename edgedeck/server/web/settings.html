@@ -104,6 +104,9 @@
       <h2>Behaviour</h2>
       <label class="check"><input type="checkbox" id="keep_windows_off_panel"> Keep new windows off the panel screen <small>(KDE Plasma; moves them to your biggest screen)</small></label>
       <label class="check"><input type="checkbox" id="autostart"> Start EdgeDeck when I log in</label>
+      <label class="block">Back to the main view when not touched for
+        <select id="idle_home"><option value="0">Never</option><option value="30">30 seconds</option><option value="60">1 minute</option>
+          <option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
       <label class="block">Screenshot tool
         <select id="shot-tool"></select></label>
       <input id="shot-cmd" class="full" placeholder="Command to run, e.g. flameshot gui" hidden>

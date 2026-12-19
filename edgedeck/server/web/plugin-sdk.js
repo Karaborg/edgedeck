@@ -11,6 +11,9 @@
     waiting.delete(e.data.seq);
     e.data.ok ? w.resolve(e.data.result) : w.reject(new Error(e.data.error || "failed"));
   });
+  let lastPing = 0;  // touches inside the plugin count as activity for the panel's idle timer
+  const active = () => { const t = Date.now(); if (t - lastPing > 2000) { lastPing = t; window.parent.postMessage({ edgedeck: "activity" }, "*"); } };
+  ["pointerdown", "keydown", "wheel", "scroll"].forEach((n) => window.addEventListener(n, active, { passive: true, capture: true }));
   window.edgedeck = {
     call(action, payload = {}) {
       return new Promise((resolve, reject) => {

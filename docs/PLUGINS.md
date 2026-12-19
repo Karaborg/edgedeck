@@ -31,6 +31,8 @@ can't call the service directly. Include the SDK and use `edgedeck.call()`:
 </script>
 ```
 
+Touches inside your screen count as activity for the panel's "back to the main view" timer (the SDK reports them).
+
 The panel relays the call to `POST /api/plugin/<id>/<action>`, taking `<id>` from the frame that sent
 it, so a plugin can only reach its own backend.
 

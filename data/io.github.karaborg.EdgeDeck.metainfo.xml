@@ -29,6 +29,14 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.6.2" date="2026-12-20">
+      <description>
+        <ul>
+          <li>The panel goes back to its main view after a minute without a touch (Settings: never, 30 seconds, 1, 2 or 5 minutes)</li>
+          <li>Steam: the game row keeps its place, snaps to the covers, and glides back to the start after 30 seconds</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.1" date="2026-12-20">
       <description><p>Steam: switch between recently played and most played games.</p></description>
     </release>

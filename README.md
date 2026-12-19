@@ -117,6 +117,7 @@ restarts itself. Your settings stay.
 | Screenshot tool | Automatic, Flameshot, Spectacle, GNOME Screenshot, ksnip (native or Flatpak), or your own command. |
 | Keep new windows off the panel screen | KDE Plasma: tapping the panel moves the cursor there, so new windows would open on it. This moves them to your biggest screen. It does nothing if the panel is on your biggest screen. |
 | Start EdgeDeck when I log in | Starts the panel at login, in the background. |
+| Back to the main view | After this long without a touch (30 s to 5 min, or never), the panel closes plugins and swipes back to the stats and media. |
 | Background | Use one of your own pictures. Drag and zoom it in a frame shaped like your panel screen. |
 | Cards | Card opacity from see-through to solid, optional frosted glass, moving background, accent colours. |
 

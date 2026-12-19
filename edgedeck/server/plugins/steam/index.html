@@ -12,7 +12,7 @@
   .seg button { border: 0; background: transparent; font-size: 1.25rem; padding: .55rem 1.3rem; border-radius: .9rem; color: var(--muted); }
   .seg button.on { background: rgba(255,255,255,.12); color: var(--text); font-weight: 600; }
   .row { flex: 1; min-height: 0; display: flex; gap: 1.4rem; overflow-x: auto; overflow-y: hidden; padding: .4rem 2.6rem .6rem 6.4rem;
-    scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+    scroll-snap-type: x mandatory; scroll-padding-left: 6.4rem; scrollbar-width: none; overscroll-behavior-x: contain; }
   .row::-webkit-scrollbar { display: none; }
   .game { position: relative; flex: none; height: 100%; aspect-ratio: 2 / 3; border-radius: 1.4rem; overflow: hidden; scroll-snap-align: start;
     background: #151922 center/cover no-repeat; border: 1px solid var(--line); box-shadow: 0 1rem 2.4rem rgba(0,0,0,.45);
@@ -70,8 +70,9 @@
     $("now").textContent = playing ? `● Playing ${playing.name}` : "";
     $("count").textContent = `${games.length} games`;
     const key = sort + games.map((g) => g.appid + g.playing + g.updating + g.progress).join("|");
-    if (key === shownKey) return;  // don't reset the scroll position
+    if (key === shownKey) return;
     shownKey = key;
+    const keep = $("row").scrollLeft;  // a redraw must not jump back to the start
     $("row").innerHTML = games.map((g) => `<div class="game ${g.playing ? "playing" : ""}" data-id="${g.appid}">` +
       (g.has_art ? "" : `<div class="noart">${esc(g.name)}</div>`) +
       (g.playing ? `<span class="badge play">PLAYING</span>` : g.updating ? `<span class="badge">Updating ${g.progress ?? ""}%</span>` : "") +
@@ -81,8 +82,13 @@
       if (art[el.dataset.id]) setArt(el, art[el.dataset.id]);
       el.onclick = () => { if (!moved) play(el); };
     });
+    $("row").scrollLeft = keep;
     loadArt();
   }
+  // after 30 s without a touch, glide back to the start
+  let idleT = null;
+  const nudge = () => { clearTimeout(idleT); idleT = setTimeout(() => $("row").scrollTo({ left: 0, behavior: "smooth" }), 30000); };
+  ["pointerdown", "scroll"].forEach((n) => $("row").addEventListener(n, nudge, { passive: true }));
   function setArt(el, a) {  // tall cover fills the tile; a wide header sits in the middle over a blurred copy
     if (a.wide) { el.classList.add("wide"); el.style.setProperty("--img", `url("${a.data}")`); }
     else el.style.backgroundImage = `url("${a.data}")`;

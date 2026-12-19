@@ -239,6 +239,8 @@ function bindFields() {
   const op = $("card_opacity");
   op.value = cfg.card_opacity ?? 80; $("card-op-v").textContent = op.value + "%";
   op.addEventListener("input", () => { cfg.card_opacity = +op.value; $("card-op-v").textContent = op.value + "%"; markDirty(); });
+  $("idle_home").value = String(cfg.idle_home ?? 60);
+  $("idle_home").onchange = () => { cfg.idle_home = +$("idle_home").value; markDirty(); };
   $("orientation").value = cfg.orientation || "auto";
   $("orientation").onchange = () => { cfg.orientation = $("orientation").value; markDirty(); };
   $("units").value = cfg.units || "metric"; $("units").onchange = () => { cfg.units = $("units").value; markDirty(); };

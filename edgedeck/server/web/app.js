@@ -725,6 +725,7 @@ window.addEventListener("message", async (e) => {
   const frame = $("plug-frame");
   if (!openPlugin || e.source !== frame.contentWindow || !e.data) return;
   if (e.data.edgedeck === "close") { closePluginView(); return; }
+  if (e.data.edgedeck === "activity") { lastTouch = Date.now(); return; }
   if (e.data.edgedeck !== "call") return;
   const pid = openPlugin, { seq, action, payload } = e.data;
   let reply;
@@ -751,6 +752,18 @@ let cSwiped = false;
   });
   pager.addEventListener("click", (e) => { if (cSwiped) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+
+/* ───────── back to the main view after a while without touches ───────── */
+let lastTouch = Date.now();
+["pointerdown", "keydown", "wheel"].forEach((n) => document.addEventListener(n, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  const secs = CFG.idle_home ?? 60;
+  if (!secs || Date.now() - lastTouch < secs * 1000) return;
+  if (!$("alert").hidden || !$("notify").hidden) return;  // leave popups alone
+  if (openPlugin) closePluginView();
+  if (cPage !== 0) showCenterPage(0);
+  if (sidePage !== 0) showSidePage(0);
+}, 2000);
 
 /* ───────── hide the cursor (touch screen) ───────── */
 let cursorTimer;
