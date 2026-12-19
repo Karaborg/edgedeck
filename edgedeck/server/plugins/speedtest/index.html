@@ -47,8 +47,8 @@
       <path class="track" d="M20 130 A90 90 0 1 1 200 130" fill="none" stroke-width="14" stroke-linecap="round"/>
       <path class="arc" id="arc" d="M20 130 A90 90 0 1 1 200 130" fill="none" stroke-width="14" stroke-linecap="round"
             pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000"/>
-      <g class="ticks"><line x1="28.0" y1="130.0" x2="36.0" y2="130.0"/><line x1="32.0" y1="104.7" x2="39.6" y2="107.1"/><line x1="43.7" y1="81.8" x2="50.1" y2="86.5"/><line x1="61.8" y1="63.7" x2="66.5" y2="70.1"/><line x1="84.7" y1="52.0" x2="87.1" y2="59.6"/><line x1="110.0" y1="48.0" x2="110.0" y2="56.0"/><line x1="135.3" y1="52.0" x2="132.9" y2="59.6"/><line x1="158.2" y1="63.7" x2="153.5" y2="70.1"/><line x1="176.3" y1="81.8" x2="169.9" y2="86.5"/><line x1="188.0" y1="104.7" x2="180.4" y2="107.1"/><line x1="192.0" y1="130.0" x2="184.0" y2="130.0"/></g>
-      <g class="scale"><text x="48.0" y="133.0">0</text><text x="51.0" y="113.8">100</text><text x="59.8" y="96.6">200</text><text x="73.6" y="82.8">300</text><text x="90.8" y="74.0">400</text><text x="110.0" y="71.0">500</text><text x="129.2" y="74.0">600</text><text x="146.4" y="82.8">700</text><text x="160.2" y="96.6">800</text><text x="169.0" y="113.8">900</text><text x="172.0" y="133.0">1000</text></g>
+      <g class="ticks" id="ticks"></g>
+      <g class="scale" id="scale"></g>
       <text x="110" y="112" text-anchor="middle" class="big" id="num">–</text>
       <text x="110" y="128" text-anchor="middle" class="unit" id="unit">Mbit/s</text>
     </svg>
@@ -72,11 +72,28 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const MAX = 1000;  // fixed 0-1000 Mbit/s scale, labelled every 100
+  // The scale adapts: a round maximum just above your usual speed, stepping up if a test goes faster.
+  const NICE = [100, 250, 500, 1000, 2500, 5000, 10000];
+  let MAX = 0;
+  const label = (n) => n >= 1000 ? (n / 1000).toString().replace(/\.0$/, "") + "k" : String(n);
+  function setScale(max) {
+    if (max === MAX) return;
+    MAX = max;
+    let t = "", l = "";
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * (1 - i / 10), c = Math.cos(a), sn = Math.sin(a);
+      t += `<line x1="${110 + 82 * c}" y1="${130 - 82 * sn}" x2="${110 + 74 * c}" y2="${130 - 74 * sn}"/>`;
+      l += `<text x="${110 + 62 * c}" y="${130 - 62 * sn + 3}">${label(Math.round(max * i / 10))}</text>`;
+    }
+    $("ticks").innerHTML = t; $("scale").innerHTML = l;
+  }
+  const fitScale = (v) => setScale(NICE.find((m) => m >= v * 1.05) || NICE[NICE.length - 1]);
+  fitScale(100);
   let shown = 0, anim = null;
   function gauge(v, kind) {
     cancelAnimationFrame(anim);
     if (v != null) shown = v;
+    if (v && v > MAX) fitScale(v);  // faster than the scale: step up
     $("arc").style.strokeDashoffset = 1000 * (1 - Math.min(1, (v || 0) / MAX));
     $("arc").classList.toggle("up", kind === "upload");
     $("num").textContent = v == null ? "–" : !v ? "0" : v >= 100 ? Math.round(v) : v.toFixed(1);
@@ -150,6 +167,7 @@
   async function history() {
     const h = await edgedeck.call("history").catch(() => []);
     hist = h.slice(-14);
+    fitScale(Math.max(0, ...hist.map((x) => Math.max(x.down || 0, x.up || 0))));  // scale from your usual speed
     const max = Math.max(1, ...hist.map((x) => x.down || 0));
     $("bars").innerHTML = hist.map((x, i) => `<i data-i="${i}" style="height:${Math.max(4, (x.down || 0) / max * 100)}%"></i>`).join("");
     $("bars").querySelectorAll("i").forEach((b) => b.onclick = () => pick(+b.dataset.i));
