@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.2.5" date="2026-12-20">
+      <description><p>Speed test: works again when the test server limits large downloads after many tests (smaller pieces over parallel connections), and says clearly when it has to wait.</p></description>
+    </release>
     <release version="0.2.4" date="2026-12-20">
       <description><p>The page dots under the middle panel get their own space, like on the media card.</p></description>
     </release>

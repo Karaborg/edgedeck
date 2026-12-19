@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import time
+import urllib.error
 import urllib.request
 
 BASE = "https://speed.cloudflare.com"
@@ -27,30 +28,67 @@ def _ping():
     return round(times[len(times) // 2])  # median
 
 
-def _down(seconds=8):
-    """Download chunks until `seconds` have passed; Mbit/s."""
-    total, start = 0, time.perf_counter()
-    while time.perf_counter() - start < seconds:
-        r = urllib.request.urlopen(urllib.request.Request(f"{BASE}/__down?bytes=25000000", headers=UA), timeout=15)
-        while True:
-            chunk = r.read(65536)
-            if not chunk:
-                break
-            total += len(chunk)
-            el = time.perf_counter() - start
-            if el > 0.3:
-                _set(live=round(total * 8 / el / 1e6, 1))
-            if el > seconds:
-                break
-    return round(total * 8 / (time.perf_counter() - start) / 1e6, 1)
+class Limited(Exception):
+    """The server is rate-limiting this connection (HTTP 429)."""
+    def __init__(self, retry_after):
+        super().__init__("limited")
+        self.retry_after = retry_after
+
+
+def _down(seconds=8, streams=3):
+    """Download in pieces over a few parallel connections until `seconds` pass; Mbit/s.
+    Pieces are 5 MB: Cloudflare refuses large single downloads from a connection that has
+    run many tests, and smaller pieces over parallel connections measure fast lines better."""
+    total, start, stop = [0], time.perf_counter(), [False]
+    size, err = [5_000_000], []
+    lock = threading.Lock()
+
+    def worker():
+        while not stop[0] and time.perf_counter() - start < seconds:
+            try:
+                r = urllib.request.urlopen(urllib.request.Request(f"{BASE}/__down?bytes={size[0]}", headers=UA), timeout=15)
+                while not stop[0]:
+                    chunk = r.read(65536)
+                    if not chunk:
+                        break
+                    with lock:
+                        total[0] += len(chunk)
+                    if time.perf_counter() - start > seconds:
+                        break
+            except urllib.error.HTTPError as ex:
+                if ex.code == 429 and size[0] > 1_000_000:
+                    size[0] //= 2  # try smaller pieces
+                    continue
+                err.append(Limited(int(ex.headers.get("Retry-After") or 0)) if ex.code == 429 else ex)
+                stop[0] = True
+            except Exception as ex:
+                err.append(ex)
+                stop[0] = True
+
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(streams)]
+    for t in threads:
+        t.start()
+    while any(t.is_alive() for t in threads):
+        el = time.perf_counter() - start
+        if el > 0.3:
+            _set(live=round(total[0] * 8 / el / 1e6, 1))
+        time.sleep(0.2)
+    if err and total[0] < 1_000_000:
+        raise err[0]
+    return round(total[0] * 8 / (time.perf_counter() - start) / 1e6, 1)
 
 
 def _up(seconds=6):
-    blob = b"0" * 5_000_000
+    blob = b"0" * 2_000_000  # small pieces: large uploads get rate-limited sooner
     total, start = 0, time.perf_counter()
     while time.perf_counter() - start < seconds:
         req = urllib.request.Request(f"{BASE}/__up", data=blob, headers={**UA, "Content-Type": "application/octet-stream"})
-        urllib.request.urlopen(req, timeout=20).read()
+        try:
+            urllib.request.urlopen(req, timeout=20).read()
+        except urllib.error.HTTPError as ex:
+            if ex.code == 429:
+                raise Limited(int(ex.headers.get("Retry-After") or 0))
+            raise
         total += len(blob)
         _set(live=round(total * 8 / (time.perf_counter() - start) / 1e6, 1))
     return round(total * 8 / (time.perf_counter() - start) / 1e6, 1)
@@ -64,7 +102,14 @@ def _run(data_dir):
         _set(up=_up(), phase="done", live=None, when=time.strftime("%Y-%m-%d %H:%M"))
         _save(data_dir)
     except Exception as ex:
-        msg = "couldn't reach the speed-test server" if isinstance(ex, OSError) else str(ex)  # URLError and timeouts are OSErrors
+        if isinstance(ex, Limited):
+            mins = max(1, round(ex.retry_after / 60)) if ex.retry_after else None
+            msg = ("The speed-test server is limiting tests from your connection (too many in a short time). "
+                   + (f"Try again in about {mins} min." if mins else "Try again later."))
+        elif isinstance(ex, urllib.error.HTTPError):
+            msg = f"the speed-test server answered {ex.code}"
+        else:
+            msg = "couldn't reach the speed-test server" if isinstance(ex, OSError) else str(ex)  # URLError, timeouts
         _set(phase="error", error=msg, live=None)
 
 
