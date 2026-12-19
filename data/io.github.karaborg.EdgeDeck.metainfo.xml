@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.5.7" date="2026-12-20">
+      <description><p>Adding or deleting a reminder updates the list beside the clock right away.</p></description>
+    </release>
     <release version="0.5.6" date="2026-12-20">
       <description><p>Devices whose battery level is worked out from the voltage (like many Logitech headsets) show "charging" instead of a too-high percentage while on the charger.</p></description>
     </release>

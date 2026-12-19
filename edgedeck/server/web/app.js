@@ -729,6 +729,7 @@ window.addEventListener("message", async (e) => {
     reply = r.ok ? { ok: true, result: r.result } : { ok: false, error: r.error };
   } catch (err) { reply = { ok: false, error: String(err.message || err) }; }
   if (openPlugin === pid) frame.contentWindow.postMessage({ edgedeck: "reply", seq, ...reply }, "*");
+  if (pid === "reminders" && action !== "list") pollReminders();  // added or deleted: update the clock list now
 });
 let cSwiped = false;
 (() => {
