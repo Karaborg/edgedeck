@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.6rem; padding: 1.6rem 2.6rem 2.6rem 6.4rem; }
+  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  .status { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; text-align: center; min-height: 0; }
+  .shield { width: 13rem; height: 13rem; }
+  .shield path.body { fill: rgba(255,255,255,.04); stroke: rgba(255,255,255,.18); stroke-width: 2.4; transition: stroke .3s, fill .3s; }
+  .shield path.mark { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke: transparent; }
+  .ok .shield path.body { stroke: var(--good); fill: rgba(74,222,128,.10); } .ok .shield .check { stroke: var(--good); }
+  .leak .shield path.body { stroke: var(--warn); fill: rgba(251,191,36,.10); } .leak .shield .warn { stroke: var(--warn); }
+  .testing .shield path.body { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { stroke: var(--gpu); } }
+  .verdict { font-size: 2.4rem; font-weight: 600; }
+  .ok .verdict { color: var(--good); } .leak .verdict { color: var(--warn); }
+  .note { font-size: 1.25rem; color: var(--muted); max-width: 34rem; line-height: 1.4; }
+  #start { font-size: 1.6rem; padding: 1rem 2.6rem; border-radius: 1.6rem; }
+  #start:disabled { opacity: .5; }
+  .err { color: var(--hot); font-size: 1.3rem; min-height: 1.6rem; }
+  .lists { display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.2rem; padding: 1rem 1.4rem; border-radius: 1.4rem;
+    background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .row b { display: block; font-size: 1.45rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row small { color: var(--muted); font-size: 1.1rem; }
+  .row .ip { font-size: 1.2rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .tag { display: block; width: max-content; margin-top: .5rem; font-size: 1rem; padding: .1rem .6rem; border-radius: .6rem; border: 1px solid var(--line); color: var(--muted); }
+  .tag.same { border-color: rgba(94,234,212,.4); color: var(--cpu); }
+  #dns { display: flex; flex-direction: column; gap: .7rem; overflow: auto; scrollbar-width: none; }
+  .empty { color: var(--muted); font-size: 1.3rem; }
+  .reveal { font-size: 1rem; padding: .3rem .8rem; border-radius: .8rem; margin-left: .8rem; vertical-align: middle; }
+</style>
+</head>
+<body>
+  <h1>DNS leak test</h1>
+  <div class="status" id="status">
+    <svg class="shield" viewBox="0 0 48 48">
+      <path class="body" d="M24 5l15 6v11c0 10-6.5 17-15 21C15.5 39 9 32 9 22V11z"/>
+      <path class="mark check" d="M17 24l5 5 9-10"/>
+      <path class="mark warn" d="M24 15v11M24 31.5v.5"/>
+    </svg>
+    <div class="verdict" id="verdict">Not tested yet</div>
+    <div class="note" id="note">Checks which DNS servers answer your computer's lookups. Useful with a VPN or your own DNS (like Pi-hole).</div>
+    <button class="primary" id="start">Run test</button>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="lists">
+    <div>
+      <div class="eyebrow">Your connection <button class="reveal" id="reveal">Show IPs</button></div>
+      <div id="me" style="margin-top:.7rem"><div class="empty">—</div></div>
+    </div>
+    <div style="min-height:0; display:flex; flex-direction:column; gap:.7rem">
+      <div class="eyebrow">DNS servers that answered</div>
+      <div id="dns"><div class="empty">Run the test to see them.</div></div>
+    </div>
+  </div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  let showIPs = false, last = null, timer = null;
+  // IPs are hidden by default (the panel may be on camera while streaming)
+  const ip = (v) => showIPs ? v : v.replace(/(\d+\.\d+)\.\d+\.\d+$/, "$1.•.•").replace(/^([0-9a-f]+:[0-9a-f]+):.*$/i, "$1:…");
+  const provider = (p) => (p || "").replace(/^AS\d+\s*/, "") || "Unknown provider";
+  function row(r, extra = "") {
+    return `<div class="row"><div><b>${esc(provider(r.provider))}</b><small>${esc(r.country || "")}</small>${extra}</div><div class="ip">${esc(ip(r.ip))}</div></div>`;
+  }
+  function render(s) {
+    last = s;
+    const running = s.phase === "testing";
+    $("status").className = "status " + (running ? "testing" : s.phase === "done" ? (s.leak ? "leak" : "ok") : "");
+    $("start").disabled = running;
+    $("start").textContent = running ? "Testing…" : s.phase === "done" ? "Test again" : "Run test";
+    $("err").textContent = s.error || "";
+    if (running) { $("verdict").textContent = "Testing…"; $("note").textContent = "Looking up test names and asking which servers answered…"; }
+    else if (s.phase === "done") {
+      $("verdict").textContent = s.leak ? "Possible leak" : "No leak";
+      const same = s.dns.length && s.dns.every((d) => d.same_provider);
+      $("note").textContent = s.leak
+        ? "Your lookups reach DNS servers outside your connection. With a VPN on, they should belong to the VPN."
+        : same ? "Your lookups are answered by your own provider or a resolver on your network."
+               : "Your lookups go to the DNS servers shown on the right.";
+    }
+    $("me").innerHTML = s.ip.length ? s.ip.map((r) => row(r)).join("") : `<div class="empty">—</div>`;
+    $("dns").innerHTML = s.dns.length
+      ? s.dns.map((d) => row(d, d.same_provider ? '<div class="tag same">Same provider as your connection</div>' : '<div class="tag">Different provider</div>')).join("")
+      : `<div class="empty">${running ? "…" : "Run the test to see them."}</div>`;
+  }
+  async function poll() {
+    let s;
+    try { s = await edgedeck.call("status"); } catch (e) { $("err").textContent = e.message; return; }
+    render(s);
+    if (s.phase === "testing") timer = setTimeout(poll, 700); else clearTimeout(timer);
+  }
+  $("start").onclick = async () => { $("start").disabled = true; await edgedeck.call("start").catch(() => {}); poll(); };
+  $("reveal").onclick = () => { showIPs = !showIPs; $("reveal").textContent = showIPs ? "Hide IPs" : "Show IPs"; if (last) render(last); };
+  poll();
+</script>
+</body>
+</html>

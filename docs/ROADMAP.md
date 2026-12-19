@@ -9,7 +9,7 @@ Separate builds next to the Linux Flatpak on each release.
 ## Plugins: a swipeable apps page in the middle panel
 
 **Done in 0.2.0:** the Apps page, sandboxed plugin screens with a backend bridge, plugin settings,
-and the Speed test plugin. See [PLUGINS.md](PLUGINS.md). Next: the plugins below.
+and the Speed test plugin (0.2.2: DNS leak test too). See [PLUGINS.md](PLUGINS.md). Next: the plugins below.
 
 Swipe the big middle panel (CPU / GPU / RAM) sideways to an **Apps** page, the same way the media card
 swipes to Devices. Each tile on that page is a plugin. Tapping a tile opens the plugin full-panel; a

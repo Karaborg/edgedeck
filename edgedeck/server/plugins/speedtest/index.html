@@ -17,7 +17,7 @@
   .phase { margin-top: .2rem; font-size: 1.5rem; color: var(--muted); min-height: 2rem; }
   .side { display: flex; flex-direction: column; gap: 1.2rem; justify-content: center; min-height: 0; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-  .stat { position: relative; padding: 1.2rem 1.4rem 1.4rem; border-radius: 1.6rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .stat { position: relative; padding: 1.2rem 1.4rem 3.2rem; border-radius: 1.6rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
   .stat b { display: block; font-size: 2.6rem; font-weight: 400; margin-top: .3rem; }
   .stat small { color: var(--muted); font-size: 1.1rem; }
   #start { font-size: 1.8rem; padding: 1.2rem; border-radius: 1.6rem; }
@@ -27,7 +27,7 @@
   .bars { display: flex; align-items: flex-end; gap: .5rem; height: 7rem; }
   .bars i { flex: 1; max-width: 3.2rem; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
   .bars i:last-child { background: var(--cpu); }
-  .rate { position: absolute; right: 1.2rem; bottom: 1.2rem; display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; font-weight: 600; }
+  .rate { position: absolute; right: 1.2rem; bottom: 1rem; display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; font-weight: 600; }
   .rate::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
   .rate[hidden] { display: none; }
   .rate.r4 { color: var(--good); } .rate.r3 { color: var(--cpu); } .rate.r2 { color: var(--warn); } .rate.r1 { color: var(--hot); }
@@ -68,10 +68,13 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const MAX = 1000;  // fixed 0-1000 Mbit/s scale, labelled every 100
+  let shown = 0, anim = null;
   function gauge(v, kind) {
+    cancelAnimationFrame(anim);
+    if (v != null) shown = v;
     $("arc").style.strokeDashoffset = 1000 * (1 - Math.min(1, (v || 0) / MAX));
     $("arc").classList.toggle("up", kind === "upload");
-    $("num").textContent = v == null ? "–" : v >= 100 ? Math.round(v) : v.toFixed(1);
+    $("num").textContent = v == null ? "–" : !v ? "0" : v >= 100 ? Math.round(v) : v.toFixed(1);
   }
   const fmt = (v) => v == null ? "–" : v >= 100 ? Math.round(v) : v.toFixed(1);
   const PHASE = { idle: "Ready", ping: "Measuring ping…", download: "Download…", upload: "Upload…", done: "Done", error: "Didn't work" };
@@ -107,9 +110,21 @@
     const running = ["ping", "download", "upload"].includes(s.phase);
     $("start").disabled = running;
     $("start").textContent = running ? "Testing…" : s.phase === "done" ? "Test again" : "Start test";
-    gauge(running ? s.live : s.down, s.phase);
+    if (running) gauge(s.live, s.phase);
+    else if (s.phase === "done" && shown > 0) settle();  // finished: the needle runs back to 0
+    else if (!running) gauge(0, s.phase);
     if (running) timer = setTimeout(poll, 400);
     else { clearTimeout(timer); if (s.phase === "done") history(); }
+  }
+  function settle() {  // count the number down to 0 while the arc slides back
+    const from = shown, t0 = performance.now(), dur = 900;
+    $("arc").style.strokeDashoffset = 1000;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur), v = from * (1 - k) ** 2;
+      $("num").textContent = k >= 1 ? "0" : v >= 100 ? Math.round(v) : v.toFixed(1);
+      if (k < 1) anim = requestAnimationFrame(step); else shown = 0;
+    };
+    anim = requestAnimationFrame(step);
   }
   async function history() {
     const h = await edgedeck.call("history").catch(() => []);

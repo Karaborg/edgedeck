@@ -29,6 +29,22 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.2.2" date="2026-12-20">
+      <description>
+        <ul>
+          <li>New plugin: DNS leak test, showing which DNS servers answer your lookups, with provider and country, and whether they belong to your own connection</li>
+          <li>Speed test: the gauge runs back to 0 when a test finishes, and ratings no longer touch the units</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.2.2" date="2026-12-20">
+      <description>
+        <ul>
+          <li>New plugin: DNS leak test, showing which DNS servers answer your lookups, with provider and country, and whether they belong to your own connection</li>
+          <li>Speed test: the gauge runs back to 0 when a test finishes, and ratings no longer touch the units</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-20">
       <description>
         <ul>

@@ -1,0 +1,9 @@
+{
+  "id": "dnsleak",
+  "name": "DNS leak test",
+  "description": "Which DNS servers really answer your lookups, so you can check a VPN or Pi-hole isn't bypassed.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network"],
+  "default_on": true
+}
