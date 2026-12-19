@@ -29,6 +29,15 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.3.0" date="2026-12-20">
+      <description>
+        <ul>
+          <li>Plugins can show popups on the panel, even when their screen isn't open</li>
+          <li>New plugin: Water reminder, a popup every couple of hours (adjustable, with quiet hours) and a daily glass counter</li>
+          <li>New plugin: Reminders, your own popups after a countdown or at a time, once or every day</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.6" date="2026-12-20">
       <description><p>Speed test: the gauge scale adapts to your connection (100, 250, 500, 1000 … 10 000 Mbit/s) and steps up during a test if needed.</p></description>
     </release>

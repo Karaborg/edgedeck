@@ -1,0 +1,9 @@
+{
+  "id": "reminders",
+  "name": "Reminders",
+  "description": "Your own reminders as popups: after a countdown, or at a time (once or every day).",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": [],
+  "default_on": true
+}

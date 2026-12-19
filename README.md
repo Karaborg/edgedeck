@@ -25,8 +25,10 @@ upright: on an upright screen the panel stacks vertically.
 - **App buttons:** up to 8 apps. Tap to open one, or to bring it to the front if it's already open.
   Hold to close it. A green dot shows which apps are running.
 - **Apps page (plugins):** swipe the middle panel sideways to open plugins. The first one is a
-  **Speed test** (ping, download, upload, ratings, history) and a **DNS leak test** (which DNS servers
-  really answer your lookups, e.g. to check a VPN or Pi-hole). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
+  **Speed test** (ping, download, upload, ratings, history) a **DNS leak test** (which DNS servers
+  really answer your lookups, e.g. to check a VPN or Pi-hole), a **Water reminder** (a popup every
+  couple of hours and a glass counter; turn it on in Settings) and **Reminders** (your own popups after
+  a countdown or at a time). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,
   lock, play/pause, sleep, restart, shut down, or run your own command. Each one is Tap or Hold
   (a 1-second press, so a stray touch does nothing).

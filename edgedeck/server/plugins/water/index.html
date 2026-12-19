@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.6rem; padding: 1.6rem 2.6rem 2.6rem 6.4rem; }
+  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  .glass { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; min-height: 0; }
+  .glass svg { height: 60%; max-height: 22rem; }
+  .count { font-size: 3.4rem; font-weight: 300; } .count small { font-size: 1.6rem; color: var(--muted); }
+  .next { font-size: 1.3rem; color: var(--muted); }
+  .btns { display: flex; gap: 1rem; }
+  #drink { background: #60a5fa; color: #06121f; border: 0; font-weight: 700; font-size: 1.6rem; padding: 1.1rem 2.4rem; border-radius: 1.6rem; }
+  .side { display: flex; flex-direction: column; gap: 1.4rem; justify-content: center; }
+  .field { display: flex; flex-direction: column; gap: .7rem; }
+  .chips { display: flex; gap: .7rem; flex-wrap: wrap; }
+  .chips button { font-size: 1.3rem; padding: .7rem 1.3rem; }
+  .chips button.on { background: rgba(96,165,250,.22); border-color: #60a5fa; }
+  .row { display: flex; gap: 1rem; align-items: center; font-size: 1.3rem; color: var(--muted); }
+  input[type=time] { font: inherit; font-size: 1.4rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
+  .toggle { display: flex; align-items: center; gap: .8rem; font-size: 1.4rem; }
+  .toggle input { width: 2rem; height: 2rem; accent-color: #60a5fa; }
+</style>
+</head>
+<body>
+  <h1>Water reminder</h1>
+  <div class="glass">
+    <svg viewBox="0 0 100 120">
+      <defs><clipPath id="cup"><path d="M18 10h64l-8 100H26z"/></clipPath></defs>
+      <path d="M18 10h64l-8 100H26z" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.25)" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect id="water" x="0" y="110" width="100" height="0" fill="rgba(96,165,250,.55)" clip-path="url(#cup)" style="transition: y .6s, height .6s"/>
+    </svg>
+    <div class="count"><span id="n">0</span> <small>of <span id="goal">8</span> glasses today</small></div>
+    <div class="next" id="next"></div>
+    <div class="btns"><button id="drink">I drank a glass</button><button id="undo">Undo</button></div>
+  </div>
+  <div class="side">
+    <label class="toggle"><input type="checkbox" id="on"> Remind me</label>
+    <div class="field"><div class="eyebrow">Every</div>
+      <div class="chips" id="every"></div></div>
+    <div class="field"><div class="eyebrow">Daily goal</div>
+      <div class="chips" id="goals"></div></div>
+    <div class="field"><div class="eyebrow">Only between</div>
+      <div class="row"><input type="time" id="start"> and <input type="time" id="end"></div></div>
+  </div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const EVERY = [30, 45, 60, 90, 120, 180], GOALS = [6, 8, 10, 12];
+  let st = null;
+  function render(r) {
+    st = r;
+    const s = r.settings;
+    $("n").textContent = r.glasses; $("goal").textContent = s.goal;
+    const f = Math.min(1, r.glasses / s.goal), h = 100 * f;
+    $("water").setAttribute("y", 110 - h); $("water").setAttribute("height", h);
+    const m = Math.ceil(r.next_in / 60);
+    $("next").textContent = !s.on ? "Reminders are off" : !r.active ? `Quiet until ${s.start}` : m <= 0 ? "Time for a glass!" : `Next reminder in ${m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min"}`;
+    $("on").checked = s.on; $("start").value = s.start; $("end").value = s.end;
+    $("every").innerHTML = EVERY.map((x) => `<button data-v="${x}" class="${x === s.interval ? "on" : ""}">${x >= 60 ? x / 60 + " h" : x + " min"}</button>`).join("");
+    $("goals").innerHTML = GOALS.map((x) => `<button data-v="${x}" class="${x === s.goal ? "on" : ""}">${x}</button>`).join("");
+    $("every").querySelectorAll("button").forEach((b) => b.onclick = () => set({ interval: +b.dataset.v, restart: true }));
+    $("goals").querySelectorAll("button").forEach((b) => b.onclick = () => set({ goal: +b.dataset.v }));
+  }
+  const call = (a, p) => edgedeck.call(a, p).then(render).catch(() => {});
+  const set = (p) => call("settings", p);
+  $("drink").onclick = () => call("drank");
+  $("undo").onclick = () => call("undo");
+  $("on").onchange = () => set({ on: $("on").checked, restart: true });
+  $("start").onchange = () => set({ start: $("start").value });
+  $("end").onchange = () => set({ end: $("end").value });
+  call("status");
+  setInterval(() => call("status"), 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "id": "water",
+  "name": "Water reminder",
+  "description": "A gentle popup to drink some water every couple of hours, and a glass counter for the day.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": [],
+  "default_on": false
+}

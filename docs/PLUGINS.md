@@ -45,6 +45,20 @@ def handle(action, payload, ctx):
     raise ValueError("unknown action")
 ```
 
+### Popups
+
+A backend can also define `alerts(ctx)`. The panel asks every 5 seconds and shows the first alert as a
+popup over the panel, even when the plugin's screen isn't open:
+
+```python
+def alerts(ctx):
+    return [{"id": "drink", "icon": "💧", "accent": "#60a5fa", "title": "Time for some water",
+             "text": "Glasses today: 3 of 8", "actions": [{"id": "drank", "label": "I drank"}]}]
+```
+
+Pressing a button calls `handle("alert", {"alert": "<id>", "action": "<button id>"}, ctx)`; the ✕ sends
+the action `"close"`. Stop returning the alert once it's handled. See `plugins/water/` and `plugins/reminders/`.
+
 Return anything JSON can hold. Raise an exception to send an error back to `edgedeck.call()`.
 Keep long work in a thread and let the screen poll (see `plugins/speedtest/` for a complete example).
 Use the Python standard library only, and never store passwords or keys in the config: use the

@@ -470,6 +470,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(actions.screenshot_tools())
         if path == "/api/devices":
             return self.send_json(devmod.all_devices())
+        if path == "/api/alerts":
+            return self.send_json(plugmod.alerts(load_config(), os.path.dirname(STATE["config_path"])))
         if path == "/api/plugins":
             cfg = load_config()
             on = {m["id"] for m in plugmod.enabled(cfg)}

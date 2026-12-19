@@ -82,3 +82,22 @@ def call(pid, action, payload, cfg, data_root):
     os.makedirs(data_dir, exist_ok=True)
     ctx = {"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(pid, {})}
     return mod.handle(action, payload if isinstance(payload, dict) else {}, ctx)
+
+
+def alerts(cfg, data_root):
+    """Popups plugins want on the panel now, even when their screen isn't open.
+    A backend opts in with alerts(ctx) -> [{"id", "title", "text", "icon", "accent", "actions": [{"id", "label"}]}].
+    Pressing a button calls handle("alert", {"alert": id, "action": action_id}, ctx)."""
+    out = []
+    for m in enabled(cfg):
+        mod = backend(m["id"])
+        if not mod or not hasattr(mod, "alerts"):
+            continue
+        data_dir = os.path.join(data_root, "plugins", m["id"])
+        os.makedirs(data_dir, exist_ok=True)
+        try:
+            for a in mod.alerts({"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(m["id"], {})}) or []:
+                out.append({**a, "plugin": m["id"], "plugin_name": m["name"]})
+        except Exception as ex:
+            print(f"plugin {m['id']} alerts:", ex, flush=True)
+    return out

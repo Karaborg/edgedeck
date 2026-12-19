@@ -492,3 +492,16 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .apps-card { padding-bottom: 3.6rem; }
 #cpager-dots { bottom: 1.3rem; gap: .7rem; }
 #cpager-dots i { width: .6rem; height: .6rem; }
+
+/* popups from plugins (water reminder, reminders…): same shape as the low-battery popup, own accent */
+.notify .alert-box { --acc: var(--accent-n, #60a5fa); background: rgba(10,14,24,.96); border-color: color-mix(in srgb, var(--acc) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 15%, transparent), 0 2rem 6rem rgba(0,0,0,.6), 0 0 4rem color-mix(in srgb, var(--acc) 22%, transparent); }
+.notify-icon { font-size: 5rem; line-height: 1; flex: none; }
+.notify .alert-text b { color: var(--text); }
+.notify .alert-text small { font-size: 1.1rem; letter-spacing: .18em; text-transform: uppercase; color: color-mix(in srgb, var(--acc) 75%, white); font-weight: 600; }
+.notify .alert-text span { white-space: normal; max-width: 50rem; }
+.notify-actions { display: flex; gap: 1rem; margin-left: 1rem; }
+.notify-actions button { font: inherit; font-size: 1.6rem; font-weight: 600; padding: 1.2rem 2rem; border-radius: 1.4rem; white-space: nowrap;
+  border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); }
+.notify-actions button:first-child { background: var(--acc); color: #06121f; border-color: transparent; }
+.notify-actions button:active { transform: scale(.95); }

@@ -620,6 +620,36 @@ $("alert-show").addEventListener("click", (e) => { e.stopPropagation(); closeAle
 $("alert").addEventListener("click", (e) => { if (e.target === $("alert")) closeAlert(); });
 $("lowbadge").addEventListener("click", (e) => { e.stopPropagation(); showSidePage(PAGES.indexOf("devices")); });
 
+/* ───────── popups from plugins ───────── */
+let notifyNow = null;
+async function pollAlerts() {
+  let list = [];
+  try { list = await fetch("/api/alerts", { cache: "no-store" }).then((r) => r.json()); } catch { return; }
+  const box = $("notify");
+  if (!$("alert").hidden) { box.hidden = true; return; }  // the low-battery popup goes first
+  const a = list[0];
+  if (!a) { box.hidden = true; notifyNow = null; return; }
+  if (notifyNow && notifyNow.plugin === a.plugin && notifyNow.id === a.id && !box.hidden) return;
+  notifyNow = a;
+  box.querySelector(".alert-box").style.setProperty("--accent-n", a.accent || "#60a5fa");
+  $("notify-icon").textContent = a.icon || "🔔";
+  $("notify-from").textContent = a.plugin_name || "";
+  $("notify-title").textContent = a.title || "";
+  $("notify-msg").textContent = a.text || "";
+  $("notify-actions").innerHTML = (a.actions || []).map((x) => `<button data-act="${esc(x.id)}">${esc(x.label)}</button>`).join("");
+  $("notify-actions").querySelectorAll("button").forEach((b) => b.onclick = () => answerAlert(b.dataset.act));
+  box.hidden = false;
+}
+async function answerAlert(action) {
+  const a = notifyNow;
+  $("notify").hidden = true;
+  if (!a) return;
+  try { await post(`/api/plugin/${encodeURIComponent(a.plugin)}/alert`, { alert: a.id, action }); } catch {}
+  notifyNow = null;
+  setTimeout(pollAlerts, 300);
+}
+$("notify-close").addEventListener("click", (e) => { e.stopPropagation(); answerAlert("close"); });
+
 /* ───────── middle panel: system ⇄ apps, plugins ───────── */
 let CPAGES = ["system"], cPage = 0, openPlugin = null;
 function showCenterPage(i) {
@@ -721,6 +751,7 @@ document.addEventListener("pointermove", () => {
   setInterval(tickProgress, 500);
   loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
   pollState(); setInterval(pollState, 3000);
+  pollAlerts(); setInterval(pollAlerts, 5000);
   window.addEventListener("resize", () => { cpuSpark.draw(); gpuSpark.draw(); ramSpark.draw(); });
   // reload once a day so a page left open for weeks stays fresh
   setTimeout(() => location.reload(), 24 * 3600 * 1000);

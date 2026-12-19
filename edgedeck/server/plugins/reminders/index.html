@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.6rem; padding: 1.6rem 2.6rem 2.6rem 6.4rem; }
+  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  .new { display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; }
+  #text { font: inherit; font-size: 1.6rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line);
+    border-radius: 1.2rem; padding: 1rem 1.2rem; outline: none; transition: border-color .2s, box-shadow .2s; }
+  #text:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.6rem rgba(255,255,255,.18); }  /* typing goes here */
+  .chips { display: flex; gap: .7rem; flex-wrap: wrap; }
+  .chips button { font-size: 1.35rem; padding: .8rem 1.3rem; }
+  .row { display: flex; gap: 1rem; align-items: center; font-size: 1.3rem; color: var(--muted); flex-wrap: wrap; }
+  input[type=time] { font: inherit; font-size: 1.5rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
+  .row label { display: flex; gap: .5rem; align-items: center; } .row input[type=checkbox] { width: 1.8rem; height: 1.8rem; accent-color: var(--ram); }
+  #at { background: var(--ram); color: #2a1606; border: 0; font-weight: 700; }
+  .list { display: flex; flex-direction: column; gap: .8rem; min-height: 0; overflow: auto; scrollbar-width: none; }
+  .item { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: 1.4rem;
+    background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .item b { display: block; font-size: 1.45rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item small { color: var(--muted); font-size: 1.1rem; }
+  .item .left { font-size: 1.6rem; font-variant-numeric: tabular-nums; color: var(--ram); }
+  .item button { padding: .5rem .9rem; }
+  .empty { color: var(--muted); font-size: 1.3rem; }
+  .err { color: var(--hot); font-size: 1.2rem; min-height: 1.4rem; }
+</style>
+</head>
+<body>
+  <h1>Reminders</h1>
+  <div class="new">
+    <input id="text" maxlength="120" placeholder="Remind me to…">
+    <div class="eyebrow">Remind me in</div>
+    <div class="chips" id="timers"></div>
+    <div class="eyebrow">Or at</div>
+    <div class="row"><input type="time" id="time"><label><input type="checkbox" id="daily"> every day</label><button id="at">Set</button></div>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="list" id="list"></div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const TIMERS = [5, 10, 15, 30, 60, 120];
+  let items = [], loaded = 0;
+  $("timers").innerHTML = TIMERS.map((m) => `<button data-m="${m}">${m >= 60 ? m / 60 + " h" : m + " min"}</button>`).join("");
+  const left = (s) => s <= 0 ? "now" : s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+  function render() {
+    const el = $("list"), since = Math.floor((Date.now() - loaded) / 1000);
+    el.innerHTML = items.length ? items.map((r) => `<div class="item"><div><b>${esc(r.text)}</b><small>${r.kind === "timer" ? "Countdown" : `At ${r.time}${r.daily ? " · every day" : ""}`}</small></div>` +
+      `<span class="left">${left(r.left - since)}</span><button data-del="${r.id}" aria-label="Delete">✕</button></div>`).join("")
+      : `<div class="empty">No reminders yet. Type something, then pick a countdown or a time.</div>`;
+    el.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => call("delete", { id: b.dataset.del }));
+  }
+  async function call(a, p = {}) {
+    $("err").textContent = "";
+    try { items = await edgedeck.call(a, p); loaded = Date.now(); render(); return true; }
+    catch (e) { $("err").textContent = e.message; return false; }
+  }
+  const text = () => $("text").value.trim();
+  $("timers").querySelectorAll("button").forEach((b) => b.onclick = async () => { if (await call("add", { text: text(), minutes: +b.dataset.m })) $("text").value = ""; });
+  $("at").onclick = async () => { if (await call("add", { text: text(), time: $("time").value, daily: $("daily").checked })) $("text").value = ""; };
+  call("list");
+  setInterval(render, 1000);          // count down
+  setInterval(() => call("list"), 20000);
+</script>
+</body>
+</html>

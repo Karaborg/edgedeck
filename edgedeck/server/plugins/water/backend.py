@@ -1,0 +1,83 @@
+"""Water reminder: a popup every `interval` minutes during active hours, and a glass counter."""
+import json
+import os
+import time
+
+DEFAULTS = {"interval": 120, "start": "09:00", "end": "23:00", "goal": 8, "on": True}
+
+
+def _load(ctx):
+    try:
+        st = json.load(open(os.path.join(ctx["data_dir"], "state.json")))
+    except (OSError, ValueError):
+        st = {}
+    st.setdefault("settings", dict(DEFAULTS))
+    for k, v in DEFAULTS.items():
+        st["settings"].setdefault(k, v)
+    st.setdefault("last", time.time())   # count from when the plugin was turned on
+    today = time.strftime("%Y-%m-%d")
+    if st.get("day") != today:           # new day: start counting again
+        st.update(day=today, glasses=0)
+    return st
+
+
+def _save(ctx, st):
+    tmp = os.path.join(ctx["data_dir"], ".state.json")
+    with open(tmp, "w") as f:
+        json.dump(st, f)
+    os.replace(tmp, os.path.join(ctx["data_dir"], "state.json"))
+
+
+def _active(s):
+    now = time.strftime("%H:%M")
+    return s["start"] <= now < s["end"] if s["start"] <= s["end"] else (now >= s["start"] or now < s["end"])
+
+
+def _due(st):
+    s = st["settings"]
+    return s["on"] and _active(s) and time.time() - st["last"] >= s["interval"] * 60
+
+
+def alerts(ctx):
+    st = _load(ctx)
+    if not _due(st):
+        return []
+    hours = st["settings"]["interval"] / 60
+    since = f"{hours:g} hour{'s' if hours != 1 else ''}" if hours >= 1 else f"{st['settings']['interval']} minutes"
+    return [{"id": "drink", "icon": "💧", "accent": "#60a5fa", "title": "Time for some water",
+             "text": f"It's been {since}. Glasses today: {st['glasses']} of {st['settings']['goal']}.",
+             "actions": [{"id": "drank", "label": "I drank"}, {"id": "snooze", "label": "In 15 min"}]}]
+
+
+def handle(action, payload, ctx):
+    st = _load(ctx)
+    s = st["settings"]
+    if action == "alert":
+        act = payload.get("action")
+        if act == "drank":
+            action = "drank"
+        else:  # "In 15 min" or ✕: ask again in 15 minutes
+            st["last"] = time.time() - s["interval"] * 60 + 15 * 60
+            _save(ctx, st)
+            return {"ok": True}
+    if action == "drank":
+        st["glasses"] += 1
+        st["last"] = time.time()
+    elif action == "undo":
+        st["glasses"] = max(0, st["glasses"] - 1)
+    elif action == "settings":
+        for k in ("interval", "goal"):
+            if isinstance(payload.get(k), (int, float)) and 1 <= payload[k] <= 1440:
+                s[k] = int(payload[k])
+        for k in ("start", "end"):
+            v = str(payload.get(k, ""))
+            if len(v) == 5 and v[2] == ":" and v.replace(":", "").isdigit():
+                s[k] = v
+        if "on" in payload:
+            s["on"] = bool(payload["on"])
+        st["last"] = time.time() if payload.get("restart") else st["last"]
+    elif action != "status":
+        raise ValueError("unknown action")
+    _save(ctx, st)
+    nxt = max(0, st["last"] + s["interval"] * 60 - time.time())
+    return {"glasses": st["glasses"], "settings": s, "next_in": round(nxt), "active": _active(s)}
