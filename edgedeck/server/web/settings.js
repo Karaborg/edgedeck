@@ -184,7 +184,8 @@ async function renderPlugins() {
   const list = await fetch("/api/plugins").then((r) => r.json()).catch(() => []);
   cfg.plugins = cfg.plugins || {};
   $("plugins").innerHTML = list.map((p, i) => `<div class="item plugin"><input type="checkbox" data-plug="${i}" ${p.enabled ? "checked" : ""}>` +
-    `${p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
+    `${p.icon_desktop ? `<img src="/api/icon/desktop:${encodeURIComponent(p.icon_desktop)}" alt="" onerror="this.onerror=null;this.src='/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon || "")}'">`
+      : p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
     `<div class="grow"><b>${esc(p.name)}</b> <small class="sub">${esc(p.version)}</small><div class="sub">${esc(p.description)}</div>` +
     `<div class="perm">${p.permissions.map((x) => `<span>${esc(x.text)}</span>`).join("") || "<span>Needs nothing special</span>"}</div></div></div>`).join("")
     || `<div class="empty">No plugins installed.</div>`;

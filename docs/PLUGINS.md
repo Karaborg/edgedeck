@@ -11,7 +11,7 @@ A plugin is a folder in `edgedeck/server/plugins/<id>/` (`<id>`: lowercase lette
 | --- | --- |
 | `plugin.json` | `{"id", "name", "description", "version", "icon", "permissions": [...], "default_on": false}` |
 | `index.html` | The plugin's screen. |
-| `icon.svg` | Tile icon (any file named in `icon`). |
+| `icon.svg` | Tile icon (any file named in `icon`). Add `"icon_desktop": "<app>.desktop"` to show the installed app's real icon instead, with `icon` as the fallback. |
 | `backend.py` | Optional. Runs in the EdgeDeck service on the host. |
 
 `permissions` are shown to the user in Settings before they turn the plugin on: `network` (uses the

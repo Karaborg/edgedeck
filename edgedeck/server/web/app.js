@@ -688,13 +688,18 @@ function showCenterPage(i) {
   $("ctrack").style.transform = `translateX(-${cPage * 100}%)`;
   dots($("cpager-dots"), CPAGES.length, cPage);
 }
+function pluginIcon(p) {  // the real app icon when the plugin names one, else its own
+  const own = p.icon ? `/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}` : "";
+  if (p.icon_desktop) return `<img src="/api/icon/desktop:${encodeURIComponent(p.icon_desktop)}" alt="" onerror="this.onerror=null;${own ? `this.src='${own}'` : "this.remove()"}">`;
+  return own ? `<img src="${own}" alt="">` : "";
+}
 async function setupPlugins() {
   let list = [];
   try { list = (await fetch("/api/plugins").then((r) => r.json())).filter((p) => p.enabled); } catch {}
   CPAGES = list.length ? ["system", "apps"] : ["system"];
   $("apps-page").hidden = !list.length;
   $("plug-grid").innerHTML = list.map((p) => `<button class="plug-tile" data-id="${esc(p.id)}">` +
-    `${p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
+    `${pluginIcon(p)}` +
     `<b>${esc(p.name)}</b><span>${esc(p.description)}</span></button>`).join("");
   $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => { if (!cSwiped) openPluginView(t.dataset.id); }));
   showCenterPage(0);

@@ -1,0 +1,13 @@
+{
+  "id": "steam",
+  "name": "Steam",
+  "description": "Your installed games, most recently played first, with their covers. Tap one to play.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "icon_desktop": "steam.desktop",
+  "permissions": [
+    "apps",
+    "network"
+  ],
+  "default_on": true
+}

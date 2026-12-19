@@ -39,7 +39,10 @@ def manifests():
         out.append({"id": d, "name": m.get("name", d), "description": m.get("description", ""),
                     "version": m.get("version", ""), "icon": m.get("icon"),
                     "permissions": [{"id": p, "text": PERMISSIONS.get(p, p)} for p in m.get("permissions", [])],
-                    "default_on": bool(m.get("default_on"))})
+                    "default_on": bool(m.get("default_on")),
+                    # optional: use the real app's icon from the system (e.g. "com.obsproject.Studio.desktop"),
+                    # with "icon" as the fallback when that app isn't installed
+                    "icon_desktop": m.get("icon_desktop")})
     return out
 
 

@@ -29,6 +29,14 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.6.0" date="2026-12-20">
+      <description>
+        <ul>
+          <li>New plugin: Steam. Your installed games as large covers, most recently played first, with playtime and update progress. Tap one to play</li>
+          <li>Plugin tiles use the real app icon when the app is installed (OBS, Steam)</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.7" date="2026-12-20">
       <description><p>Adding or deleting a reminder updates the list beside the clock right away.</p></description>
     </release>
