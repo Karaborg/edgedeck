@@ -5,8 +5,13 @@ Turn a touch screen into a control panel for your Linux desktop.
 ![EdgeDeck on a 2560×720 touch screen: clock and weather, system monitor, media and quick actions](docs/images/panel.webp)
 
 EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small touch
-display, a portable monitor, or a screen you just want to keep stats on. Lying down or standing
-upright: on an upright screen the panel stacks vertically.
+display, a portable monitor, or an ordinary second monitor you want to keep stats on. The layout follows
+the screen's shape:
+
+- **Wide strips** (Xeneon Edge, 32:9): three columns, as above.
+- **Usual monitors** (16:9, 16:10, 4:3, 5:4): clock and the system monitor on top, media and buttons below.
+- **Upright monitors:** clock and media on top, the system monitor below with CPU, GPU and memory stacked.
+- **Very tall strips** (an upright Xeneon Edge): everything in one column.
 
 > EdgeDeck is a community project. It isn't made by or affiliated with Corsair.
 
@@ -111,7 +116,9 @@ restarts itself. Your settings stay.
 ### Requirements
 
 - Linux with Flatpak, on Wayland or X11.
-- `python3` on the system. Almost every distribution has it.
+- `python3` 3.8 or newer on the system (outside Flatpak), for the background service. Ubuntu, Debian, Mint,
+  Fedora, openSUSE and Bazzite have it out of the box; on Arch install `python`. If it's missing, EdgeDeck
+  says so and shows the command to install it.
 - **KDE Plasma** gets everything. On other desktops everything works except: bringing an already-open
   app to the front (EdgeDeck starts the app again instead, which brings most apps forward), hiding
   the panel from the taskbar, keeping new windows off the panel screen, and rotating the screen.
@@ -126,6 +133,15 @@ restarts itself. Your settings stay.
   - [HeadsetControl](https://github.com/Sapd/HeadsetControl): wireless gaming headsets (Logitech, SteelSeries, Corsair, HyperX, Roccat…).
   - [KDE Connect](https://kdeconnect.kde.org): your phone's or tablet's battery over Wi-Fi.
 - **Notifications plugin:** PyGObject (`python3-gobject`) on the system, which most desktops have.
+
+### Tested on
+
+- **Every change:** the background service starts and answers on the Pythons of Ubuntu 20.04 and 24.04,
+  Debian 12, Fedora, Arch Linux and openSUSE Tumbleweed (GitHub Actions, see
+  [`.github/workflows/check.yml`](.github/workflows/check.yml)).
+- **By hand:** Bazzite (Fedora based) with KDE Plasma 6 on Wayland, an NVIDIA GPU and a Xeneon Edge. The other
+  screen shapes were checked in a browser at 1920×1080, 1280×1024, 1080×1920 and 600×2133.
+- Not tried by hand yet: GNOME, AMD and Intel GPUs, X11. Reports are very welcome.
 
 ## Settings
 

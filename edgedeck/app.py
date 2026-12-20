@@ -113,8 +113,19 @@ class EdgeDeck(Gtk.Application):
         return subprocess.run(cmd, capture_output=True, text=True, timeout=10, **kw)
 
     def start_server(self):
-        if self.host(["sh", "-c", "command -v python3"]).returncode != 0:
-            self.fatal("EdgeDeck needs Python 3 on your system (the python3 command). Install it and start EdgeDeck again.")
+        try:
+            check = self.host(["python3", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"])
+            ver = check.stdout.strip() if check.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):  # no python3 at all (outside Flatpak)
+            ver = ""
+        if not ver or tuple(int(x) for x in ver.split(".")) < (3, 8):
+            have = f"It found Python {ver}, which is too old." if ver else "It couldn't find the python3 command."
+            self.fatal("EdgeDeck needs Python 3.8 or newer on your system (outside Flatpak) for its background service. "
+                       f"{have}\n\nInstall it with your package manager, for example:\n"
+                       "  Ubuntu, Debian, Mint:  sudo apt install python3\n"
+                       "  Fedora:  sudo dnf install python3\n"
+                       "  Arch:  sudo pacman -S python\n"
+                       "  openSUSE:  sudo zypper install python3\n\nThen start EdgeDeck again.")
             return False
         self.port = free_port()
         script = os.path.join(self.server_dir(), "server.py")

@@ -321,8 +321,28 @@ body.blur .card { backdrop-filter: blur(3rem) saturate(1.3); }
 body.see-through .card { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 1.2rem rgba(0,0,0,.45); box-shadow: none; }
 body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see-through .app { background: rgba(var(--card-rgb),calc(var(--card-a) * .6 + .1)); }
 
-/* ───────── vertical (portrait) screens: the same panel, stacked ───────── */
-@media (orientation: portrait) {
+/* ───────── other screen shapes ─────────
+   Wide strips (Xeneon Edge, 32:9): the three columns above.
+   Usual monitors (16:9, 16:10, 4:3): clock and the big card side by side, media and buttons below. */
+@media (max-aspect-ratio: 13/5) and (min-aspect-ratio: 6/5) {
+  :root { font-size: min(calc(100vh / 92), calc(100vw / 164)); }
+  .grid { grid-template-columns: minmax(0, 46fr) minmax(0, 116fr); grid-template-rows: minmax(0, 62fr) minmax(0, 30fr); }
+  .side { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+}
+/* Upright monitors: clock and media/buttons on top, the big card below */
+@media (max-aspect-ratio: 6/5) and (min-aspect-ratio: 9/20) {
+  :root { font-size: min(calc(100vw / 112), calc(100vh / 128)); }
+  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .side { grid-template-rows: 26rem 24rem; }
+  .time-card { grid-column: 1; grid-row: 1; }
+  .side { grid-column: 2; grid-row: 1; }
+  .cpager { grid-column: 1 / -1; grid-row: 2; }
+  .engines { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
+  .engine { min-height: 0; }
+  .engine + .engine { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1.6rem; }
+}
+/* ───────── very tall screens (an upright Xeneon Edge): the same panel, stacked ───────── */
+@media (max-aspect-ratio: 9/20) {
   :root { font-size: min(calc(100vw / 60), calc(100vh / 215)); }
   .grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
   .time-card { padding: 2.2rem 2.6rem; }
@@ -410,7 +430,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .vol.muted .vol-mute .i-off { display: block; stroke: var(--hot); }
 .vol.muted .vol-track i { background: rgba(255,255,255,.14); }
 .lowbadge { right: 6rem; }
-@media (orientation: portrait) { .media-card > .vol { top: 2rem; bottom: 1.6rem; } }
+@media (max-aspect-ratio: 9/20) { .media-card > .vol { top: 2rem; bottom: 1.6rem; } }
 
 /* page dots under the media card: their own strip of space, a little bigger */
 .media-card { padding-bottom: 3.4rem; }

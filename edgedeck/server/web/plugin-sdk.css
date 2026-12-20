@@ -1,6 +1,6 @@
 /* Shared look for plugin screens: same colours and sizes as the panel (1rem = 1/60 of the height). */
 :root { --cpu: #5eead4; --gpu: #a78bfa; --ram: #fdba74; --text: #eef1f6; --muted: rgba(238,241,246,.48);
-  --line: rgba(255,255,255,.07); --good: #4ade80; --warn: #fbbf24; --hot: #f87171; font-size: calc(100vh / 46); }
+  --line: rgba(255,255,255,.07); --good: #4ade80; --warn: #fbbf24; --hot: #f87171; font-size: min(calc(100vh / 46), calc(100vw / 92)); }  /* a narrower frame (upright screens) scales down instead of overflowing */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: transparent; color: var(--text); overflow: hidden;
   font-family: "Inter", "Noto Sans", "Cantarell", system-ui, sans-serif; font-feature-settings: "tnum" 1;

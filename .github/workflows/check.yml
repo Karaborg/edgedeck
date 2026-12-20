@@ -1,0 +1,50 @@
+name: Checks
+
+# The host service runs on the user's own python3, so try it on the Pythons that common distros ship.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  service:
+    name: Service on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Ubuntu 20.04 (Python 3.8)", image: "ubuntu:20.04", install: "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y python3" }
+          - { name: "Ubuntu 24.04", image: "ubuntu:24.04", install: "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y python3" }
+          - { name: "Debian 12", image: "debian:12", install: "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y python3" }
+          - { name: "Fedora", image: "fedora:latest", install: "dnf install -y python3" }
+          - { name: "Arch Linux", image: "archlinux:latest", install: "pacman -Sy --noconfirm python" }
+          - { name: "openSUSE Tumbleweed", image: "opensuse/tumbleweed", install: "zypper --non-interactive install python3" }
+    steps:
+      - name: Install python3
+        run: ${{ matrix.install }}
+      - uses: actions/checkout@v4
+      - name: Smoke test
+        run: python3 tests/smoke_service.py
+
+  web:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check panel, settings and plugin scripts
+        run: |
+          set -e
+          for f in edgedeck/server/web/*.js; do node --check "$f"; echo "ok $f"; done
+          for f in edgedeck/server/plugins/*/index.html; do
+            python3 -c "import re,sys; s=open(sys.argv[1]).read(); open('/tmp/inline.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>', s, re.S)))" "$f"
+            node --check /tmp/inline.js; echo "ok $f"
+          done
