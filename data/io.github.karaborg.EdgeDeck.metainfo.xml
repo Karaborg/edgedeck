@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.3" date="2026-12-20">
+      <description><p>Claude on the panel now looks like the rest of it: rounded corners like the cards, the theme's colour and a matching Back/Reload bar.</p></description>
+    </release>
     <release version="0.12.2" date="2026-12-20">
       <description><p>Claude on the panel: "Sign in with Google" no longer stops on a white page; its popup opens over the panel and closes itself when you're signed in.</p></description>
     </release>

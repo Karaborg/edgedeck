@@ -300,7 +300,11 @@ class EdgeDeck(Gtk.Application):
             return
         if msg.get("type") == "site" and msg.get("site") in self.SITES:
             r = msg.get("rect") or {}
-            self.open_site(msg["site"], *(int(max(0, float(r.get(k, 0)))) for k in ("x", "y", "w", "h")))
+            card = str(msg.get("card") or "10,12,18")
+            if not all(p.strip().isdigit() for p in card.split(",")) or card.count(",") != 2:
+                card = "10,12,18"
+            self.open_site(msg["site"], *(int(max(0, float(r.get(k, 0)))) for k in ("x", "y", "w", "h")),
+                           radius=int(min(60, max(0, float(msg.get("radius") or 24)))), card=card)
         elif msg.get("type") == "site_close":
             self.close_site()
 
@@ -308,8 +312,28 @@ class EdgeDeck(Gtk.Application):
         host = (GLib.Uri.peek_scheme(uri) in ("https",) and GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host()) or ""
         return any(host == h or host.endswith("." + h) for h in self.SITE_HOSTS)
 
-    def open_site(self, name, x, y, w, h):
+    SITE_CSS = """
+    .edgedeck-site { border-radius: %(r)dpx; background: rgba(%(card)s, 0.985); border: 1px solid rgba(255,255,255,0.12);
+                     box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+    .edgedeck-site .bar { padding: 8px 10px 6px; background: transparent; }
+    .edgedeck-site .bar button { border-radius: 999px; padding: 4px 14px; min-height: 0; background: rgba(255,255,255,0.08);
+                                 color: #eef1f6; border: 1px solid rgba(255,255,255,0.10); box-shadow: none; font-weight: 600; }
+    .edgedeck-site .bar button:active { background: rgba(255,255,255,0.18); }
+    .edgedeck-site .bar .title { color: rgba(238,241,246,0.55); font-weight: 600; letter-spacing: 2px; }
+    .edgedeck-site .page { border-radius: 0 0 %(r2)dpx %(r2)dpx; margin: 0 6px 6px; }
+    """
+
+    def style_site(self, radius, card):
+        css = self.SITE_CSS % {"r": radius, "r2": max(0, radius - 6), "card": card}
+        if not getattr(self, "site_css", None):
+            self.site_css = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.site_css,
+                                                      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.site_css.load_from_string(css)
+
+    def open_site(self, name, x, y, w, h, radius=24, card="10,12,18"):
         url, title = self.SITES[name]
+        self.style_site(radius, card)
         if not getattr(self, "site_box", None):
             data = os.path.join(GLib.get_user_data_dir(), "edgedeck", "web")
             cache = os.path.join(GLib.get_user_cache_dir(), "edgedeck", "web")
@@ -325,23 +349,28 @@ class EdgeDeck(Gtk.Application):
             view.connect("web-process-terminated", lambda v, r: log("web process ended", r.value_nick))
             view.connect("create", self.on_site_popup)  # e.g. "Sign in with Google": a real popup, so it can report back
             bar = Gtk.Box(spacing=8)
-            bar.add_css_class("toolbar")
-            back = Gtk.Button(label="‹  Back to EdgeDeck")
+            bar.add_css_class("bar")
+            back = Gtk.Button(label="‹  Back")
             back.connect("clicked", lambda *a: self.close_site())
             reload_ = Gtk.Button(label="Reload")
             reload_.connect("clicked", lambda *a: view.reload())
-            self.site_title = Gtk.Label(xalign=0, hexpand=True)
+            self.site_title = Gtk.Label(hexpand=True)
+            self.site_title.add_css_class("title")
             bar.append(back); bar.append(self.site_title); bar.append(reload_)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.add_css_class("edgedeck-site")
+            box.set_overflow(Gtk.Overflow.HIDDEN)  # clip to the rounded corners, like the panel's cards
             box.append(bar)
             view.set_vexpand(True)
+            view.add_css_class("page")
+            view.set_overflow(Gtk.Overflow.HIDDEN)
             box.append(view)
             box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
             self.site_box, self.site_view, self.site_name = box, view, None
             self.overlay.add_overlay(box)
         self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
         self.site_box.set_size_request(w, h)
-        self.site_title.set_label(title)
+        self.site_title.set_label(title.upper())
         if self.site_name != name:
             self.site_view.load_uri(url)
             self.site_name = name
@@ -354,13 +383,15 @@ class EdgeDeck(Gtk.Application):
 
         def show(*_):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.add_css_class("edgedeck-site"); box.set_overflow(Gtk.Overflow.HIDDEN)
             bar = Gtk.Box(spacing=8)
-            bar.add_css_class("toolbar")
+            bar.add_css_class("bar")
             cancel = Gtk.Button(label="Cancel sign-in")
             cancel.connect("clicked", lambda *a: done())
             bar.append(cancel)
             box.append(bar)
             popup.set_vexpand(True)
+            popup.add_css_class("page"); popup.set_overflow(Gtk.Overflow.HIDDEN)
             box.append(popup)
             box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
             box.set_margin_start(self.site_box.get_margin_start()); box.set_margin_top(self.site_box.get_margin_top())

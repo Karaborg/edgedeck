@@ -751,8 +751,9 @@ $("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCe
 const SITE_OF = { claude: "claude" };
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
-  const r = $("cpager").getBoundingClientRect();
-  window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, rect: { x: r.left, y: r.top, w: r.width, h: r.height } }));
+  const r = $("cpager").getBoundingClientRect(), css = getComputedStyle($("cpager"));
+  window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+    radius: parseFloat(css.borderTopLeftRadius) || 24, card: getComputedStyle(document.documentElement).getPropertyValue("--card-rgb").trim().replace(/\s/g, "") }));
 }
 function closeSite() { window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
