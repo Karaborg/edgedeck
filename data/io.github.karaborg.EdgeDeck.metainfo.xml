@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.2" date="2026-12-20">
+      <description><p>Claude on the panel: "Sign in with Google" no longer stops on a white page; its popup opens over the panel and closes itself when you're signed in.</p></description>
+    </release>
     <release version="0.12.1" date="2026-12-20">
       <description><p>Claude Code: open claude.ai/code over the middle of the panel to continue a session you turned on Remote Control for; the sign-in is remembered. Disk bars now follow the theme.</p></description>
     </release>

@@ -319,7 +319,11 @@ class EdgeDeck(Gtk.Application):
             view = WebKit.WebView(network_session=session)
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
             view.connect("decide-policy", self.on_site_policy)
-            view.connect("create", lambda v, action: (v.load_uri(action.get_request().get_uri()), None)[1])  # sign-in popups open in place
+            log = lambda *a: print("site:", *a, flush=True)
+            view.connect("load-changed", lambda v, e: log(e.value_nick, v.get_uri()))
+            view.connect("load-failed", lambda v, e, uri, err: log("failed", uri, err.message) and False)
+            view.connect("web-process-terminated", lambda v, r: log("web process ended", r.value_nick))
+            view.connect("create", self.on_site_popup)  # e.g. "Sign in with Google": a real popup, so it can report back
             bar = Gtk.Box(spacing=8)
             bar.add_css_class("toolbar")
             back = Gtk.Button(label="‹  Back to EdgeDeck")
@@ -343,6 +347,35 @@ class EdgeDeck(Gtk.Application):
             self.site_name = name
         self.site_box.set_visible(True)
         self.site_view.grab_focus()
+
+    def on_site_popup(self, view, action):
+        popup = WebKit.WebView(related_view=view)
+        popup.connect("decide-policy", self.on_site_policy)
+
+        def show(*_):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            bar = Gtk.Box(spacing=8)
+            bar.add_css_class("toolbar")
+            cancel = Gtk.Button(label="Cancel sign-in")
+            cancel.connect("clicked", lambda *a: done())
+            bar.append(cancel)
+            box.append(bar)
+            popup.set_vexpand(True)
+            box.append(popup)
+            box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
+            box.set_margin_start(self.site_box.get_margin_start()); box.set_margin_top(self.site_box.get_margin_top())
+            box.set_size_request(*self.site_box.get_size_request())
+            self.overlay.add_overlay(box)
+            popup._box = box
+            popup.grab_focus()
+
+        def done(*_):
+            if getattr(popup, "_box", None):
+                self.overlay.remove_overlay(popup._box)
+                popup._box = None
+        popup.connect("ready-to-show", show)
+        popup.connect("close", done)  # the sign-in finished and closed itself
+        return popup
 
     def close_site(self):
         if getattr(self, "site_box", None):
