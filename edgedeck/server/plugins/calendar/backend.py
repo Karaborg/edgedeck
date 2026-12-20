@@ -175,7 +175,10 @@ def _last_day(y, m):
 
 def parse(text, cal_index):
     now = dt.datetime.now().astimezone()
-    lo, hi = now - dt.timedelta(days=1), now + dt.timedelta(days=WINDOW_DAYS)
+    # the month view can go one month back and two ahead
+    first = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    lo = (first - dt.timedelta(days=1)).replace(day=1)
+    hi = max(now + dt.timedelta(days=WINDOW_DAYS), (first + dt.timedelta(days=100)).replace(day=1))
     events, overrides, cur = [], {}, None
     for line in _lines(text):
         name, params, value = _prop(line)
@@ -316,8 +319,11 @@ def handle(action, payload, ctx):
         if action == "upcoming":  # for the clock: what's still to come today and tomorrow
             evs = [e for e in evs if e["end"] > now and e["start"] < now + 36 * 3600 and not e["all_day"]][:3]
         cals = [{"name": c["name"], "color": c["color"]} for c in conf["calendars"]]
-        return {"events": [dict(e, left=round(e["start"] - now)) for e in evs if e["end"] > now], "calendars": cals,
-                "errors": {str(k): v for k, v in errors.items()}}
+        out = {"events": [dict(e, left=round(e["start"] - now)) for e in evs if e["end"] > now], "calendars": cals,
+               "errors": {str(k): v for k, v in errors.items()}, "synced": _cache["t"]}
+        if action == "events":
+            out["all"] = evs  # past ones too, for the month view
+        return out
     if action == "alert":
         gone = _dismissed(ctx)
         gone.add(str(payload.get("alert")))

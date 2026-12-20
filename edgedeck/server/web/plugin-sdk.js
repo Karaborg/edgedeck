@@ -14,6 +14,29 @@
   let lastPing = 0;  // touches inside the plugin count as activity for the panel's idle timer
   const active = () => { const t = Date.now(); if (t - lastPing > 2000) { lastPing = t; window.parent.postMessage({ edgedeck: "activity" }, "*"); } };
   ["pointerdown", "keydown", "wheel", "scroll"].forEach((n) => window.addEventListener(n, active, { passive: true, capture: true }));
+  // A sideways swipe moves the panel's middle pages, like outside a plugin. Not when it starts on
+  // something that scrolls sideways itself, a slider or a text field; a swipe from the right edge always counts.
+  let sw = null;
+  const sideways = (el) => {
+    for (; el && el !== document.documentElement; el = el.parentElement) {
+      if (el.matches?.("input, select, textarea, [data-noswipe]")) return true;
+      const cs = getComputedStyle(el);
+      if (cs.touchAction === "none") return true;
+      if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) return true;
+    }
+    return false;
+  };
+  window.addEventListener("pointerdown", (e) => {
+    sw = { x: e.clientX, y: e.clientY, t: Date.now(), edge: e.clientX > innerWidth - 40, blocked: sideways(e.target) };
+  }, { passive: true, capture: true });
+  window.addEventListener("pointerup", (e) => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y, s = sw;
+    sw = null;
+    if ((s.blocked && !s.edge) || Date.now() - s.t > 900 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    window.parent.postMessage({ edgedeck: "swipe", dir: dx < 0 ? "left" : "right" }, "*");
+  }, { passive: true, capture: true });
+  window.addEventListener("pointercancel", () => { sw = null; }, { passive: true, capture: true });
   window.edgedeck = {
     call(action, payload = {}) {
       return new Promise((resolve, reject) => {

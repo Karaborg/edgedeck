@@ -10,7 +10,7 @@ import urllib.request
 
 UA = {"User-Agent": "EdgeDeck-finance"}
 TRUNCGIL = "https://finans.truncgil.com/v4/today.json"
-BINANCE = "https://api.binance.com/api/v3"
+BINANCES = ("https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3")  # the second: Binance's public mirror, reachable where the first is blocked
 FRANKFURTER = "https://api.frankfurter.dev/v1"
 
 # id -> (name, detail, source, source key, unit, group)
@@ -41,10 +41,17 @@ CATALOG = {
     "eurgbp": ("Euro", "EUR → GBP", "fx", "EUR/GBP", "£", "World"),
 }
 _cache, _lock = {}, threading.Lock()
+_good = {}  # item id -> last good reading, shown (marked as old) when a source has a bad moment
 
 
 def _get(url, timeout=10):
-    return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read())
+    for attempt in (0, 1):  # one quick retry: a blip (just woke up, Wi-Fi roaming) shouldn't show as an error
+        try:
+            return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read())
+        except Exception:
+            if attempt:
+                raise
+            time.sleep(1.5)
 
 
 def _cached(key, ttl, fn):
@@ -137,9 +144,10 @@ def _history(ctx, key, value):
         pts = [p for p in pts if now - p[0] < 48 * 3600]
         h[key] = pts
         os.makedirs(ctx["data_dir"], exist_ok=True)
-        with open(path + ".tmp", "w") as f:
+        tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+        with open(tmp, "w") as f:
             json.dump(h, f)
-        os.replace(path + ".tmp", path)
+        os.replace(tmp, path)
     return [p[1] for p in pts if now - p[0] < 24 * 3600]
 
 
@@ -161,8 +169,14 @@ def _tr(ctx, key):
 
 def _bn(symbol):
     def fetch():
-        t = _get(f"{BINANCE}/ticker/24hr?symbol={symbol}")
-        k = _get(f"{BINANCE}/klines?symbol={symbol}&interval=1h&limit=24")
+        for n, base in enumerate(BINANCES):
+            try:
+                t = _get(f"{base}/ticker/24hr?symbol={symbol}")
+                k = _get(f"{base}/klines?symbol={symbol}&interval=1h&limit=24")
+                break
+            except Exception as ex:
+                if getattr(ex, "code", None) == 400 or n == len(BINANCES) - 1:  # 400: no such pair
+                    raise
         return {"price": float(t["lastPrice"]), "change": float(t["priceChangePercent"]),
                 "spark": [float(x[4]) for x in k], "span": "24 h", "change_when": "in 24 h"}
     return _cached("bn:" + symbol, 30, fetch)
@@ -183,6 +197,20 @@ def _fx(pair):
     return _cached("fx:" + pair, 1800, fetch)
 
 
+def _why(ex, src):
+    name = {"tr": "Truncgil", "bn": "Binance", "fx": "the ECB"}[src]
+    code = getattr(ex, "code", None)
+    if code == 451 or code == 403:
+        return f"{name} isn't available from your country"
+    if code == 429:
+        return f"{name} asked us to slow down; trying again soon"
+    if code:
+        return f"{name} answered with an error ({code})"
+    if "timed out" in str(ex):
+        return f"{name} didn't answer in time"
+    return f"can't reach {name}"
+
+
 def quotes(ctx):
     items, out = _load(ctx), []
     for i in items:
@@ -190,8 +218,11 @@ def quotes(ctx):
         row = {"id": i, "name": name, "detail": detail, "unit": unit, "source": src}
         try:
             row.update(_tr(ctx, key) if src == "tr" else _bn(key) if src == "bn" else _fx(key))
+            _good[i] = {**row, "at": time.strftime("%H:%M")}
         except Exception as ex:
-            row["error"] = str(ex) if isinstance(ex, LookupError) else "can't reach the price source"
+            why = str(ex) if isinstance(ex, LookupError) else _why(ex, src)
+            old = _good.get(i)
+            row = {**old, "stale": True, "why": why} if old else {**row, "error": why}
         out.append(row)
     return {"items": out, "time": time.strftime("%H:%M")}
 

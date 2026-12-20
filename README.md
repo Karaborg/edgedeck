@@ -45,7 +45,9 @@ upright: on an upright screen the panel stacks vertically.
   (tables, this week's matches and live scores, and your teams' next and last games; football, NBA, NFL, NHL) and **AWS** (a live diagram of your VPCs, subnets,
   EC2 instances and who can reach whom; read-only by default, see [docs/AWS.md](docs/AWS.md)). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Main view:** the middle of the panel shows the system monitor by default. Pick any plugin instead
-  (Steam, Finance, Leagues…) in Settings → Behaviour; the panel goes back to it after a while without touches.
+  (Steam, Finance, Leagues…) in Settings → Behaviour: it takes the system monitor's place as the first page,
+  swipe it sideways for the Apps page, where the system monitor then has its own tile. The panel goes back
+  to the main view after a while without touches.
 - **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,
   lock, play/pause, sleep, restart, shut down, or run your own command. Each one is Tap or Hold
   (a 1-second press, so a stray touch does nothing).

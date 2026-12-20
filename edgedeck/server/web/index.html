@@ -38,7 +38,8 @@
   <!-- system ⇄ apps (plugins) -->
   <div class="cpager" id="cpager">
   <div class="ctrack" id="ctrack">
-  <section class="card sys-card">
+  <section class="card home-card" id="home-page" hidden><iframe id="home-frame" sandbox="allow-scripts" title="Main view"></iframe></section>
+  <section class="card sys-card" id="sys-page">
     <div class="engines">
       <div class="engine" id="cpu" style="--accent: var(--cpu)">
         <div class="engine-top">
@@ -139,6 +140,9 @@
     <div class="plug-home" id="plug-home">
       <div class="eyebrow">Apps</div>
       <div class="plug-grid" id="plug-grid"></div>
+    </div>
+    <div class="sys-slot" id="sys-slot" hidden>
+      <button class="plug-back" id="sys-back" aria-label="Back to apps"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
     <div class="plug-view" id="plug-view" hidden>
       <button class="plug-back" id="plug-back" aria-label="Back to apps"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>

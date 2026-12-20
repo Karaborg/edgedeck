@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.11.1" date="2026-12-20">
+      <description><p>A plugin picked as the main view now takes the system monitor's place as the first page; swipe it sideways for the Apps page, where the system monitor has its own tile. Calendar shows the whole month with dots on busy days and when it last synced. Finance retries a source that has a bad moment, keeps showing the last price meanwhile, and says why when one fails.</p></description>
+    </release>
     <release version="0.11.0" date="2026-12-20">
       <description><p>Pick what the middle of the panel shows by default: the system monitor or any plugin (Settings → Behaviour). New plugin: Finance, with currencies, Turkish gold, crypto and BIST 100 and how they moved. New plugin: Leagues, with tables, this week's matches, live scores, your teams' next and last games, and a popup at kick-off.</p></description>
     </release>

@@ -33,6 +33,11 @@ can't call the service directly. Include the SDK and use `edgedeck.call()`:
 
 Touches inside your screen count as activity for the panel's "back to the main view" timer (the SDK reports them).
 
+A plugin can be picked as the panel's main view (Settings → Behaviour). It then sits on the first page, and a
+sideways swipe inside it goes to the Apps page. The SDK sends those swipes for you, except when the swipe starts on
+something that scrolls sideways itself, a slider (`touch-action: none`), a text field, or an element marked
+`data-noswipe`. A swipe that starts at the right edge always counts.
+
 The panel relays the call to `POST /api/plugin/<id>/<action>`, taking `<id>` from the frame that sent
 it, so a plugin can only reach its own backend.
 

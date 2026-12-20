@@ -23,6 +23,8 @@
   .card .ch span { font-weight: 400; color: var(--muted); font-size: 1rem; margin-left: .4rem; }
   .up { color: var(--good); } .down { color: var(--hot); } .flat { color: var(--muted); }
   .card svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; }
+  .card.stale .px, .card.stale .ch, .card.stale svg { opacity: .45; }
+  .card .old { font-size: .95rem; color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .err { color: var(--muted); font-size: 1.1rem; margin-top: .8rem; }
   .card .x { position: absolute; top: .7rem; right: .7rem; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: 1.3rem; z-index: 2; }
   .card .mv { position: absolute; bottom: .7rem; right: .7rem; display: flex; gap: .4rem; z-index: 2; }
@@ -75,7 +77,7 @@
   function spark(vals, cls) {
     if (!vals || vals.length < 2) return "";
     const lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, n = vals.length - 1;
-    const pts = vals.map((v, i) => `${(i / n * 100).toFixed(2)},${(36 - (v - lo) / r * 30).toFixed(2)}`).join(" ");
+    const pts = vals.map((v, i) => `${(i / n * 100).toFixed(2)},${(hi === lo ? 24 : 36 - (v - lo) / r * 30).toFixed(2)}`).join(" ");
     const col = cls === "down" ? "248,113,113" : cls === "up" ? "74,222,128" : "160,170,185";
     return `<svg viewBox="0 0 100 40" preserveAspectRatio="none"><polygon points="0,40 ${pts} 100,40" fill="rgba(${col},.12)"/>` +
       `<polyline points="${pts}" fill="none" stroke="rgb(${col})" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
@@ -86,10 +88,11 @@
     $("grid").innerHTML = d.items.map((x, i) => {
       const cls = x.change == null ? "flat" : x.change > 0.005 ? "up" : x.change < -0.005 ? "down" : "flat";
       const arrow = cls === "up" ? "▲" : cls === "down" ? "▼" : "•";
-      return `<div class="card" data-i="${i}">` +
+      return `<div class="card ${x.stale ? "stale" : ""}" data-i="${i}">` +
         `<div class="nm"><b>${esc(x.name)}</b><small>${esc(x.detail)}</small></div>` +
         (x.error ? `<div class="err">${esc(x.error)}</div>` :
           `<div class="px">${x.unit === "$" || x.unit === "£" || x.unit === "¥" ? `<u>${x.unit}</u>` : ""}${money(x.price)}${x.unit === "₺" ? "<u>₺</u>" : ""}</div>` +
+          (x.stale ? `<div class="old">as of ${esc(x.at)} · ${esc(x.why)}</div>` : "") +
           (x.change != null ? `<div class="ch ${cls}">${arrow} ${Math.abs(x.change).toFixed(2)}%<span>${esc(x.change_when || "")}</span></div>` : "") +
           (x.spark && x.spark.length > 1 ? spark(x.spark, cls) : `<div class="err" style="margin-top:auto;margin-bottom:1rem;font-size:1rem">The chart fills in while EdgeDeck runs</div>`)) +
         (editing ? `<button class="x" data-rm="${i}">✕</button><div class="mv"><button data-mv="${i}" data-d="-1">◀</button><button data-mv="${i}" data-d="1">▶</button></div>` : "") +

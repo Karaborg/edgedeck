@@ -721,16 +721,35 @@ $("notify-close").addEventListener("click", (e) => { e.stopPropagation(); answer
 
 /* ───────── middle panel: system ⇄ apps, plugins ───────── */
 let CPAGES = ["system"], cPage = 0, openPlugin = null, PLUGINS = [];
-// The main view: the system monitor, or a plugin the user picked in the settings (Steam, Finance…)
+// The main view (first page): the system monitor, or a plugin the user picked in the settings.
+// A picked plugin takes the system monitor's place; the system monitor then opens from the apps page.
+let homeId = null;
 function homePlugin() {
   const h = CFG.home_screen || "system";
   return h !== "system" && PLUGINS.some((p) => p.id === h) ? h : null;
 }
+function setupHome() {
+  homeId = homePlugin();
+  $("home-page").hidden = !homeId;
+  if (homeId) {
+    $("home-frame").src = `/plugins/${encodeURIComponent(homeId)}/index.html`;
+    $("sys-slot").appendChild($("sys-page"));  // parked on the apps page, shown from its tile
+  } else {
+    $("home-frame").src = "about:blank";
+  }
+}
+function openSystemView() {
+  if (!homeId) { showCenterPage(0); return; }
+  if (openPlugin) closePluginView();
+  $("sys-slot").hidden = false; $("plug-home").hidden = true;
+}
+function closeSystemView() { $("sys-slot").hidden = true; if (!openPlugin) $("plug-home").hidden = false; }
+$("sys-back").addEventListener("click", closeSystemView);
+$("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCenterPage(cPage === 0 ? 1 : 0); });
 function goHome() {
-  const h = homePlugin();
-  if (!h) { if (openPlugin) closePluginView(); showCenterPage(0); return; }
-  showCenterPage(1);
-  if (openPlugin !== h) openPluginView(h);
+  if (openPlugin) closePluginView();
+  if (!$("sys-slot").hidden) closeSystemView();
+  showCenterPage(0);
 }
 function showCenterPage(i) {
   cPage = Math.max(0, Math.min(CPAGES.length - 1, i));
@@ -745,21 +764,25 @@ function pluginIcon(p) {  // the real app icon when the plugin names one, else i
 async function setupPlugins() {
   let list = [];
   try { list = (await fetch("/api/plugins").then((r) => r.json())).filter((p) => p.enabled); } catch {}
-  CPAGES = list.length ? ["system", "apps"] : ["system"];
-  $("apps-page").hidden = !list.length;
   PLUGINS = list;
+  setupHome();
+  CPAGES = list.length ? [homeId || "system", "apps"] : ["system"];
+  $("apps-page").hidden = !list.length;
   $("plug-grid").innerHTML = `<button class="plug-tile" data-id="system"><svg class="sys-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg>` +
     `<b>System monitor</b><span>CPU, GPU, memory, disks and network</span></button>` + list.map((p) => `<button class="plug-tile" data-id="${esc(p.id)}">` +
     `${pluginIcon(p)}` +
     `<b>${esc(p.name)}</b><span>${esc(p.description)}</span></button>`).join("");
   $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => {
     if (cSwiped) return;
-    if (t.dataset.id === "system") showCenterPage(0); else openPluginView(t.dataset.id);
+    if (t.dataset.id === "system") openSystemView();
+    else if (t.dataset.id === homeId) showCenterPage(0);  // already the main view
+    else openPluginView(t.dataset.id);
   }));
   goHome();
   const [want, extra] = (new URLSearchParams(location.hash.slice(1)).get("open") || "").split(":");  // developer aid, see app.py
   if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
   if (want === "apps" && list.length) showCenterPage(1);
+  if (want === "system" && list.length) { showCenterPage(1); openSystemView(); }
   if (want === "devices") setTimeout(() => showSidePage(PAGES.indexOf("devices")), 300);
   if (want === "power") showPower(extra || "shutdown");  // shows the screen only, sends nothing
 }
@@ -777,19 +800,22 @@ function closePluginView() {
 $("plug-back").addEventListener("click", closePluginView);
 // Calls from the open plugin's frame. The plugin id comes from which frame is open, not from the message.
 window.addEventListener("message", async (e) => {
-  const frame = $("plug-frame");
-  if (!openPlugin || e.source !== frame.contentWindow || !e.data) return;
-  if (e.data.edgedeck === "close") { closePluginView(); return; }
+  if (!e.data) return;
+  const isHome = homeId && e.source === $("home-frame").contentWindow;
+  const frame = isHome ? $("home-frame") : $("plug-frame");
+  if (!isHome && (!openPlugin || e.source !== frame.contentWindow)) return;
   if (e.data.edgedeck === "activity") { lastTouch = Date.now(); return; }
+  if (e.data.edgedeck === "swipe") { if (isHome && cPage === 0 && e.data.dir === "left" && CPAGES.length > 1) showCenterPage(1); return; }
+  if (e.data.edgedeck === "close") { if (!isHome) closePluginView(); return; }
   if (e.data.edgedeck !== "call") return;
-  const pid = openPlugin, { seq, action, payload } = e.data;
+  const pid = isHome ? homeId : openPlugin, { seq, action, payload } = e.data;
   let reply;
   try {
     if (!/^[a-z0-9_-]{1,40}$/i.test(String(action))) throw new Error("bad action");
     const r = await post(`/api/plugin/${encodeURIComponent(pid)}/${encodeURIComponent(action)}`, payload || {});
     reply = r.ok ? { ok: true, result: r.result } : { ok: false, error: r.error };
   } catch (err) { reply = { ok: false, error: String(err.message || err) }; }
-  if (openPlugin === pid) frame.contentWindow.postMessage({ edgedeck: "reply", seq, ...reply }, "*");
+  if (isHome ? homeId === pid : openPlugin === pid) frame.contentWindow.postMessage({ edgedeck: "reply", seq, ...reply }, "*");
   if ((pid === "reminders" && action !== "list") || (pid === "calendar" && ["add", "remove"].includes(action))) pollReminders();  // added or deleted: update the clock list now
 });
 let cSwiped = false;
@@ -801,7 +827,7 @@ let cSwiped = false;
     if (x0 == null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0;
     x0 = null;
-    if (!openPlugin && CPAGES.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (!openPlugin && $("sys-slot").hidden && CPAGES.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       cSwiped = true; showCenterPage(cPage + (dx < 0 ? 1 : -1)); setTimeout(() => { cSwiped = false; }, 50);
     }
   });
@@ -815,8 +841,7 @@ setInterval(() => {
   const secs = CFG.idle_home ?? 60;
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
   if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
-  const h = homePlugin();
-  if (h ? (openPlugin !== h || cPage !== 1) : (openPlugin || cPage !== 0)) goHome();
+  if (openPlugin || cPage !== 0 || !$("sys-slot").hidden) goHome();
   if (sidePage !== 0) showSidePage(0);
 }, 2000);
 

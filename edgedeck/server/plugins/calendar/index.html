@@ -4,9 +4,26 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.4rem; padding: 1.6rem 2.4rem 2.6rem 6.4rem; }
-  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
-  .events { display: flex; flex-direction: column; gap: .9rem; overflow: auto; scrollbar-width: none; min-height: 0; }
+  body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .9fr); grid-template-rows: auto minmax(0, 1fr); gap: 1.2rem 2rem; padding: 1.6rem 2.4rem 2rem 6.4rem; }
+  /* month */
+  .month { display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
+  .mhead { display: flex; align-items: center; gap: .6rem; }
+  .mhead b { flex: 1; font-size: 1.5rem; font-weight: 600; }
+  .mhead button { width: 3.2rem; height: 3.2rem; padding: 0; border-radius: 1rem; font-size: 1.4rem; }
+  .mhead button:disabled { opacity: .25; }
+  .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(6, minmax(0, 1fr)); gap: .35rem; }
+  .wd { font-size: .95rem; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: .08em; align-self: end; }
+  .d { position: relative; border-radius: .9rem; background: rgba(255,255,255,.04); border: 1px solid transparent; padding: .3rem .45rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: left; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; color: var(--text); }
+  .d.out { opacity: .3; } .d.past { color: var(--muted); }
+  .d.today span { display: inline-grid; place-items: center; width: 2rem; height: 2rem; margin: -.2rem 0 0 -.3rem; border-radius: 50%; background: #60a5fa; color: #06142b; font-weight: 700; }
+  .d.sel { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.09); }
+  .d .dots { display: flex; gap: .2rem; flex-wrap: wrap; }
+  .d .dots i { width: .55rem; height: .55rem; border-radius: 50%; }
+  .sync { display: flex; align-items: center; gap: .6rem; font-size: 1rem; color: var(--muted); }
+  .sync button { margin-left: auto; font-size: 1rem; padding: .3rem .8rem; border-radius: .8rem; }
+  .sync .bad { color: var(--hot); }
+  h1 { grid-column: 1 / -1; text-align: center; margin-bottom: -.4rem; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  .events { min-width: 0; display: flex; flex-direction: column; gap: .9rem; overflow: auto; scrollbar-width: none; min-height: 0; }
   .day { font-size: 1.15rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: .4rem; }
   .ev { display: grid; grid-template-columns: .5rem 6.4rem 1fr; gap: 1rem; align-items: center; padding: .8rem 1rem; border-radius: 1.2rem; background: rgba(255,255,255,.04); }
   .ev .c { align-self: stretch; border-radius: 1rem; }
@@ -29,6 +46,11 @@
 </head>
 <body>
   <h1>Calendar</h1>
+  <div class="month">
+    <div class="mhead"><b id="mname"></b><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="sync"><span id="sync"></span><button id="refresh">Sync now</button></div>
+  </div>
   <div class="events" id="events"></div>
   <div class="side">
     <div class="eyebrow">Calendars</div>
@@ -51,22 +73,66 @@
   function dayName(t) {
     const d = new Date(t * 1000), today = new Date(); today.setHours(0, 0, 0, 0);
     const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - today) / 86400000);
-    return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+    return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   }
-  async function loadEvents(refresh) {
-    let r;
-    try { r = await edgedeck.call("events", { refresh: !!refresh }); } catch (e) { $("events").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const dkey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const first = new Date(); first.setDate(1); first.setHours(0, 0, 0, 0);
+  let R = null, month = 0, sel = null;  // month: 0 = this month, -1 … +2
+  function drawMonth() {
+    const m = new Date(first); m.setMonth(m.getMonth() + month);
+    $("mname").textContent = m.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    $("prev").disabled = month <= -1; $("next").disabled = month >= 2;
+    const byDay = {};
+    (R?.all || []).forEach((e) => {  // an event marks every day it touches
+      const a = new Date(e.start * 1000), b = new Date(Math.max(e.start, e.end - 1) * 1000);
+      for (let d = new Date(a.getFullYear(), a.getMonth(), a.getDate()); d <= b; d.setDate(d.getDate() + 1)) (byDay[dkey(d)] ||= []).push(e);
+    });
+    const start = new Date(m); start.setDate(1 - ((m.getDay() + 6) % 7));  // weeks start on Monday
+    const today = dkey(new Date()), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    let h = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<div class="wd">${w}</div>`).join("");
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const k = dkey(d), evs = byDay[k] || [];
+      const cols = [...new Set(evs.map((e) => R.calendars[e.cal]?.color || "#60a5fa"))].slice(0, 4);
+      h += `<button class="d ${d.getMonth() !== m.getMonth() ? "out" : ""} ${k === today ? "today" : ""} ${d < t0 ? "past" : ""} ${sel && k === dkey(sel) ? "sel" : ""}" data-t="${d.getTime()}">` +
+        `<span>${d.getDate()}</span><div class="dots">${evs.length > 4 ? cols.map((c) => `<i style="background:${esc(c)}"></i>`).join("") + "<i style='background:#fff;opacity:.5'></i>" : evs.slice(0, 4).map((e) => `<i style="background:${esc(R.calendars[e.cal]?.color || "#60a5fa")}"></i>`).join("")}</div></button>`;
+    }
+    $("grid").innerHTML = h;
+    $("grid").querySelectorAll(".d").forEach((b) => b.onclick = () => {
+      const d = new Date(+b.dataset.t);
+      sel = sel && dkey(sel) === dkey(d) ? null : d;  // tap again: back to what's coming up
+      drawMonth(); drawList();
+    });
+  }
+  function drawList() {
+    const r = R;
     if (!r.calendars.length) { $("events").innerHTML = `<div class="empty">No calendars yet. Add one on the right: your upcoming events will show here, beside the clock, and as a popup before they start.</div>`; return; }
-    let html = "", last = "", now = Date.now() / 1000;
-    r.events.forEach((e) => {
+    let list = r.events, title = "";
+    if (sel) {
+      const a = sel.getTime() / 1000, b = a + 86400;
+      list = r.all.filter((e) => e.start < b && e.end > a);
+      title = `<div class="day">${esc(sel.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div>`;
+    }
+    let html = title, last = sel ? "x" : "", now = Date.now() / 1000;
+    list.forEach((e) => {
       const day = dayName(e.start);
-      if (day !== last) { html += `<div class="day">${esc(day)}</div>`; last = day; }
+      if (!sel && day !== last) { html += `<div class="day">${esc(day)}</div>`; last = day; }
       const cal = r.calendars[e.cal] || {};
       html += `<div class="ev ${e.start <= now && now < e.end ? "now" : ""}"><i class="c" style="background:${esc(cal.color || "#60a5fa")}"></i>` +
         `<div class="t">${e.all_day ? "All day" : hm(e.start)}${e.all_day ? "" : `<small>${hm(e.end)}</small>`}</div>` +
         `<div style="min-width:0"><b>${esc(e.title)}</b>${e.location ? `<span>${esc(e.location)}</span>` : `<span>${esc(cal.name || "")}</span>`}</div></div>`;
     });
-    $("events").innerHTML = html || `<div class="empty">Nothing in the next three weeks.</div>`;
+    $("events").innerHTML = list.length ? html : title + `<div class="empty">${sel ? "Nothing on this day." : "Nothing coming up in the next weeks."}</div>`;
+  }
+  async function loadEvents(refresh) {
+    let r;
+    try { r = await edgedeck.call("events", { refresh: !!refresh }); } catch (e) { $("events").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    R = r;
+    const bad = Object.keys(r.errors || {}).length;
+    $("sync").innerHTML = !r.calendars.length ? "No calendars yet" :
+      `Synced ${r.synced ? new Date(r.synced * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–"} · ${r.calendars.length} calendar${r.calendars.length > 1 ? "s" : ""}` +
+      (bad ? ` · <span class="bad">${bad} couldn't load</span>` : "");
+    drawMonth(); drawList();
     Object.entries(r.errors || {}).forEach(([i, msg]) => { const el = document.querySelector(`[data-cal="${i}"] small`); if (el) { el.textContent = msg; el.classList.add("err"); } });
   }
   async function loadSettings() {
@@ -82,6 +148,9 @@
     catch (e) { $("msg").textContent = e.message; }
     $("add").disabled = false; $("add").textContent = "Add";
   };
+  $("prev").onclick = () => { month--; drawMonth(); };
+  $("next").onclick = () => { month++; drawMonth(); };
+  $("refresh").onclick = async () => { $("refresh").disabled = true; $("refresh").textContent = "Syncing…"; await loadEvents(true); $("refresh").disabled = false; $("refresh").textContent = "Sync now"; };
   $("lead").onchange = () => edgedeck.call("lead", { minutes: +$("lead").value });
   loadSettings().then(() => loadEvents(false));
   setInterval(() => loadEvents(false), 60000);
