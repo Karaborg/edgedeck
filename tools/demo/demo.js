@@ -39,12 +39,12 @@
     if (pid === "finance" && (action === "set" || action === "add_custom")) return D.plugin["finance/quotes"];
     if (pid === "notifications") return { items: notes.map(([app, desktop, summary, body, ago], i) => ({ id: i + 1, app, desktop, icon: "", summary, body, ago })),
                                           mode: "listening", error: null, nobody_shows: false, settings: { popups: true, muted: [], server: false } };
+    if (action === "alert") { answered.add(String(p.alert)); return {}; }  // a popup was answered: don't show it again
     if (pid === "water" && water) {
       if (action === "drank") water = { ...water, glasses: (water.glasses || 0) + 1 };
       if (action === "undo") water = { ...water, glasses: Math.max(0, (water.glasses || 0) - 1) };
       return water;
     }
-    if (action === "alert") { answered.add(String(p.alert)); return {}; }
     if (k in D.plugin) return D.plugin[k];
     if (pid === "speedtest" && action === "start") return { started: false };
     return {};
