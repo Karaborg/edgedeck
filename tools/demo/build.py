@@ -87,6 +87,9 @@ def main(out):
     shutil.copy(os.path.join(HERE, "edge.html"), out)
     edit("edge.html", [("<title>", f'<meta name="description" content="{DESC}">\n<link rel="canonical" href="{SITE}">\n<title>')])
     shutil.copy(os.path.join(ROOT, "docs", "images", "social-preview.png"), out)
+    for f in os.listdir(HERE):  # Google Search Console ownership file(s); must stay published
+        if f.startswith("google") and f.endswith(".html"):
+            shutil.copy(os.path.join(HERE, f), out)
     with open(os.path.join(out, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 f"  <url><loc>{SITE}</loc></url>\n</urlset>\n")
