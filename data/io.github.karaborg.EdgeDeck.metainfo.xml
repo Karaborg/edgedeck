@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.7" date="2026-12-20">
+      <description><p>Upright monitors: CPU, GPU and memory no longer run into each other when stacked; the panel scales so they always fit.</p></description>
+    </release>
     <release version="0.12.6" date="2026-12-20">
       <description><p>The panel now fits any screen: usual 16:9, 16:10 and 4:3 monitors get a two-row layout, upright monitors get the system monitor stacked below, and very tall strips stay one column. If the system's Python is missing or too old, EdgeDeck says how to install it.</p></description>
     </release>

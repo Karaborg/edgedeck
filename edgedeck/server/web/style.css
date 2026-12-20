@@ -331,15 +331,16 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 }
 /* Upright monitors: clock and media/buttons on top, the big card below */
 @media (max-aspect-ratio: 6/5) and (min-aspect-ratio: 9/20) {
-  :root { font-size: min(calc(100vw / 112), calc(100vh / 128)); }
+  :root { font-size: min(calc(100vw / 112), calc(100vh / 158)); }  /* tall enough for CPU, GPU and RAM stacked */
   .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .side { grid-template-rows: 26rem 24rem; }
   .time-card { grid-column: 1; grid-row: 1; }
   .side { grid-column: 2; grid-row: 1; }
   .cpager { grid-column: 1 / -1; grid-row: 2; }
-  .engines { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
+  .engines { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1rem; }
   .engine { min-height: 0; }
-  .engine + .engine { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1.6rem; }
+  .engine + .engine { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .engine .spark { margin-top: .6rem; }
 }
 /* ───────── very tall screens (an upright Xeneon Edge): the same panel, stacked ───────── */
 @media (max-aspect-ratio: 9/20) {
@@ -348,9 +349,10 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
   .time-card { padding: 2.2rem 2.6rem; }
   .weather { margin-top: 1.6rem; }
   .sys-card { min-height: 0; }
-  .engines { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); gap: 1.6rem; }
+  .engines { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1rem; }
   .engine { min-height: 0; }
-  .engine + .engine { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1.6rem; }
+  .engine + .engine { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .engine .spark { margin-top: .6rem; }
   .engine-top { gap: 2rem; }
   .chips { grid-template-columns: 1fr 1fr; }
   .side { grid-template-rows: auto auto; }
