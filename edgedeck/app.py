@@ -378,6 +378,10 @@ class EdgeDeck(Gtk.Application):
         self.site_view.grab_focus()
 
     def on_site_popup(self, view, action):
+        uri = action.get_request().get_uri() or ""
+        if uri and not uri.startswith("about:") and not self.allowed_host(uri):
+            self.open_in_browser(uri)  # a popup to another site: your normal browser, not the panel
+            return None
         popup = WebKit.WebView(related_view=view)
         popup.connect("decide-policy", self.on_site_policy)
 
@@ -421,9 +425,13 @@ class EdgeDeck(Gtk.Application):
         tapped = kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION or action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED
         if not tapped or uri.startswith(("about:", "blob:", "data:")) or self.allowed_host(uri):
             return False
-        decision.ignore()  # anything else opens in your normal browser
-        Gtk.UriLauncher.new(uri).launch(self.panel, None, None, None)
+        decision.ignore()  # anything else opens in your normal browser (web links only)
+        self.open_in_browser(uri)
         return True
+
+    def open_in_browser(self, uri):
+        if GLib.Uri.peek_scheme(uri) in ("http", "https"):
+            Gtk.UriLauncher.new(uri).launch(self.panel, None, None, None)
 
     def show_settings(self, first_run=False):
         if self.settings:
@@ -438,9 +446,14 @@ class EdgeDeck(Gtk.Application):
         ucm.register_script_message_handler("edgedeck", None)
         ucm.connect("script-message-received::edgedeck", self.on_message)
         win = Gtk.ApplicationWindow(application=self, title="EdgeDeck Settings")
-        win.set_default_size(1120, 860)
+        # developer aid for documentation shots: EDGEDECK_SETTINGS_SHOT="<height>:<scroll>"
+        shot = os.environ.get("EDGEDECK_SETTINGS_SHOT", "")
+        h, _, scroll = shot.partition(":")
+        win.set_default_size(1120, int(h) if h.isdigit() else 860)
+        if h.isdigit():
+            win.set_size_request(1120, int(h))
         web = self.make_web(ucm)
-        web.load_uri(self.url("settings.html"))
+        web.load_uri(self.url("settings.html") + (f"&scroll={int(scroll)}" if scroll.isdigit() else ""))
         win.set_child(web)
         win.connect("close-request", self.on_settings_closed)
         self.settings = win

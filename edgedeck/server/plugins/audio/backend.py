@@ -83,6 +83,10 @@ def handle(action, payload, ctx):
     cmds = {"sink": "sink", "source": "source", "app": "sink-input"}
     if action == "state":
         return state()
+    if kind not in cmds or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,200}", target):
+        raise ValueError("unknown device")  # never pass something that pactl could read as an option
+    if action == "move" and not str(payload.get("sink", "")).isdigit():
+        raise ValueError("unknown output")
     if action == "volume":
         v = max(0, min(150, int(payload.get("value", 0))))
         _run(f"set-{cmds[kind]}-volume", target, f"{v}%")

@@ -1,0 +1,186 @@
+# Plugin guide
+
+Plugins live on the **Apps page**: swipe the middle of the panel sideways. Tap a tile to open a
+plugin, and the round back button (top left) to go back. All screenshots use sample data.
+
+![Apps page](images/apps.webp)
+
+- **Favourites:** tap the ☆ in a tile's corner. Starred plugins stay at the top of the Apps page.
+  You can also star them in Settings → Plugins.
+- **Your own order:** hold a tile until the tiles start to wiggle, then drag it to its new place. The
+  others slide out of the way. Press **Done** when you're finished. While the tiles wiggle, you can
+  pick up any of them without holding first.
+- **Main view:** any plugin can take the system monitor's place as the panel's first page
+  (Settings → Behaviour → *Main view*). Swipe it sideways for the Apps page; the system monitor then
+  has its own tile there.
+- **Turn plugins on or off** in Settings → Plugins. Each one says what it needs first (the internet,
+  starting apps, an account).
+- **Popups:** some plugins show a popup over the panel (a reminder, a calendar event, a new
+  notification), even when their screen isn't open. Answer it with its buttons, or close it with ✕.
+
+Your passwords, keys and links stay on your computer, in the plugin's own folder under
+`~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/plugins/`, and never go into exported settings.
+
+---
+
+## Audio
+
+![Audio plugin](images/plugins/audio.webp)
+
+Every output (speakers, headphones, HDMI) and microphone with its own volume slider and mute button.
+**Use** makes one the default; apps that are playing move to it too. The middle column lists the apps
+playing sound right now, each with its own volume, mute, and **Plays on** to send it to another output.
+Outputs that aren't plugged in are greyed out.
+
+Needs: PipeWire or PulseAudio (`pactl`), which every desktop has.
+
+## AWS
+
+![AWS plugin with a sample account](images/plugins/aws.webp)
+
+A live diagram of your AWS account: VPCs, subnets, EC2 instances and load balancers, and who can reach
+whom. It is **read-only by default**. Setup, the permissions it needs and the optional actions are in
+[AWS.md](AWS.md).
+
+## Calendar
+
+![Calendar plugin](images/plugins/calendar.webp)
+
+The month on the left (dots on busy days), events on the right. Tap a day for its events, tap it again
+for everything coming up. Upcoming events also show beside the clock, and a popup comes before each
+one (choose how long before, or turn it off).
+
+**Add a calendar:** paste its iCal link and give it a name.
+
+- **Google Calendar:** on calendar.google.com open Settings → your calendar →
+  **Secret address in iCal format**, and copy it.
+- **Outlook, iCloud, Nextcloud:** use the calendar's "publish" or "share" link.
+
+It only reads your calendars; it never changes them. **Sync now** fetches them again (it also does
+every 15 minutes), and the line under the month says when it last did.
+
+## Claude Code
+
+![Claude Code plugin](images/plugins/claude.webp)
+
+Your [Claude Code](https://claude.com/claude-code) sessions at a glance: which project, what you asked
+last, what Claude answered, and whether it is working, done, or waiting for you. Next to them, your
+5-hour and weekly usage limits.
+
+![A permission request on the panel](images/plugins/claude-permission.webp)
+
+When Claude asks to run something, a popup shows the command with **Deny** and **Allow**. Only your
+tap answers it: if you don't tap (you choose how long it waits), or EdgeDeck isn't running, Claude Code
+asks you on the computer as usual.
+
+**Set it up:** press **Connect to Claude Code**. It adds EdgeDeck's hook to `~/.claude/settings.json`
+(a backup is saved next to it as `settings.json.edgedeck-backup`) and a status line that reads your
+usage limits. If you already have a status line, it keeps showing it. Start new sessions (or restart
+open ones) to see them. **Disconnect** takes it all out again.
+
+- Usage limits come from Claude Code's status line, so they show for Pro and Max plans in the
+  terminal. The Claude desktop app doesn't run a status line.
+- **Continue a conversation on the panel:** turn on **Remote Control** for the session in the Claude
+  app, then press **Open claude.ai/code**. The page opens over the middle of the panel; sign in once
+  and it stays signed in. Tap the page to type with your keyboard. **Back** returns to EdgeDeck.
+- Popups when Claude waits for you, or finishes, can be turned on or off.
+
+## DNS leak test
+
+Shows which DNS servers really answer your lookups, with their provider and country, next to your
+public IP. Use it to check that a VPN or your own DNS (for example Pi-hole) isn't bypassed. It uses the
+public test service at bash.ws.
+
+## Finance
+
+![Finance plugin](images/plugins/finance.webp)
+
+Prices with how they moved, each with a small chart. **Edit** to pick what to follow and their order:
+
+- **Turkey:** dollar, euro, pound and Swiss franc in lira, gram, quarter, half, full and Republic gold,
+  silver, and BIST 100 (from Truncgil).
+- **World:** EUR/USD, GBP/USD, USD/JPY and more (the European Central Bank's daily rates, 30-day charts),
+  and gold per ounce.
+- **Crypto:** Bitcoin, Ethereum, Solana and others from Binance, with 24-hour charts.
+- **Something else:** any two currencies (like EUR/JPY) or any coin on Binance by its short code.
+
+No account needed. Prices can be a few minutes late. When a source has a bad moment, the card keeps the
+last price (marked "as of …") and says why. Not investment advice.
+
+## Leagues
+
+![Leagues plugin](images/plugins/leagues.webp)
+
+The table on the left, matches from three days ago to next week in the middle (live scores in red),
+and your teams on the right with their next match and last five results.
+
+**Edit** to choose the leagues (Süper Lig, Premier League, LaLiga, Serie A, Bundesliga, Ligue 1,
+Eredivisie, Primeira Liga, MLS, the Champions, Europa and Conference League, NBA, WNBA, NFL, NHL) and
+to follow teams. When a followed team's match starts, a popup tells you. Data comes from ESPN's public
+scoreboards, no account needed.
+
+## Notifications
+
+![Notifications plugin](images/plugins/notifications.webp)
+
+Your desktop notifications on the panel: a popup for each new one, and a list of recent ones. Tap an
+app's name under **Apps** to stop its popups (it still shows in the list). Notifications stay in memory
+only; nothing is written to disk.
+
+![A notification popup on the panel](images/plugins/notifications-popup.webp)
+
+Normally EdgeDeck only listens: your desktop keeps showing notifications as before. If nothing on your
+computer shows notifications at all (for example the notifications item was removed from the KDE system
+tray), the plugin offers **Show them on the panel**: EdgeDeck then becomes the app that shows them.
+
+Needs: PyGObject (`python3-gobject`) on the system.
+
+## OBS
+
+Record, go live, switch scenes with a live preview of the program, mute audio sources, and see dropped
+frames. In OBS, turn on **Tools → WebSocket Server Settings → Enable WebSocket server**. EdgeDeck reads
+the port and password from OBS's own settings, so there's nothing else to enter. If OBS isn't running,
+the plugin can start it.
+
+## Pi-hole
+
+Today's queries, how many were blocked and the share, the last 24 hours as a chart, the most blocked
+domains and the devices asking most (by name and IP). **Hold to clear logs** empties Pi-hole's query log
+(it can't be undone, so it needs a 1.5-second press).
+
+**Set it up:** enter your Pi-hole's address and the password of its web page. Works with Pi-hole 6.
+
+## Reminders
+
+Your own popups: after a countdown (for example 25 minutes), or at a clock time, once or every day.
+Upcoming reminders also show beside the clock.
+
+## Servers
+
+Health of your own machines (Raspberry Pi, NAS, home server): CPU, memory, temperature, disk, load and
+uptime, and on a Raspberry Pi its under-voltage and throttling warnings. A popup comes when one stops
+answering or runs hot.
+
+**+ Add device**, then either:
+
+- **SSH:** address, user, and a password, a key file, or your SSH agent. EdgeDeck runs one small
+  read-only script; it installs nothing and keeps its own known-hosts file, so your `~/.ssh` isn't changed.
+- **node_exporter:** if the machine already runs Prometheus' node_exporter, just its address.
+
+## Speed test
+
+![Speed test plugin](images/plugins/speedtest.webp)
+
+Ping, download and upload of your internet connection against Cloudflare's speed test, with a rating
+for each and a history. No account needed.
+
+## Steam
+
+Your installed games as big covers, most recently played first (or most played). Tap a cover to start
+the game; the one you're playing is marked. Games that are updating show their progress. It reads
+Steam's own files, so there's no sign-in.
+
+## Water reminder
+
+A gentle popup to drink some water every so often (choose the interval) during the hours you pick, and
+a glass counter for the day.

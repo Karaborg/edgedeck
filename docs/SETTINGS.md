@@ -1,0 +1,111 @@
+# Settings guide
+
+Open the settings window from your app menu (**EdgeDeck**) or the tray icon next to the clock. Change
+what you like, then press **Save** at the top right: the panel updates right away. **Check for updates**
+installs a newer version, and **Quit EdgeDeck** stops the panel until you start it again.
+
+Settings are saved in `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/config.json` and stay
+there across restarts and updates. The screenshots use sample data.
+
+## Panel screen, app buttons and quick actions
+
+![Panel screen, app buttons and quick actions](images/settings/settings-1.webp)
+
+**Panel screen.** The screen that shows the panel. It fills the whole screen, so pick your small touch
+screen (like a Xeneon Edge), not the monitor you work on. EdgeDeck guesses it for you the first time.
+**Don't show the panel** hides it without quitting.
+
+**Orientation.** Turned your screen upright? Pick a Portrait option and press Save: on KDE Plasma
+EdgeDeck rotates the screen, and the panel stacks vertically. If it comes out the wrong way round, pick
+the other Portrait. **Automatic** keeps the rotation System Settings uses.
+
+**App buttons.** Up to 8 apps from your app menu, shown under the weather. Tap a button on the panel to
+open the app (or bring it to the front if it's open), and hold it to close the app. A green dot shows
+which apps are running. Use the arrows to change the order and ✕ to remove one.
+
+**Quick actions.** Up to 8 buttons at the bottom right: mute the mic, switch the audio output, take a
+screenshot, turn the screens off, lock, play/pause, sleep, restart and shut down. Choose **Tap** or
+**Hold** for each: Hold needs a 1-second press, so a stray touch does nothing (Sleep, Restart and Shut
+down use Hold unless you change them). **Add your own command** makes a button that runs any command,
+with a label of your choice.
+
+When you shut down or restart from the panel, it says so while your apps close. If an app keeps the
+computer waiting (for example one asking to save a file), **Hold to force** skips the wait.
+
+## Weather, disks, audio, behaviour and devices
+
+![Weather, disks, audio outputs, behaviour and devices](images/settings/settings-2.webp)
+
+**Weather.** Search your city. Choose °C or °F, a 24- or 12-hour clock, and the language for dates
+(empty: your system's language). Weather comes from Open-Meteo, no account needed.
+
+**Disks.** Tick the disks to show and give each a short name (up to 12 letters). With more than 3, the
+panel shows them in pages; nearly full disks always come first. **Order:** as listed, or fullest first.
+
+**Audio outputs.** The panel's **Output** button switches between these. Give them short names, like
+"Headphones" or "Monitor".
+
+**Behaviour.**
+
+- **Keep new windows off the panel screen** (KDE Plasma): tapping the panel moves the mouse there, so new
+  windows would open on it. This moves them to your biggest screen instead.
+- **Start EdgeDeck when I log in.**
+- **Main view in the middle of the panel:** the system monitor, or any plugin (Steam, Finance, Leagues…).
+  A plugin takes the system monitor's place as the first page; swipe it sideways for the Apps page.
+- **Back to the main view when not touched for:** after this long without a touch, the panel closes what
+  you opened and goes back to the main view (or never).
+- **Screenshot tool:** what the Screenshot button uses: automatic, Flameshot, Spectacle, GNOME Screenshot,
+  ksnip, or your own command.
+
+**Devices.** Battery levels of wireless mice, keyboards, headsets, gamepads and phones. Give them short
+names, pick an icon, or hide some. **Show in red below** sets the level that counts as low; a popup on
+the panel tells you when a device gets there. Is a device missing? Bluetooth devices and most wireless
+receivers show up on their own; for more, install Solaar (Logitech), HeadsetControl (wireless gaming
+headsets) or KDE Connect (your phone).
+
+**Card above the quick actions.** The media player, devices and batteries, or both (swipe sideways on
+the panel to switch).
+
+## Plugins
+
+![Plugins](images/settings/settings-3.webp)
+
+Turn plugins on or off. Each one says what it needs before you turn it on: the internet, starting apps
+on this computer, an account you sign in to, events from other programs, or your notifications. The ★
+makes a plugin a favourite, so it stays at the top of the Apps page. What each plugin does and how to
+set it up: [Plugin guide](PLUGIN-GUIDE.md).
+
+## Background, theme, cards and your settings file
+
+![Background, theme, cards, settings profile](images/settings/settings-4.webp)
+
+**Background.** Use one of your own pictures: **Choose image…**, then drag and zoom it in a frame shaped
+like your panel screen and press **Use this**. **Change crop** adjusts it later, **Remove** goes back to
+the theme's moving background.
+
+**Theme.** Aurora, Midnight, Ember, Forest, Sakura, Neon or Mono. A theme sets the accent colours (the
+rings, charts and buttons), the tint of the cards and the moving background, on the panel and in the
+plugins.
+
+| | |
+| --- | --- |
+| ![Aurora](images/themes/aurora.webp) | ![Midnight](images/themes/midnight.webp) |
+| Aurora | Midnight |
+| ![Ember](images/themes/ember.webp) | ![Neon](images/themes/neon.webp) |
+| Ember | Neon |
+
+**Cards.**
+
+- **Card opacity:** 0% shows the background through the cards, 100% makes them solid.
+- **Frosted glass behind the cards:** blurs the background behind them (uses more CPU).
+- **Moving background:** the theme's colours drift slowly when there's no picture (uses more CPU).
+- **CPU colour** and **GPU colour:** your own accent colours on top of the theme. Picking a theme sets
+  them to the theme's colours.
+
+**Settings profile.** **Export settings…** saves everything, including the background picture, in one
+file in your Downloads folder. **Import settings…** loads it again, also on another computer; press Save
+to use it. Plugin passwords and keys are never included.
+
+**Remove EdgeDeck.** Uninstalls EdgeDeck and deletes everything it set up: settings, background
+pictures, the start-at-login entry, the tray icon and its KDE helper. Export your settings first if you
+might want them back. If you connected the Claude Code plugin, press its **Disconnect** first.

@@ -98,7 +98,7 @@ def _ssh(ctx, d, script, timeout=20):
         opts += ["-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "NumberOfPasswordPrompts=1",
                  "-o", "PubkeyAuthentication=no"]
     target = f"{d['user']}@{d['host']}" if d.get("user") else d["host"]
-    r = subprocess.run(["ssh", *opts, target, "sh -s"], input=script, capture_output=True, text=True,
+    r = subprocess.run(["ssh", *opts, "--", target, "sh -s"], input=script, capture_output=True, text=True,
                        timeout=timeout, env=env)
     if r.returncode != 0 and not r.stdout:
         msg = (r.stderr or "").strip().splitlines()
@@ -258,6 +258,13 @@ def handle(action, payload, ctx):
                      port=int(payload.get("port") or 22), auth=payload.get("auth") if payload.get("auth") in ("password", "key") else "agent")
             if not d["host"]:
                 raise ValueError("enter the device's address")
+            # an address or user starting with "-" would reach ssh as an option (e.g. -oProxyCommand)
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:\[\]%-]{0,252}", d["host"]):
+                raise ValueError("that address doesn't look right")
+            if d["user"] and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,63}", d["user"]):
+                raise ValueError("that user name doesn't look right")
+            if not 0 < d["port"] < 65536:
+                raise ValueError("the port is a number from 1 to 65535")
             if d["auth"] == "password":
                 d["password"] = str(payload.get("password", ""))
             if d["auth"] == "key":

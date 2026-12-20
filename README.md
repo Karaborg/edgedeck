@@ -2,7 +2,7 @@
 
 Turn a touch screen into a control panel for your Linux desktop.
 
-![EdgeDeck on a 2560×720 touch screen](docs/screenshot.png)
+![EdgeDeck on a 2560×720 touch screen: clock and weather, system monitor, media and quick actions](docs/images/panel.webp)
 
 EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small touch
 display, a portable monitor, or a screen you just want to keep stats on. Lying down or standing
@@ -12,56 +12,67 @@ upright: on an upright screen the panel stacks vertically.
 
 | | |
 | --- | --- |
-| ![Apps page with plugins](docs/screenshots/apps.png) | ![Speed test plugin](docs/screenshots/speedtest.png) |
-| **Apps page:** swipe the middle panel to your plugins | **Speed test** with ratings and history |
-| ![AWS plugin, sample diagram](docs/screenshots/aws.png) | ![Devices page](docs/screenshots/devices.png) |
-| **AWS:** VPCs, subnets, instances and who can reach whom (sample) | **Devices:** swipe the media card for battery levels |
+| ![Apps page with favourite plugins first](docs/images/apps.webp) | ![Finance plugin](docs/images/plugins/finance.webp) |
+| **Apps page:** your plugins, favourites first, in your own order | **Finance:** currencies, gold, crypto and stocks |
+| ![Leagues plugin](docs/images/plugins/leagues.webp) | ![Claude Code plugin](docs/images/plugins/claude.webp) |
+| **Leagues:** tables, live scores and your teams | **Claude Code:** sessions, usage limits and permission requests |
+
+All screenshots use sample data. Every plugin, with pictures and how to set it up:
+**[Plugin guide](docs/PLUGIN-GUIDE.md)**. Every setting explained: **[Settings guide](docs/SETTINGS.md)**.
 
 ## What's on the panel
 
-- **System:** CPU, GPU and memory usage with the top 3 processes for each, temperatures, power,
-  clock speeds, per-core load, network speed, disks, a liquid cooler (NZXT Kraken and other
-  coolers with a kernel driver) and uptime.
-- **Clock and weather:** the time, today's weather and a forecast row you can swipe through for
-  up to 15 days ahead. It slides back to tomorrow after 5 seconds. From
-  [Open-Meteo](https://open-meteo.com), no account needed.
+- **Clock and weather:** the time, today's weather and a forecast row you can swipe through for up to
+  15 days ahead. From [Open-Meteo](https://open-meteo.com), no account needed.
+- **System monitor:** CPU, GPU and memory with the top processes for each, temperatures, power, clock
+  speeds, per-core load, network speed, disks, a liquid cooler and uptime.
 - **Media:** what's playing in any app (Spotify, browsers, VLC…) with cover art, a progress bar,
-  play/pause, next and previous, plus a slim **volume slider** on the right edge (tap the speaker to mute).
-- **Devices:** swipe the media card sideways to see the batteries of wireless mice, keyboards,
-  headsets, gamepads and phones. Low batteries turn red, and a popup in the middle of the panel tells you (close it, or jump to the devices).
-- **App buttons:** up to 8 apps. Tap to open one, or to bring it to the front if it's already open.
-  Hold to close it. A green dot shows which apps are running.
-- **Apps page (plugins):** swipe the middle panel sideways to open plugins. The first one is a
-  **Speed test** (ping, download, upload, ratings, history) a **DNS leak test** (which DNS servers
-  really answer your lookups, e.g. to check a VPN or Pi-hole), a **Water reminder** (a popup every
-  couple of hours and a glass counter) **Reminders** (your own popups after
-  a countdown or at a time) **OBS** (record, go live, scenes with a live preview, audio mutes; it
-  connects by itself when OBS's WebSocket server is on) **Steam** (your games as big covers, most recent first; tap to
-  play), **Pi-hole** (today's queries and blocking, top blocked domains and devices, clear logs), **Calendar**
-  (Google, Outlook, iCloud or any iCal link; events beside the clock and a popup before each), **Audio**
-  (every output, microphone and app with its own volume, default device, move apps between outputs),
-  **Servers** (CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter),
-  **Finance** (currencies, gold, crypto and Borsa Istanbul with how they moved; no account needed), **Leagues**
-  (tables, this week's matches and live scores, and your teams' next and last games; football, NBA, NFL, NHL),
-  **Claude Code** (your sessions, usage limits, permission requests answered with a tap, and claude.ai/code over
-  the panel to continue a Remote Control session), **Notifications**
-  (your desktop notifications as popups on the panel and a recent list) and **AWS** (a live diagram of your VPCs, subnets,
-  EC2 instances and who can reach whom; read-only by default, see [docs/AWS.md](docs/AWS.md)). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
-- **Themes:** Aurora, Midnight, Ember, Forest, Sakura, Neon or Mono, for the panel, its plugins and the
-  moving background (Settings → Theme).
+  play/pause, next and previous, and a volume slider on the right edge.
+- **Devices:** swipe the media card sideways for the batteries of wireless mice, keyboards, headsets,
+  gamepads and phones. A popup tells you when one runs low.
+- **App buttons:** up to 8 apps. Tap to open one (or bring it to the front), hold to close it.
+- **Quick actions:** mute the mic, switch the audio output, screenshot, screens off, lock, play/pause,
+  sleep, restart, shut down, or your own command. Each one is Tap or Hold, so a stray touch does nothing.
+- **Apps page:** swipe the middle panel sideways for the plugins. Star the ones you use most to keep
+  them first, and hold a tile to move it, like on a phone.
 - **Main view:** the middle of the panel shows the system monitor by default. Pick any plugin instead
-  (Steam, Finance, Leagues…) in Settings → Behaviour: it takes the system monitor's place as the first page,
-  swipe it sideways for the Apps page, where the system monitor then has its own tile. The panel goes back
-  to the main view after a while without touches.
-- **Quick actions:** mute the mic, switch the audio output, take a screenshot, turn the screens off,
-  lock, play/pause, sleep, restart, shut down, or run your own command. Each one is Tap or Hold
-  (a 1-second press, so a stray touch does nothing).
+  (Steam, Finance, Leagues…) and it takes the system monitor's place.
+- **Popups:** low batteries, reminders, calendar events, your desktop notifications and Claude's
+  permission questions show up over the panel, with buttons to answer them.
 
-Long lists stay tidy: names are cut with "…", and more than 3 disks or 4 devices show in pages
-(tap, or wait, to turn the page). Nearly full disks are always on the first page.
+### Plugins
 
-Everything is set up in a settings window. No terminal or config file needed. On KDE Plasma the
-panel stays out of the taskbar, and a tray icon next to the clock opens Settings or quits EdgeDeck.
+| Plugin | What it does |
+| --- | --- |
+| **Audio** | Every output, microphone and app with its own volume and mute; pick the output each app plays on. |
+| **AWS** | A live diagram of your VPCs, subnets and EC2 instances, and who can reach whom. Read-only by default. |
+| **Calendar** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
+| **Claude Code** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
+| **DNS leak test** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
+| **Finance** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
+| **Leagues** | Football, NBA, NFL and NHL tables, this week's matches with live scores, your teams' next and last games. |
+| **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
+| **OBS** | Record, go live, switch scenes with a live preview, mute audio sources. |
+| **Pi-hole** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
+| **Reminders** | Your own popups after a countdown or at a time. |
+| **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
+| **Speed test** | Ping, download and upload with ratings and a history. |
+| **Steam** | Your games as big covers, most recent first. Tap one to play. |
+| **Water reminder** | A gentle popup to drink some water every couple of hours, and a glass counter. |
+
+Writing your own plugin: [docs/PLUGINS.md](docs/PLUGINS.md).
+
+### Themes
+
+Seven themes colour the panel, its plugins and the moving background: Aurora, Midnight, Ember, Forest,
+Sakura, Neon and Mono (Settings → Theme). You can also use your own picture as the background.
+
+| | |
+| --- | --- |
+| ![Midnight theme](docs/images/themes/midnight.webp) | ![Ember theme](docs/images/themes/ember.webp) |
+| Midnight | Ember |
+| ![Sakura theme](docs/images/themes/sakura.webp) | ![Neon theme](docs/images/themes/neon.webp) |
+| Sakura | Neon |
 
 ## Install
 
@@ -113,41 +124,23 @@ restarts itself. Your settings stay.
   - [Solaar](https://github.com/pwr-Solaar/Solaar): Logitech Bolt keyboards and mice, Logitech headsets.
   - [HeadsetControl](https://github.com/Sapd/HeadsetControl): wireless gaming headsets (Logitech, SteelSeries, Corsair, HyperX, Roccat…).
   - [KDE Connect](https://kdeconnect.kde.org): your phone's or tablet's battery over Wi-Fi.
+- **Notifications plugin:** PyGObject (`python3-gobject`) on the system, which most desktops have.
 
 ## Settings
 
-| Setting | What it does |
-| --- | --- |
-| Panel screen | The screen the panel fills: your small touch screen, not the monitor you work on. You get a warning if you pick your biggest screen. |
-| Orientation | Automatic (keep the system's rotation), landscape, portrait turned left or right, or upside down. On KDE Plasma EdgeDeck rotates the screen for you. |
-| App buttons | Up to 8 apps from your app menu, in the order you like. |
-| Plugins | Turn plugins on or off; each shows what it needs (internet, apps, accounts) first. |
-| Quick actions | Up to 8 buttons, in your order, each Tap or Hold. Add your own command with a label. |
-| Weather | Search your city. °C or °F, 24- or 12-hour clock, and the language for dates. |
-| Disks | Which disks to show, short names (up to 12 letters), and the order (as listed, or fullest first). |
-| Devices | Short names, icons, which devices to show, and the battery level that counts as low. |
-| Card above the quick actions | Media player, devices, or both (swipe to switch). |
-| Audio outputs | Short names for the Output button, for example "Headphones". |
-| Screenshot tool | Automatic, Flameshot, Spectacle, GNOME Screenshot, ksnip (native or Flatpak), or your own command. |
-| Keep new windows off the panel screen | KDE Plasma: tapping the panel moves the cursor there, so new windows would open on it. This moves them to your biggest screen. It does nothing if the panel is on your biggest screen. |
-| Start EdgeDeck when I log in | Starts the panel at login, in the background. |
-| Back to the main view | After this long without a touch (30 s to 5 min, or never), the panel closes plugins and swipes back to the stats and media. |
-| Background | Use one of your own pictures. Drag and zoom it in a frame shaped like your panel screen. |
-| Cards | Card opacity from see-through to solid, optional frosted glass, moving background, accent colours. |
+Everything is set up in the settings window: no terminal or config file needed. The
+**[Settings guide](docs/SETTINGS.md)** explains every section with pictures.
 
 Settings are saved in `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/config.json` and stay
-there across restarts and updates.
-
-**Settings profile:** **Export settings…** saves everything, including the background picture, to one
-file in your Downloads folder. **Import settings…** loads it again, also on another computer; press
-Save to use it.
+there across restarts and updates. **Export settings…** saves everything, including the background
+picture, to one file; **Import settings…** loads it again, also on another computer.
 
 ## Uninstall
 
 Open Settings and press **Remove EdgeDeck…** at the bottom. After you confirm, it removes everything
 EdgeDeck set up (its KDE helper script and settings in `kwinrc`, the start-at-login entry, the update
-cache), then uninstalls the app together with its settings and pictures. Export your settings first
-if you might want them back.
+cache), then uninstalls the app together with its settings and pictures. If you connected the Claude
+Code plugin, press its **Disconnect** first so your `~/.claude/settings.json` is put back.
 
 ## How it works
 
@@ -161,8 +154,8 @@ permission.
 
 The service only listens on `127.0.0.1`. Every action needs a secret token that the app creates
 each time it starts, and requests with a foreign `Host` header are refused, so web pages and other
-programs can't press the buttons. Network use: the weather (Open-Meteo) and the update check and
-download (GitHub). See [SECURITY.md](SECURITY.md) for details.
+programs can't press the buttons. Plugins run in sandboxed frames and can only reach their own
+backend. See [SECURITY.md](SECURITY.md) for everything EdgeDeck touches.
 
 ## Build from source
 
@@ -175,7 +168,8 @@ flatpak run io.github.karaborg.EdgeDeck
 ```
 
 Without Flatpak, if your system has GTK 4, WebKitGTK 6 and PyGObject: `python3 edgedeck/app.py`.
-Add `--debug` for the web inspector (right-click the panel).
+Add `--debug` for the web inspector (right-click the panel). `EDGEDECK_OPEN=<plugin id>` opens a
+plugin when the panel starts.
 
 Releases are built by GitHub Actions ([`.github/workflows/flatpak.yml`](.github/workflows/flatpak.yml)):
 every push builds the Flatpak, and a `v*` tag publishes it on the release page.
@@ -183,22 +177,22 @@ every push builds the Flatpak, and a `v*` tag publishes it on the release page.
 Project layout:
 
 ```
-edgedeck/app.py          GTK app: panel and settings windows, starts the service
+edgedeck/app.py          GTK app: panel and settings windows, starts the service, the claude.ai view
 edgedeck/tray.py         tray icon (StatusNotifierItem over D-Bus)
 edgedeck/server/         the service, runs on the host
   server.py              HTTP API on 127.0.0.1, config, KDE integration, profile, uninstall
   stats.py               CPU / GPU / memory / sensors / disks / processes
   devices.py             device batteries: UPower, Solaar, HeadsetControl, KDE Connect
   apps.py                app buttons from .desktop files
-  actions.py             quick actions, volume, screenshot tools
+  actions.py             quick actions, volume, screenshot tools, power
   updater.py             update check and install from GitHub releases
   plugins.py             plugin loader and the bridge to plugin backends
-  plugins/               built-in plugins (speedtest/)
-  web/                   panel (index.html, app.js, style.css), settings (settings.*), plugin SDK
+  plugins/               built-in plugins, one folder each
+  web/                   panel (index.html, app.js, style.css), settings, themes, plugin SDK
   kwin/                  KDE script: hides the panel from the taskbar, keeps windows off it
 flatpak/                 Flatpak manifest
 data/                    desktop file and AppStream metadata (the icon is edgedeck/server/web/icon.svg)
-docs/                    screenshot and roadmap
+docs/                    guides, screenshots and the roadmap
 ```
 
 ## Troubleshooting
@@ -208,6 +202,7 @@ docs/                    screenshot and roadmap
 - **A device's battery doesn't show:** see the device sources under Requirements.
 - **An app button doesn't show as running:** some apps start under a different process name.
   Add `"process": "<name>"` to that app in the config file.
+- **A plugin says it can't reach something:** the plugin guide has what each one needs.
 - **Something else doesn't work:** the service log is at `~/.var/app/io.github.karaborg.EdgeDeck/cache/edgedeck/service.log`.
   Please [open an issue](https://github.com/Karaborg/edgedeck/issues) with it.
 

@@ -49,6 +49,8 @@ DEFAULT_CONFIG = {
     "theme": "aurora",            # colours: see web/themes.js
     "accent_cpu": "#5eead4",
     "accent_gpu": "#a78bfa",
+    "plugin_order": [],           # the apps page's order (the user drags tiles); "system" is the system monitor tile
+    "plugin_favs": [],            # starred tiles, shown first
     "home_screen": "system",      # what the middle of the panel shows by default: "system" or a plugin id
     "idle_home": 60,              # seconds without a touch before the panel goes back to its main view; 0 = never
     "moving_background": False,
@@ -572,12 +574,28 @@ class Handler(BaseHTTPRequestHandler):
             with open(dest, "wb") as f:
                 f.write(self.rfile.read(n))
             return self.send_json({"ok": True, "path": dest})
+        if path == "/api/plugin-layout":  # the apps page: order and favourites, set on the panel itself
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                body = json.loads(self.rfile.read(min(n, 1 << 16)) or b"{}")
+                ok = lambda l: isinstance(l, list) and len(l) <= 200 and all(isinstance(x, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", x) for x in l)
+                cfg = dict(load_config())
+                for k in ("plugin_order", "plugin_favs"):
+                    if k in body:
+                        if not ok(body[k]):
+                            raise ValueError("bad list")
+                        cfg[k] = list(dict.fromkeys(body[k]))
+                save_config(cfg)
+                return self.send_json({"ok": True, "rev": STATE["mtime"]})
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
         if path == "/api/config":
             try:
                 n = int(self.headers.get("Content-Length", "0"))
                 cfg = json.loads(self.rfile.read(min(n, 1 << 20)))
                 if not isinstance(cfg, dict):
                     raise ValueError("config must be an object")
+                cfg["plugin_order"] = load_config().get("plugin_order", [])  # the panel owns the order
                 save_config(cfg)
                 return self.send_json({"ok": True, "rev": STATE["mtime"]})
             except Exception as ex:

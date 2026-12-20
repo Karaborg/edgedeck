@@ -154,8 +154,28 @@ def start(ctx):
             _serve()
         if _state["mode"] != "showing":
             _monitor()
+            if _conf(ctx)["server"]:
+                threading.Thread(target=_take_over_later, args=(ctx,), daemon=True).start()
     except Exception as ex:
         _state["error"] = f"can't read notifications ({ex.__class__.__name__})"
+
+
+def _take_over_later(ctx):
+    """We should show them, but the name was busy (e.g. EdgeDeck restarting): take it once it's free."""
+    while _state["mode"] == "listening" and _conf(ctx)["server"]:
+        time.sleep(5)
+        if not _someone_shows():
+            c = _state.get("conn")
+            try:
+                if c:
+                    c.close_sync(None)
+            except Exception:
+                pass
+            _state.update(mode=None, conn=None)
+            _serve()
+            if _state["mode"] != "showing":
+                _monitor()
+            return
 
 
 def _restart(ctx):

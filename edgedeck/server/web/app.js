@@ -758,9 +758,109 @@ function openSite(pid, site) {
 function closeSite() { window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
   closeSite();
+  if (gridEditing) setGridEditing(false);
   if (openPlugin) closePluginView();
   if (!$("sys-slot").hidden) closeSystemView();
   showCenterPage(0);
+}
+/* ── apps page: favourites first, then the user's own order; hold a tile to rearrange (like a phone) ── */
+const SYSTEM_TILE = { id: "system", name: "System monitor", description: "CPU, GPU, memory, disks and network" };
+let gridEditing = false;
+function orderedTiles() {
+  const all = [SYSTEM_TILE, ...PLUGINS], favs = CFG.plugin_favs || [], order = CFG.plugin_order || [];
+  const pos = (p) => { const i = order.indexOf(p.id); return i < 0 ? 1000 + all.indexOf(p) : i; };
+  return all.slice().sort((a, b) => (favs.includes(b.id) - favs.includes(a.id)) || pos(a) - pos(b));
+}
+const STAR = '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+function drawPluginGrid() {
+  const favs = CFG.plugin_favs || [];
+  $("plug-grid").innerHTML = orderedTiles().map((p) => `<div class="plug-tile ${favs.includes(p.id) ? "is-fav" : ""}" data-id="${esc(p.id)}" role="button">` +
+    (p.id === "system" ? `<svg class="sys-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg>` : pluginIcon(p)) +
+    `<button class="fav" aria-label="Favourite">${STAR}</button><b>${esc(p.name)}</b><span>${esc(p.description)}</span></div>`).join("");
+  $("plug-grid").querySelectorAll(".plug-tile").forEach(wireTile);
+}
+function openTile(id) {
+  if (id === "system") openSystemView();
+  else if (id === homeId) showCenterPage(0);  // already the main view
+  else openPluginView(id);
+}
+async function saveGrid(patch) {
+  Object.assign(CFG, patch);
+  try { const r = await post("/api/plugin-layout", patch); if (r.rev !== undefined && LAYOUT) LAYOUT.rev = r.rev; } catch {}
+}
+function toggleFav(id) {
+  const favs = CFG.plugin_favs || [];
+  saveGrid({ plugin_favs: favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id] });
+  drawPluginGrid();
+}
+function setGridEditing(on) {
+  gridEditing = on;
+  $("plug-grid").classList.toggle("editing", on);
+  $("grid-done").hidden = !on;
+}
+$("grid-done").addEventListener("click", () => setGridEditing(false));
+function flip(grid, mutate) {  // move tiles in the page, then let the others glide to their new places
+  const tiles = [...grid.children], before = new Map(tiles.map((t) => [t, t.getBoundingClientRect()]));
+  mutate();
+  tiles.forEach((t) => {
+    if (t.classList.contains("dragging")) return;
+    const a = before.get(t), b = t.getBoundingClientRect();
+    if (!a || (a.left === b.left && a.top === b.top)) return;
+    t.style.transition = "none"; t.style.translate = `${a.left - b.left}px ${a.top - b.top}px`;
+    requestAnimationFrame(() => { t.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; t.style.translate = "0 0"; });
+  });
+}
+function wireTile(t) {
+  const grid = $("plug-grid");
+  let timer = null, drag = null, x0 = 0, y0 = 0, moved = false;
+  t.querySelector(".fav").addEventListener("click", (e) => { e.stopPropagation(); if (!cSwiped) toggleFav(t.dataset.id); });
+  t.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".fav")) return;
+    x0 = e.clientX; y0 = e.clientY; moved = false;
+    const start = () => {
+      setGridEditing(true);
+      const r = t.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+      t.classList.add("dragging");
+      try { t.setPointerCapture(e.pointerId); } catch {}
+    };
+    if (gridEditing) start(); else timer = setTimeout(start, 450);
+  });
+  t.addEventListener("pointermove", (e) => {
+    if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) { moved = true; if (!drag) { clearTimeout(timer); timer = null; } }
+    if (!drag) return;
+    const slot = () => { const g = t.getBoundingClientRect(), cur = t.style.translate.split(" ").map(parseFloat); return { left: g.left - (cur[0] || 0), top: g.top - (cur[1] || 0) }; };
+    let s0 = slot();
+    t.style.transition = "none";
+    t.style.translate = `${e.clientX - drag.dx - s0.left}px ${e.clientY - drag.dy - s0.top}px`;
+    // which tile is under the finger? take its place
+    t.style.pointerEvents = "none";
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest(".plug-tile");
+    t.style.pointerEvents = "";
+    if (under && under !== t && under.parentElement === grid) {
+      const tiles = [...grid.children], from = tiles.indexOf(t), to = tiles.indexOf(under);
+      flip(grid, () => grid.insertBefore(t, to > from ? under.nextSibling : under));
+      s0 = slot();
+      t.style.translate = `${e.clientX - drag.dx - s0.left}px ${e.clientY - drag.dy - s0.top}px`;
+    }
+    const g = grid.getBoundingClientRect();  // near the top or bottom edge: scroll
+    if (e.clientY > g.bottom - 30) grid.scrollTop += 12; else if (e.clientY < g.top + 30) grid.scrollTop -= 12;
+  });
+  const end = () => {
+    clearTimeout(timer);
+    const wasTap = !drag && timer !== null && !moved && !gridEditing;
+    timer = null;
+    if (drag) {
+      drag = null;
+      t.classList.remove("dragging");
+      t.style.transition = "translate .2s ease"; t.style.translate = "0 0";
+      saveGrid({ plugin_order: [...grid.children].map((x) => x.dataset.id) });
+      setTimeout(drawPluginGrid, 250);  // favourites stay first
+    } else if (wasTap && !cSwiped) openTile(t.dataset.id);
+  };
+  t.addEventListener("pointerup", end);
+  t.addEventListener("pointercancel", () => { clearTimeout(timer); timer = null; if (drag) end(); });
+  t.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 function showCenterPage(i) {
   cPage = Math.max(0, Math.min(CPAGES.length - 1, i));
@@ -779,16 +879,7 @@ async function setupPlugins() {
   setupHome();
   CPAGES = list.length ? [homeId || "system", "apps"] : ["system"];
   $("apps-page").hidden = !list.length;
-  $("plug-grid").innerHTML = `<button class="plug-tile" data-id="system"><svg class="sys-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg>` +
-    `<b>System monitor</b><span>CPU, GPU, memory, disks and network</span></button>` + list.map((p) => `<button class="plug-tile" data-id="${esc(p.id)}">` +
-    `${pluginIcon(p)}` +
-    `<b>${esc(p.name)}</b><span>${esc(p.description)}</span></button>`).join("");
-  $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => {
-    if (cSwiped) return;
-    if (t.dataset.id === "system") openSystemView();
-    else if (t.dataset.id === homeId) showCenterPage(0);  // already the main view
-    else openPluginView(t.dataset.id);
-  }));
+  drawPluginGrid();
   goHome();
   const [want, extra] = (new URLSearchParams(location.hash.slice(1)).get("open") || "").split(":");  // developer aid, see app.py
   if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
@@ -841,7 +932,7 @@ let cSwiped = false;
     if (x0 == null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0;
     x0 = null;
-    if (!openPlugin && $("sys-slot").hidden && CPAGES.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (!openPlugin && !gridEditing && $("sys-slot").hidden && CPAGES.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       cSwiped = true; showCenterPage(cPage + (dx < 0 ? 1 : -1)); setTimeout(() => { cSwiped = false; }, 50);
     }
   });

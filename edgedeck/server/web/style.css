@@ -483,6 +483,21 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .plug-tile img { position: absolute; top: 1.4rem; left: 1.6rem; width: 4.4rem; height: 4.4rem; }
 .plug-tile b { font-size: 1.7rem; font-weight: 600; }
 .plug-tile span { font-size: 1.15rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.apps-head { display: flex; align-items: center; gap: 1.2rem; min-height: 3rem; }
+.apps-head .hint { font-size: 1.1rem; color: var(--muted); opacity: .7; }
+#grid-done { margin-left: auto; font: inherit; font-size: 1.3rem; font-weight: 600; padding: .5rem 1.6rem; border-radius: 1.2rem;
+  border: 0; background: var(--cpu); color: #0a0a10; }
+#grid-done[hidden] { display: none; }
+.plug-tile { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.plug-tile .fav { position: absolute; top: 1rem; right: 1rem; width: 3.4rem; height: 3.4rem; padding: .6rem; border: 0; border-radius: 50%;
+  background: transparent; display: grid; place-items: center; z-index: 2; }
+.plug-tile .fav svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: rgba(238,241,246,.35); stroke-width: 1.6; stroke-linejoin: round; transition: fill .2s, stroke .2s; }
+.plug-tile.is-fav .fav svg { fill: #facc15; stroke: #facc15; }
+.plug-grid.editing { touch-action: none; }
+.plug-grid.editing .plug-tile:not(.dragging) { animation: wiggle .32s ease-in-out infinite alternate; }
+.plug-grid.editing .plug-tile:nth-child(2n):not(.dragging) { animation-delay: -.16s; }
+.plug-tile.dragging { z-index: 5; scale: 1.06; box-shadow: 0 1.6rem 4rem rgba(0,0,0,.55); background: rgba(255,255,255,.1); cursor: grabbing; }
+@keyframes wiggle { from { rotate: -.9deg; } to { rotate: .9deg; } }
 .plug-empty { color: var(--muted); font-size: 1.5rem; }
 .home-card { position: relative; padding: 0; overflow: hidden; }
 .home-card iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }

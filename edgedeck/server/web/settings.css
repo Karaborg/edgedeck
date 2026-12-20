@@ -99,3 +99,7 @@ label.grow { display: flex; gap: 10px; align-items: center; }
   radial-gradient(40% 60% at 55% 20%, var(--c3), transparent 70%), var(--bgc); }
 .theme span { font-size: 13px; text-align: center; }
 .theme.on { border-color: var(--c1); background: rgba(255,255,255,.08); }
+
+.plugin .star { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); background: transparent;
+  color: rgba(238,241,246,.3); font-size: 20px; cursor: pointer; align-self: center; }
+.plugin .star.on { color: #facc15; border-color: rgba(250,204,21,.5); background: rgba(250,204,21,.1); }
