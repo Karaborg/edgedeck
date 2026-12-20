@@ -173,7 +173,7 @@
     $("bars").querySelectorAll("i").forEach((b) => b.onclick = () => pick(+b.dataset.i));
   }
   $("start").onclick = async () => { $("start").disabled = true; await edgedeck.call("start").catch(() => {}); poll(); };
-  poll(); history();
+  poll(); history().then(() => { if (location.hash === "#latest" && hist.length) pick(hist.length - 1); });  // #latest: developer aid (docs)
 </script>
 </body>
 </html>

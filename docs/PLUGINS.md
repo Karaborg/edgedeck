@@ -32,6 +32,11 @@ can't call the service directly. Include the SDK and use `edgedeck.call()`:
 ```
 
 Touches inside your screen count as activity for the panel's "back to the main view" timer (the SDK reports them).
+The user can also pin your screen (the 📌 under the back button) to keep it open; you don't need to do anything for that.
+
+`edgedeck.openSite(name)` asks the app to show a website over the middle of the panel (a real browser view
+with its own sign-in, not inside your sandbox). The sites are a fixed list in `app.py` (`SITES`), and the panel
+only lets a plugin open its own: today that is `claude` → claude.ai/code for the Claude Code plugin.
 
 A plugin can be picked as the panel's main view (Settings → Behaviour). It then sits on the first page, and a
 sideways swipe inside it goes to the Apps page. The SDK sends those swipes for you, except when the swipe starts on

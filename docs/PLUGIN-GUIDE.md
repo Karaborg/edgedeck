@@ -13,6 +13,9 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
 - **Pin:** the 📌 button under the back button keeps the open plugin on the panel. Normally the panel goes
   back to its main view after a while without a touch (Settings → Behaviour); while a plugin is pinned it
   stays, with a glowing ring around it, until you tap the pin again or go back.
+
+  ![A pinned plugin with its glowing ring](images/plugins/pinned.webp)
+
 - **Main view:** any plugin can take the system monitor's place as the panel's first page
   (Settings → Behaviour → *Main view*). Swipe it sideways for the Apps page; the system monitor then
   has its own tile there.
@@ -90,6 +93,8 @@ open ones) to see them. **Disconnect** takes it all out again.
 
 ## DNS leak test
 
+![DNS leak test plugin](images/plugins/dnsleak.webp)
+
 Shows which DNS servers really answer your lookups, with their provider and country, next to your
 public IP. Use it to check that a VPN or your own DNS (for example Pi-hole) isn't bypassed. It uses the
 public test service at bash.ws.
@@ -147,6 +152,8 @@ the plugin can start it.
 
 ## Pi-hole
 
+![Pi-hole plugin, connect screen](images/plugins/pihole.webp)
+
 Today's queries, how many were blocked and the share, the last 24 hours as a chart, the most blocked
 domains and the devices asking most (by name and IP). **Hold to clear logs** empties Pi-hole's query log
 (it can't be undone, so it needs a 1.5-second press).
@@ -154,6 +161,8 @@ domains and the devices asking most (by name and IP). **Hold to clear logs** emp
 **Set it up:** enter your Pi-hole's address and the password of its web page. Works with Pi-hole 6.
 
 ## Reminders
+
+![Reminders plugin](images/plugins/reminders.webp)
 
 Your own popups: after a countdown (for example 25 minutes), or at a clock time, once or every day.
 Upcoming reminders also show beside the clock.
@@ -184,6 +193,8 @@ the game; the one you're playing is marked. Games that are updating show their p
 Steam's own files, so there's no sign-in.
 
 ## Water reminder
+
+![Water reminder plugin](images/plugins/water.webp)
 
 A gentle popup to drink some water every so often (choose the interval) during the hours you pick, and
 a glass counter for the day.
