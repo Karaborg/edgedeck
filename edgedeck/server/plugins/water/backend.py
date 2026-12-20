@@ -56,8 +56,11 @@ def handle(action, payload, ctx):
         act = payload.get("action")
         if act == "drank":
             action = "drank"
-        else:  # "In 15 min" or ✕: ask again in 15 minutes
-            st["last"] = time.time() - s["interval"] * 60 + 15 * 60
+        else:
+            if act == "snooze":  # "In 15 min": ask again in 15 minutes
+                st["last"] = time.time() - s["interval"] * 60 + 15 * 60
+            else:  # ✕: leave me alone until the next reminder (a full interval from now)
+                st["last"] = time.time()
             _save(ctx, st)
             return {"ok": True}
     if action == "drank":

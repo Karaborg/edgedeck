@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.8" date="2026-12-20">
+      <description><p>Water reminder: closing the popup with ✕ now waits until the next reminder instead of asking again in 15 minutes; "In 15 min" still snoozes.</p></description>
+    </release>
     <release version="0.12.7" date="2026-12-20">
       <description><p>Upright monitors: CPU, GPU and memory no longer run into each other when stacked; the panel scales so they always fit.</p></description>
     </release>

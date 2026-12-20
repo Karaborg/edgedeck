@@ -197,4 +197,5 @@ Steam's own files, so there's no sign-in.
 ![Water reminder plugin](images/plugins/water.webp)
 
 A gentle popup to drink some water every so often (choose the interval) during the hours you pick, and
-a glass counter for the day.
+a glass counter for the day. On the popup, **I drank** counts a glass, **In 15 min** asks again in 15
+minutes, and ✕ leaves you alone until the next reminder.

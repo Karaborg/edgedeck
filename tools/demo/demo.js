@@ -24,7 +24,7 @@
   const opened = Date.now(), answered = new Set();
   const alerts = () => (Date.now() > (window.demoAlertAt || opened + 35000) && !answered.has("water")) ? [{ id: "water", plugin: "water",
     plugin_name: "Water reminder", icon: "💧", accent: "#60a5fa", title: "Time for some water",
-    text: "It's been 2 hours. Glasses today: 5 of 8.", actions: [{ id: "drank", label: "I drank" }, { id: "later", label: "Later" }] }] : [];
+    text: "It's been 2 hours. Glasses today: 5 of 8.", actions: [{ id: "drank", label: "I drank" }, { id: "snooze", label: "In 15 min" }] }] : [];
 
   const notes = [["Firefox", "org.mozilla.firefox", "Download finished", "edgedeck-linux-x86_64.flatpak (31 MB)", 60],
                  ["Steam", "steam", "Update complete", "Your library is up to date", 240],
