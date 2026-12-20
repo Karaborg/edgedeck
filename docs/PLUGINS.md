@@ -89,3 +89,10 @@ Return anything JSON can hold. Raise an exception to send an error back to `edge
 Keep long work in a thread and let the screen poll (see `plugins/speedtest/` for a complete example).
 Use the Python standard library only, and never store passwords or keys in the config: use the
 user's existing sign-in (for example `~/.aws` profiles) or the system keyring.
+
+## The browser demo
+
+`tools/demo/` builds the demo on GitHub Pages: the real panel and plugin screens, with recorded sample
+answers instead of the service. `capture.py` records them from a demo profile (never your own),
+`build.py` makes the site, and `demo.js` answers the panel's requests. A new plugin shows up there once its
+answers are recorded; add its actions to `plugin_calls` in `capture.py`.

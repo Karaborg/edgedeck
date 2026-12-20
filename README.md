@@ -2,7 +2,9 @@
 
 Turn a touch screen into a control panel for your Linux desktop.
 
-![EdgeDeck on a 2560×720 touch screen: clock and weather, system monitor, media and quick actions](docs/images/panel.webp)
+![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Claude Code, Calendar and the themes](docs/images/demo.webp)
+
+**[Try the live demo in your browser](https://karaborg.github.io/edgedeck/)**: the real panel with sample data, nothing to install.
 
 EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small touch
 display, a portable monitor, or an ordinary second monitor you want to keep stats on. The layout follows
