@@ -47,6 +47,7 @@ DEFAULT_CONFIG = {
     "background_image": "",
     "accent_cpu": "#5eead4",
     "accent_gpu": "#a78bfa",
+    "home_screen": "system",      # what the middle of the panel shows by default: "system" or a plugin id
     "idle_home": 60,              # seconds without a touch before the panel goes back to its main view; 0 = never
     "moving_background": False,
     "side_pages": ["media", "devices"],  # pages of the swipeable card above the quick actions

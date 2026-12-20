@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  [hidden] { display: none !important; }
+  body { display: flex; flex-direction: column; gap: 1rem; padding: 1.6rem 2.4rem 1.6rem 6.4rem; }
+  header { display: flex; align-items: center; gap: 1rem; min-height: 2.8rem; }
+  h1 { position: absolute; left: 0; right: 0; top: 1.6rem; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
+  header .when { font-size: 1.05rem; color: var(--muted); }
+  header button { margin-left: auto; font-size: 1.15rem; padding: .5rem 1.2rem; border-radius: .9rem; }
+  header button.on { background: rgba(255,255,255,.16); font-weight: 600; }
+  .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc((100% - 1rem) / 2); gap: 1rem; overflow-y: auto; scrollbar-width: none; }
+  .card { position: relative; display: flex; flex-direction: column; padding: 1.1rem 1.3rem 0; border-radius: 1.5rem; overflow: hidden;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); min-width: 0; }
+  .card .nm { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
+  .card .nm b { font-size: 1.35rem; font-weight: 600; white-space: nowrap; }
+  .card .nm small { font-size: 1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .px { font-size: 2.5rem; font-weight: 400; margin-top: .3rem; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .card .px u { text-decoration: none; font-size: 1.5rem; color: var(--muted); margin-left: .2rem; }
+  .card .ch { font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card .ch span { font-weight: 400; color: var(--muted); font-size: 1rem; margin-left: .4rem; }
+  .up { color: var(--good); } .down { color: var(--hot); } .flat { color: var(--muted); }
+  .card svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; }
+  .card .err { color: var(--muted); font-size: 1.1rem; margin-top: .8rem; }
+  .card .x { position: absolute; top: .7rem; right: .7rem; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: 1.3rem; z-index: 2; }
+  .card .mv { position: absolute; bottom: .7rem; right: .7rem; display: flex; gap: .4rem; z-index: 2; }
+  .card .mv button { width: 3rem; height: 3rem; padding: 0; border-radius: .8rem; font-size: 1.2rem; }
+  .editing .card svg, .editing .card .ch, .editing .card .err { display: none; }
+  .editing .card .px { font-size: 2rem; }
+  .editing .card .nm { padding-right: 3.2rem; }
+  /* adding */
+  #add { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr); gap: 1.6rem; }
+  .grp { display: flex; flex-direction: column; gap: .5rem; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .pick { display: flex; align-items: center; gap: .8rem; text-align: left; padding: .6rem .9rem; border-radius: 1rem; font-size: 1.2rem; flex: none; }
+  .pick small { color: var(--muted); font-size: .95rem; margin-left: auto; white-space: nowrap; }
+  .pick.on { border-color: rgba(74,222,128,.55); background: rgba(74,222,128,.1); }
+  .pick.on::before { content: "✓"; color: var(--good); font-weight: 700; }
+  .custom { display: flex; flex-direction: column; gap: .7rem; }
+  .custom p { color: var(--muted); font-size: 1.05rem; line-height: 1.4; }
+  .row2 { display: flex; gap: .6rem; } .row2 input { flex: 1; min-width: 0; }
+  input { font: inherit; font-size: 1.3rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: .9rem; padding: .55rem .9rem; outline: none; text-transform: uppercase; }
+  input:focus { border-color: rgba(255,255,255,.6); }
+  .row2 button { font-size: 1.15rem; padding: .5rem 1rem; border-radius: .9rem; }
+  .msg { min-height: 1.3rem; font-size: 1.05rem; color: var(--hot); }
+  .note { font-size: .95rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+  <h1>Finance</h1>
+  <header><span class="when" id="when"></span><button id="edit">Edit</button></header>
+  <div class="grid" id="grid"></div>
+  <section id="add" hidden>
+    <div class="grp" id="g0"></div><div class="grp" id="g1"></div><div class="grp" id="g2"></div>
+    <div class="custom">
+      <div class="eyebrow">Something else</div>
+      <p>Any two currencies, like USD/TRY or EUR/JPY:</p>
+      <div class="row2"><input id="fx" placeholder="USD/TRY" maxlength="7"><button data-k="fx">Add</button></div>
+      <p>Any coin on Binance, by its short code:</p>
+      <div class="row2"><input id="bn" placeholder="AVAX" maxlength="12"><button data-k="bn">Add</button></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+  <div class="note">Prices from Truncgil, Binance and the European Central Bank. They can be a few minutes late. Not investment advice.</div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  let editing = false, data = null;
+  function money(v) {
+    const d = v >= 1000 ? 0 : v >= 100 ? 2 : v >= 1 ? (v < 10 ? 4 : 2) : 5;
+    return v.toLocaleString(undefined, { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d });
+  }
+  function spark(vals, cls) {
+    if (!vals || vals.length < 2) return "";
+    const lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, n = vals.length - 1;
+    const pts = vals.map((v, i) => `${(i / n * 100).toFixed(2)},${(36 - (v - lo) / r * 30).toFixed(2)}`).join(" ");
+    const col = cls === "down" ? "248,113,113" : cls === "up" ? "74,222,128" : "160,170,185";
+    return `<svg viewBox="0 0 100 40" preserveAspectRatio="none"><polygon points="0,40 ${pts} 100,40" fill="rgba(${col},.12)"/>` +
+      `<polyline points="${pts}" fill="none" stroke="rgb(${col})" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+  function render(d) {
+    data = d;
+    $("when").textContent = d.items.length ? "updated " + d.time : "";
+    $("grid").innerHTML = d.items.map((x, i) => {
+      const cls = x.change == null ? "flat" : x.change > 0.005 ? "up" : x.change < -0.005 ? "down" : "flat";
+      const arrow = cls === "up" ? "▲" : cls === "down" ? "▼" : "•";
+      return `<div class="card" data-i="${i}">` +
+        `<div class="nm"><b>${esc(x.name)}</b><small>${esc(x.detail)}</small></div>` +
+        (x.error ? `<div class="err">${esc(x.error)}</div>` :
+          `<div class="px">${x.unit === "$" || x.unit === "£" || x.unit === "¥" ? `<u>${x.unit}</u>` : ""}${money(x.price)}${x.unit === "₺" ? "<u>₺</u>" : ""}</div>` +
+          (x.change != null ? `<div class="ch ${cls}">${arrow} ${Math.abs(x.change).toFixed(2)}%<span>${esc(x.change_when || "")}</span></div>` : "") +
+          (x.spark && x.spark.length > 1 ? spark(x.spark, cls) : `<div class="err" style="margin-top:auto;margin-bottom:1rem;font-size:1rem">The chart fills in while EdgeDeck runs</div>`)) +
+        (editing ? `<button class="x" data-rm="${i}">✕</button><div class="mv"><button data-mv="${i}" data-d="-1">◀</button><button data-mv="${i}" data-d="1">▶</button></div>` : "") +
+        `</div>`;
+    }).join("") || `<div class="note" style="grid-column:1/-1;align-self:center">Nothing to show. Tap Edit to pick what to follow.</div>`;
+    $("grid").querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => save(ids().filter((_, j) => j !== +b.dataset.rm)));
+    $("grid").querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => {
+      const l = ids(), i = +b.dataset.mv, j = i + +b.dataset.d;
+      if (j < 0 || j >= l.length) return;
+      [l[i], l[j]] = [l[j], l[i]]; save(l);
+    });
+  }
+  const ids = () => data.items.map((x) => x.id);
+  async function save(list) { try { render(await edgedeck.call("set", { items: list })); if (editing) catalog(); } catch {} }
+  async function catalog() {
+    const c = await edgedeck.call("catalog");
+    c.groups.forEach((g, n) => {
+      $("g" + n).innerHTML = `<div class="eyebrow">${esc(g.name)}</div>` + g.items.map((x) =>
+        `<button class="pick ${x.on ? "on" : ""}" data-id="${x.id}">${esc(x.name)}<small>${esc(x.detail)}</small></button>`).join("");
+    });
+    document.querySelectorAll(".pick").forEach((b) => b.onclick = () => {
+      const l = ids(), id = b.dataset.id;
+      save(l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
+    });
+  }
+  $("edit").onclick = () => {
+    editing = !editing;
+    document.body.classList.toggle("editing", editing);
+    $("edit").classList.toggle("on", editing); $("edit").textContent = editing ? "Done" : "Edit";
+    $("grid").style.flex = editing ? "0 0 auto" : ""; $("grid").style.gridAutoRows = editing ? "8.4rem" : "";
+    $("grid").style.maxHeight = editing ? "17.8rem" : "";
+    $("add").hidden = !editing;
+    if (data) render(data);
+    if (editing) catalog();
+  };
+  document.querySelectorAll(".row2 button").forEach((b) => b.onclick = async () => {
+    const inp = $(b.dataset.k); $("msg").textContent = "";
+    if (!inp.value.trim()) return;
+    b.disabled = true;
+    try { render(await edgedeck.call("add_custom", { kind: b.dataset.k, code: inp.value })); inp.value = ""; catalog(); }
+    catch (e) { $("msg").textContent = e.message; }
+    b.disabled = false;
+  });
+  async function load() { if (editing) return; try { render(await edgedeck.call("quotes")); } catch (e) { $("when").textContent = e.message; } }
+  load(); setInterval(load, 30000);
+  if (location.hash === "#edit") $("edit").click();  // developer aid
+</script>
+</body>
+</html>

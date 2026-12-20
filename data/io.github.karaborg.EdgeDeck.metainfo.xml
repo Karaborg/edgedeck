@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.11.0" date="2026-12-20">
+      <description><p>Pick what the middle of the panel shows by default: the system monitor or any plugin (Settings → Behaviour). New plugin: Finance, with currencies, Turkish gold, crypto and BIST 100 and how they moved. New plugin: Leagues, with tables, this week's matches, live scores, your teams' next and last games, and a popup at kick-off.</p></description>
+    </release>
     <release version="0.10.1" date="2026-12-20">
       <description><p>Shut down and Restart now show what's happening while your apps close, and offer "Hold to force" if one keeps the computer waiting. Servers: SSH logins work (the connection path was too long) and node_exporter shows CPU. Audio: clearer box edges and columns that always fit.</p></description>
     </release>

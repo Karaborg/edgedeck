@@ -239,6 +239,13 @@ function bindFields() {
   const op = $("card_opacity");
   op.value = cfg.card_opacity ?? 80; $("card-op-v").textContent = op.value + "%";
   op.addEventListener("input", () => { cfg.card_opacity = +op.value; $("card-op-v").textContent = op.value + "%"; markDirty(); });
+  fetch("/api/plugins").then((r) => r.json()).catch(() => []).then((list) => {
+    const sel = $("home_screen");
+    sel.innerHTML = `<option value="system">System monitor</option>` +
+      list.filter((p) => p.enabled).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    sel.value = cfg.home_screen && [...sel.options].some((o) => o.value === cfg.home_screen) ? cfg.home_screen : "system";
+    sel.onchange = () => { cfg.home_screen = sel.value; markDirty(); };
+  });
   $("idle_home").value = String(cfg.idle_home ?? 60);
   $("idle_home").onchange = () => { cfg.idle_home = +$("idle_home").value; markDirty(); };
   $("orientation").value = cfg.orientation || "auto";

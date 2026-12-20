@@ -720,7 +720,18 @@ async function answerAlert(action) {
 $("notify-close").addEventListener("click", (e) => { e.stopPropagation(); answerAlert("close"); });
 
 /* ───────── middle panel: system ⇄ apps, plugins ───────── */
-let CPAGES = ["system"], cPage = 0, openPlugin = null;
+let CPAGES = ["system"], cPage = 0, openPlugin = null, PLUGINS = [];
+// The main view: the system monitor, or a plugin the user picked in the settings (Steam, Finance…)
+function homePlugin() {
+  const h = CFG.home_screen || "system";
+  return h !== "system" && PLUGINS.some((p) => p.id === h) ? h : null;
+}
+function goHome() {
+  const h = homePlugin();
+  if (!h) { if (openPlugin) closePluginView(); showCenterPage(0); return; }
+  showCenterPage(1);
+  if (openPlugin !== h) openPluginView(h);
+}
 function showCenterPage(i) {
   cPage = Math.max(0, Math.min(CPAGES.length - 1, i));
   $("ctrack").style.transform = `translateX(-${cPage * 100}%)`;
@@ -736,11 +747,16 @@ async function setupPlugins() {
   try { list = (await fetch("/api/plugins").then((r) => r.json())).filter((p) => p.enabled); } catch {}
   CPAGES = list.length ? ["system", "apps"] : ["system"];
   $("apps-page").hidden = !list.length;
-  $("plug-grid").innerHTML = list.map((p) => `<button class="plug-tile" data-id="${esc(p.id)}">` +
+  PLUGINS = list;
+  $("plug-grid").innerHTML = `<button class="plug-tile" data-id="system"><svg class="sys-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg>` +
+    `<b>System monitor</b><span>CPU, GPU, memory, disks and network</span></button>` + list.map((p) => `<button class="plug-tile" data-id="${esc(p.id)}">` +
     `${pluginIcon(p)}` +
     `<b>${esc(p.name)}</b><span>${esc(p.description)}</span></button>`).join("");
-  $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => { if (!cSwiped) openPluginView(t.dataset.id); }));
-  showCenterPage(0);
+  $("plug-grid").querySelectorAll(".plug-tile").forEach((t) => t.addEventListener("click", () => {
+    if (cSwiped) return;
+    if (t.dataset.id === "system") showCenterPage(0); else openPluginView(t.dataset.id);
+  }));
+  goHome();
   const [want, extra] = (new URLSearchParams(location.hash.slice(1)).get("open") || "").split(":");  // developer aid, see app.py
   if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
   if (want === "apps" && list.length) showCenterPage(1);
@@ -799,8 +815,8 @@ setInterval(() => {
   const secs = CFG.idle_home ?? 60;
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
   if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
-  if (openPlugin) closePluginView();
-  if (cPage !== 0) showCenterPage(0);
+  const h = homePlugin();
+  if (h ? (openPlugin !== h || cPage !== 1) : (openPlugin || cPage !== 0)) goHome();
   if (sidePage !== 0) showSidePage(0);
 }, 2000);
 

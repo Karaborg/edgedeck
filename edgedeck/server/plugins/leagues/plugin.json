@@ -1,0 +1,9 @@
+{
+  "id": "leagues",
+  "name": "Leagues",
+  "description": "League tables, this week's matches and live scores, and your teams' next and last games.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network"],
+  "default_on": true
+}

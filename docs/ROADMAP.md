@@ -47,6 +47,12 @@ Each would be a tile on the Apps page and fill the middle panel when opened.
 | **Speed test** | Download, upload and ping, with a history graph. | Runs from the host service against a public speed-test service (e.g. Cloudflare's), no account needed. |
 | **DNS leak test** | Shows which DNS servers really answer your lookups (and their provider and country), so you can check that a VPN or your own DNS (e.g. Pi-hole) isn't being bypassed. | Look up a few unique random names under a test domain whose name server records who asked (a public leak-test service with an API, e.g. bash.ws). The resolvers it saw are the ones you use. Flags a leak when they belong to your ISP while a VPN is on, or when they differ from the DNS you set. |
 
+### Done since
+
+- **Finance** (v0.11.0): currencies, Turkish gold, crypto, BIST 100 from Truncgil, Binance and the ECB.
+- **Leagues** (v0.11.0): ESPN's public scoreboard data; tables, matches, followed teams, a popup at kick-off.
+- **Main view** (v0.11.0): any plugin can be the panel's default middle view.
+
 ### Even more plugin ideas
 
 | Plugin | What it does | Notes |
