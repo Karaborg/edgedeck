@@ -1,0 +1,61 @@
+name: Works on my setup / doesn't work
+description: Tell how EdgeDeck runs on your computer, even if everything worked
+labels: [setup report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        EdgeDeck is tested on Bazzite with KDE Plasma, Wayland and an NVIDIA card. Reports from other setups help a lot.
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - Everything I tried works
+        - Mostly works, some things don't
+        - Doesn't start or is unusable
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distro and version
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop and session
+      placeholder: "GNOME 49, Wayland"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen
+      placeholder: "Xeneon Edge, a portable touch monitor, an ordinary second monitor…"
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked?
+      options:
+        - label: Opens full screen on the right screen
+        - label: Touch works (tap, swipe, hold)
+        - label: CPU and memory stats
+        - label: GPU stats
+        - label: Temperatures
+        - label: Media controls and cover art
+        - label: App buttons open apps
+        - label: Device batteries
+        - label: Sleep / restart / shut down
+  - type: textarea
+    id: notes
+    attributes:
+      label: What didn't work, or anything else
+      description: A photo of the panel helps. Remove anything private first.

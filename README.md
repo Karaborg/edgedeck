@@ -229,6 +229,9 @@ docs/                    guides, screenshots and the roadmap
 
 Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Plans and plugin ideas are in the [roadmap](docs/ROADMAP.md).
 
+The easiest way to help: try EdgeDeck on your setup and [tell how it went](https://github.com/Karaborg/edgedeck/issues/new?template=setup-report.yml),
+especially on GNOME, X11, or with an AMD or Intel graphics card ([open testing issues](https://github.com/Karaborg/edgedeck/labels/needs%20testing)).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

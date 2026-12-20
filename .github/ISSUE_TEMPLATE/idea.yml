@@ -1,0 +1,16 @@
+name: Idea or plugin request
+description: Suggest a feature or a plugin
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What should it do, and when would you use it? Check the roadmap (docs/ROADMAP.md) first, it may already be planned.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it work?
+      description: Optional. An app, API or command it could use, or a picture of how it could look.

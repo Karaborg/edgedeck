@@ -1,0 +1,57 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A photo or screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: EdgeDeck version
+      description: Shown under the name at the top of the Settings window.
+      placeholder: "0.12.8"
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distro and version
+      placeholder: "Bazzite 43, Ubuntu 24.04, Fedora 43…"
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Desktop
+      options: [KDE Plasma, GNOME, Hyprland, Sway, Cinnamon, Xfce, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: Session
+      options: [Wayland, X11, Not sure]
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+      placeholder: "NVIDIA RTX 4070, AMD RX 7800 XT, Intel Arc…"
+  - type: input
+    id: screen
+    attributes:
+      label: Screen EdgeDeck runs on
+      placeholder: "Xeneon Edge, upright; a 1080p second monitor…"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The service log is at `~/.var/app/io.github.karaborg.EdgeDeck/cache/edgedeck/service.log`. If the app itself
+        misbehaves, also run `flatpak run io.github.karaborg.EdgeDeck` in a terminal and paste what it prints.
+        Check it first and remove anything private (addresses, names, keys).
+      render: text

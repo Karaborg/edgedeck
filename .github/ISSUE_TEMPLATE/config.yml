@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/Karaborg/edgedeck/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: Try the live demo
+    url: https://karaborg.github.io/edgedeck/
+    about: The real panel with sample data, in your browser.
