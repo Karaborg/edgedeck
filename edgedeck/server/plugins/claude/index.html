@@ -39,6 +39,9 @@
   #setup { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 1rem; padding: 0 10rem; justify-content: center; }
   #setup p { font-size: 1.25rem; line-height: 1.5; color: var(--muted); } #setup p b { color: var(--text); font-weight: 500; }
   #setup button.primary { align-self: flex-start; font-size: 1.4rem; padding: .9rem 1.8rem; }
+  .rc { display: flex; align-items: center; gap: 1.2rem; padding: .9rem 1.1rem; border-radius: 1.3rem; background: rgba(240,136,106,.1); border: 1px solid rgba(240,136,106,.4); flex: none; }
+  .rc div { flex: 1; min-width: 0; } .rc b { font-weight: 600; font-size: 1.2rem; } .rc span { display: block; font-size: 1.02rem; color: var(--muted); margin-top: .2rem; } .rc span b { font-size: inherit; color: var(--text); }
+  .rc button { flex: none; font-size: 1.2rem; padding: .7rem 1.3rem; }
   .err { color: var(--hot); font-size: 1.1rem; min-height: 1.3rem; }
 </style>
 </head>
@@ -50,10 +53,14 @@
       that reads your usage limits; if you already have a status line, it keeps showing it. <b>Disconnect</b> takes it all out again.</p>
     <p>A permission request is only answered when you tap Allow or Deny here. If you don't, or EdgeDeck isn't running, Claude Code
       asks you on the computer as usual. New sessions pick this up; restart open ones.</p>
-    <button class="primary" id="connect">Connect to Claude Code</button>
+    <div style="display:flex;gap:1rem"><button class="primary" id="connect">Connect to Claude Code</button>
+      <button id="open2">Open claude.ai/code (Remote Control)</button></div>
     <div class="err" id="err"></div>
   </section>
-  <div class="col" id="left" hidden><div class="eyebrow">Sessions</div><div class="list" id="sessions"></div></div>
+  <div class="col" id="left" hidden>
+    <div class="rc"><div><b>Continue a conversation here</b><span>Turn on <b>Remote Control</b> for the session in the Claude app, then open it here.
+      Tap the page to type with your keyboard.</span></div><button class="primary" id="open">Open claude.ai/code</button></div>
+    <div class="eyebrow">Sessions</div><div class="list" id="sessions"></div></div>
   <div class="col" id="right" hidden>
     <div class="eyebrow">Usage limits</div>
     <div id="usage"></div>
@@ -96,6 +103,7 @@
     document.querySelectorAll(".tog").forEach((t) => t.classList.toggle("on", !!o.settings[t.dataset.k]));
   }
   const call = async (a, p) => { try { render(await edgedeck.call(a, p)); $("err").textContent = ""; } catch (e) { $("err").textContent = e.message; } };
+  $("open").onclick = $("open2").onclick = () => edgedeck.openSite("claude");
   $("connect").onclick = () => call("connect", { usage: true });
   $("disconnect").onclick = () => call("disconnect");
   $("wait").onchange = () => call("settings", { wait: +$("wait").value });

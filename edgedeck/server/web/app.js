@@ -516,7 +516,7 @@ function renderDisks(disks) {
     row.querySelector("span").title = x.label;
     const bar = row.querySelector("i");
     bar.style.width = `${p}%`;
-    bar.style.background = p > 90 ? "var(--hot)" : p > 75 ? "var(--warn)" : "#fbbf24";
+    bar.style.background = p > 90 ? "var(--hot)" : p > 75 ? "var(--warn)" : "var(--disk)";
     row.querySelector("b").textContent = `${fmtGB(x.total - x.used)} GB free`;
   });
   dots($("disk-dots"), diskPages, diskPage);
@@ -746,7 +746,17 @@ function openSystemView() {
 function closeSystemView() { $("sys-slot").hidden = true; if (!openPlugin) $("plug-home").hidden = false; }
 $("sys-back").addEventListener("click", closeSystemView);
 $("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCenterPage(cPage === 0 ? 1 : 0); });
+// A real website over the middle of the panel, drawn by the app (not in the page): only sites the app
+// knows, and only for the plugin they belong to.
+const SITE_OF = { claude: "claude" };
+function openSite(pid, site) {
+  if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
+  const r = $("cpager").getBoundingClientRect();
+  window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, rect: { x: r.left, y: r.top, w: r.width, h: r.height } }));
+}
+function closeSite() { window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
+  closeSite();
   if (openPlugin) closePluginView();
   if (!$("sys-slot").hidden) closeSystemView();
   showCenterPage(0);
@@ -784,6 +794,7 @@ async function setupPlugins() {
   if (want === "apps" && list.length) showCenterPage(1);
   if (want === "system" && list.length) { showCenterPage(1); openSystemView(); }
   if (want === "devices") setTimeout(() => showSidePage(PAGES.indexOf("devices")), 300);
+  if (want === "site") setTimeout(() => openSite(extra, extra), 1500);  // e.g. site:claude
   if (want === "power") showPower(extra || "shutdown");  // shows the screen only, sends nothing
 }
 function openPluginView(id, extra) {
@@ -808,6 +819,7 @@ window.addEventListener("message", async (e) => {
   if (e.data.edgedeck === "hello") { frame.contentWindow.postMessage({ edgedeck: "theme", vars: edgedeckThemeVars(CFG.theme, CFG) }, "*"); return; }
   if (e.data.edgedeck === "swipe") { if (isHome && cPage === 0 && e.data.dir === "left" && CPAGES.length > 1) showCenterPage(1); return; }
   if (e.data.edgedeck === "close") { if (!isHome) closePluginView(); return; }
+  if (e.data.edgedeck === "site") { openSite(isHome ? homeId : openPlugin, e.data.site); return; }
   if (e.data.edgedeck !== "call") return;
   const pid = isHome ? homeId : openPlugin, { seq, action, payload } = e.data;
   let reply;

@@ -53,5 +53,7 @@
       });
     },
     close() { window.parent.postMessage({ edgedeck: "close" }, "*"); },
+    // open this plugin's website over the panel (the app decides which sites a plugin may open)
+    openSite(site) { window.parent.postMessage({ edgedeck: "site", site }, "*"); },
   };
 })();

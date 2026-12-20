@@ -2,6 +2,7 @@
   --cpu: #5eead4;
   --gpu: #a78bfa;
   --ram: #fdba74;
+  --disk: #fbbf24;
   --bg: #07080c;
   --card-rgb: 10, 12, 18;  /* set by the theme */
   --card: rgba(var(--card-rgb), var(--card-a));  /* opacity is a setting */

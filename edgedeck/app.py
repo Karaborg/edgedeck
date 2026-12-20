@@ -275,13 +275,91 @@ class EdgeDeck(Gtk.Application):
         win = Gtk.ApplicationWindow(application=self, title="EdgeDeck Panel")
         win.set_decorated(False)
         win.set_deletable(False)
-        web = self.make_web()
+        ucm = WebKit.UserContentManager()
+        ucm.register_script_message_handler("edgedeck", None)
+        ucm.connect("script-message-received::edgedeck", self.on_panel_message)
+        web = self.make_web(ucm)
         # developer aid: EDGEDECK_OPEN=<plugin id> opens that plugin when the panel starts
         extra = f"&open={os.environ['EDGEDECK_OPEN']}" if os.environ.get("EDGEDECK_OPEN") else ""
         web.load_uri(self.url() + extra)
-        win.set_child(web)
+        self.overlay = Gtk.Overlay(child=web)
+        win.set_child(self.overlay)
         win.connect("close-request", lambda *a: True)  # the panel can't be closed by accident
         return win
+
+    # ---------- a real website over the middle of the panel (e.g. claude.ai/code) ----------
+    # Only these sites, chosen here, never by a page: a plugin asks for one by name.
+    SITES = {"claude": ("https://claude.ai/code", "Claude")}
+    SITE_HOSTS = ("claude.ai", "claude.com", "anthropic.com", "accounts.google.com", "google.com", "gstatic.com",
+                  "googleusercontent.com", "appleid.apple.com", "apple.com")
+
+    def on_panel_message(self, ucm, value):
+        try:
+            msg = json.loads(value.to_string())
+        except Exception:
+            return
+        if msg.get("type") == "site" and msg.get("site") in self.SITES:
+            r = msg.get("rect") or {}
+            self.open_site(msg["site"], *(int(max(0, float(r.get(k, 0)))) for k in ("x", "y", "w", "h")))
+        elif msg.get("type") == "site_close":
+            self.close_site()
+
+    def allowed_host(self, uri):
+        host = (GLib.Uri.peek_scheme(uri) in ("https",) and GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host()) or ""
+        return any(host == h or host.endswith("." + h) for h in self.SITE_HOSTS)
+
+    def open_site(self, name, x, y, w, h):
+        url, title = self.SITES[name]
+        if not getattr(self, "site_box", None):
+            data = os.path.join(GLib.get_user_data_dir(), "edgedeck", "web")
+            cache = os.path.join(GLib.get_user_cache_dir(), "edgedeck", "web")
+            session = WebKit.NetworkSession.new(data, cache)  # keeps the sign-in between restarts
+            session.get_cookie_manager().set_persistent_storage(os.path.join(data, "cookies.sqlite"),
+                                                                WebKit.CookiePersistentStorage.SQLITE)
+            view = WebKit.WebView(network_session=session)
+            view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
+            view.connect("decide-policy", self.on_site_policy)
+            view.connect("create", lambda v, action: (v.load_uri(action.get_request().get_uri()), None)[1])  # sign-in popups open in place
+            bar = Gtk.Box(spacing=8)
+            bar.add_css_class("toolbar")
+            back = Gtk.Button(label="‹  Back to EdgeDeck")
+            back.connect("clicked", lambda *a: self.close_site())
+            reload_ = Gtk.Button(label="Reload")
+            reload_.connect("clicked", lambda *a: view.reload())
+            self.site_title = Gtk.Label(xalign=0, hexpand=True)
+            bar.append(back); bar.append(self.site_title); bar.append(reload_)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.append(bar)
+            view.set_vexpand(True)
+            box.append(view)
+            box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
+            self.site_box, self.site_view, self.site_name = box, view, None
+            self.overlay.add_overlay(box)
+        self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
+        self.site_box.set_size_request(w, h)
+        self.site_title.set_label(title)
+        if self.site_name != name:
+            self.site_view.load_uri(url)
+            self.site_name = name
+        self.site_box.set_visible(True)
+        self.site_view.grab_focus()
+
+    def close_site(self):
+        if getattr(self, "site_box", None):
+            self.site_box.set_visible(False)
+
+    def on_site_policy(self, view, decision, kind):
+        if kind not in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):
+            return False
+        action = decision.get_navigation_action()
+        uri = action.get_request().get_uri()
+        # Only links you tap (not the site's own frames, e.g. its bot check) are kept to the allowed sites
+        tapped = kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION or action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED
+        if not tapped or uri.startswith(("about:", "blob:", "data:")) or self.allowed_host(uri):
+            return False
+        decision.ignore()  # anything else opens in your normal browser
+        Gtk.UriLauncher.new(uri).launch(self.panel, None, None, None)
+        return True
 
     def show_settings(self, first_run=False):
         if self.settings:

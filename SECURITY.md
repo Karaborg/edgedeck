@@ -21,6 +21,9 @@ EdgeDeck runs a small service on your computer, so here is what it does and does
   puts your own status line back. A permission request is only answered when you tap Allow or Deny on the
   panel; with no tap, or with EdgeDeck closed, Claude Code asks you as usual. Session snippets (your last
   prompt and Claude's last reply, shortened) stay in the plugin's folder for three days.
+- Websites on the panel: the app can show claude.ai/code over the middle of the panel (Claude Code plugin). The
+  list of sites is fixed in the app, a plugin can only ask for its own, and links to other sites open in your
+  normal browser. Its sign-in is kept in EdgeDeck's own folder (`~/.var/app/io.github.karaborg.EdgeDeck/data/edgedeck/web`).
 - Notifications plugin: it watches desktop notifications over D-Bus (only listening, unless you let it show
   them because nothing else does). Notifications stay in memory only and are never written to disk.
 - Network access: weather from Open-Meteo, and the update check/download from GitHub releases.
