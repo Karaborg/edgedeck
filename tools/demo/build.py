@@ -13,6 +13,35 @@ ROOT = os.path.join(HERE, "..", "..")
 WEB = os.path.join(ROOT, "edgedeck", "server", "web")
 PLUGINS = os.path.join(ROOT, "edgedeck", "server", "plugins")
 SKIP_PLUGINS = {"steam"}  # reads a real game library
+SITE = "https://karaborg.github.io/edgedeck/"
+REPO = "https://github.com/Karaborg/edgedeck"
+# Google Search Console's "HTML tag" verification code (the content="..." value), empty when not used.
+GOOGLE_VERIFY = ""
+TITLE = "EdgeDeck: touch-screen control panel for Linux (Corsair Xeneon Edge) · Live demo"
+DESC = ("Free, open source control panel for a touch screen or second monitor on Linux, made for the Corsair "
+        "Xeneon Edge: system stats, media, app buttons, Steam, OBS, audio mixer and more plugins. "
+        "Try the live demo with sample data.")
+HEAD = f"""<meta name="description" content="{DESC}">
+<link rel="canonical" href="{SITE}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EdgeDeck">
+<meta property="og:title" content="{TITLE}">
+<meta property="og:description" content="{DESC}">
+<meta property="og:url" content="{SITE}">
+<meta property="og:image" content="{SITE}social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EdgeDeck",
+"applicationCategory":"UtilitiesApplication","operatingSystem":"Linux","description":"{DESC}",
+"offers":{{"@type":"Offer","price":"0","priceCurrency":"USD"}},"license":"https://opensource.org/licenses/MIT",
+"url":"{SITE}","downloadUrl":"{REPO}/releases/latest","codeRepository":"{REPO}","image":"{SITE}social-preview.png"}}</script>
+""" + (f'<meta name="google-site-verification" content="{GOOGLE_VERIFY}">\n' if GOOGLE_VERIFY else "")
+# For people and crawlers without JavaScript: what this is, and where to get it.
+NOSCRIPT = f"""<noscript><div style="max-width:40rem;margin:4rem auto;font:16px/1.5 sans-serif;color:#dde">
+<h1>EdgeDeck</h1><p>{DESC}</p><p>This live demo needs JavaScript.
+Code, downloads and screenshots: <a href="{REPO}" style="color:#8af">{REPO}</a></p></div></noscript>
+"""
 
 
 def main(out):
@@ -31,6 +60,7 @@ def main(out):
                 shutil.copy(os.path.join(PLUGINS, pid, f), dest)
         page = os.path.join(dest, "index.html")
         s = open(page).read().replace('"/plugin-sdk.css"', '"../../plugin-sdk.css"').replace('"/plugin-sdk.js"', '"../../plugin-sdk.js"')
+        s = s.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)  # only meant inside the panel
         open(page, "w").write(s)
     shutil.copytree(os.path.join(HERE, "icons"), os.path.join(out, "icons"))
     fixtures = json.load(open(os.path.join(HERE, "fixtures.json")))
@@ -49,11 +79,17 @@ def main(out):
                     ("`/plugins/${encodeURIComponent(p.id)}", "`plugins/${encodeURIComponent(p.id)}"),
                     ("`/plugins/${encodeURIComponent(id)}", "`plugins/${encodeURIComponent(id)}")])
     edit("index.html", [('<script src="themes.js"></script>', '<script src="themes.js"></script>\n<script src="demo-data.js"></script>\n<script src="demo.js"></script>'),
-                        ("<title>", "<meta name=\"description\" content=\"EdgeDeck: turn a touch screen into a control panel for your Linux desktop. Live demo with sample data.\">\n<title>")])
+                        ("<title>EdgeDeck Panel</title>", HEAD + f"<title>{TITLE}</title>"),
+                        ("<body>", "<body>\n" + NOSCRIPT)])
     with open(os.path.join(out, "demo-data.js"), "w") as f:
         f.write("window.DEMO = " + json.dumps(fixtures, separators=(",", ":")) + ";\n")
     shutil.copy(os.path.join(HERE, "demo.js"), out)
     shutil.copy(os.path.join(HERE, "edge.html"), out)
+    edit("edge.html", [("<title>", f'<meta name="description" content="{DESC}">\n<link rel="canonical" href="{SITE}">\n<title>')])
+    shutil.copy(os.path.join(ROOT, "docs", "images", "social-preview.png"), out)
+    with open(os.path.join(out, "sitemap.xml"), "w") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                f"  <url><loc>{SITE}</loc></url>\n</urlset>\n")
     open(os.path.join(out, ".nojekyll"), "w").close()
     print("demo site in", out)
 
