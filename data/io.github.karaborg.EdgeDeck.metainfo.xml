@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.10.0" date="2026-12-20">
+      <description><p>New plugin: Servers. Watch your own machines (Raspberry Pi, NAS, home server) over SSH (password or key) or node_exporter: CPU, memory, temperature, disk, load, uptime, Raspberry Pi power warnings, and a popup when one stops answering or runs hot.</p></description>
+    </release>
     <release version="0.9.0" date="2026-12-20">
       <description><p>New plugin: Audio. Every output and microphone with its own volume and mute, which one is in use, and each app's volume and which output it plays on.</p></description>
     </release>

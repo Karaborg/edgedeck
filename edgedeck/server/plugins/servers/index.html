@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  [hidden] { display: none !important; }
+  body { position: relative; }
+  h1 { position: absolute; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
+  #addbtn { position: absolute; top: 1.1rem; right: 1.6rem; padding: .6rem 1.2rem; font-size: 1.2rem; z-index: 2; }
+  #grid { position: absolute; inset: 0; padding: 4.6rem 2.4rem 2.6rem 6.4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); grid-auto-rows: min-content; gap: 1.2rem; overflow: auto; scrollbar-width: none; }
+  .dev { position: relative; padding: 1.3rem 1.5rem; border-radius: 1.6rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); display: flex; flex-direction: column; gap: .9rem; }
+  .dev.down { border-color: rgba(248,113,113,.5); }
+  .top { display: flex; align-items: center; gap: .8rem; }
+  .dot { width: 1rem; height: 1rem; border-radius: 50%; background: var(--good); box-shadow: 0 0 .8rem var(--good); flex: none; }
+  .down .dot { background: var(--hot); box-shadow: 0 0 .8rem var(--hot); } .wait .dot { background: var(--muted); box-shadow: none; }
+  .top b { font-size: 1.6rem; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top small { color: var(--muted); font-size: 1.05rem; }
+  .rm { padding: .2rem .7rem; font-size: 1.1rem; }
+  .sub { color: var(--muted); font-size: 1.1rem; margin-top: -.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+  .s small { color: var(--muted); font-size: 1.05rem; } .s b { display: block; font-size: 2.2rem; font-weight: 400; }
+  .bars { display: flex; flex-direction: column; gap: .55rem; }
+  .bar { display: grid; grid-template-columns: 5rem 1fr 9rem; gap: .8rem; align-items: center; font-size: 1.1rem; color: var(--muted); }
+  .bar div { height: .6rem; border-radius: 1rem; background: rgba(255,255,255,.08); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--gpu); border-radius: 1rem; }
+  .bar span { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .warn { font-size: 1.1rem; color: var(--warn); } .err { font-size: 1.15rem; color: var(--hot); }
+  .empty { color: var(--muted); font-size: 1.4rem; line-height: 1.5; max-width: 60rem; }
+  /* add form */
+  #add { position: absolute; inset: 0; z-index: 3; background: rgba(8,10,14,.92); display: flex; justify-content: center; align-items: center; }
+  .form { width: 62rem; max-width: 92%; display: flex; flex-direction: column; gap: .9rem; }
+  .form .row { display: flex; gap: .8rem; } .form .row > * { flex: 1; min-width: 0; }
+  input, select { font: inherit; font-size: 1.35rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .75rem 1rem; outline: none; color-scheme: dark; }
+  input:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.4rem rgba(255,255,255,.15); }
+  .seg { display: flex; gap: .5rem; } .seg button { flex: 1; font-size: 1.2rem; } .seg button.on { background: rgba(167,139,250,.2); border-color: var(--gpu); }
+  .hint { color: var(--muted); font-size: 1.05rem; line-height: 1.45; }
+  .btns { display: flex; gap: .8rem; } .btns button { flex: 1; font-size: 1.4rem; padding: .9rem; }
+  .msg { color: var(--hot); font-size: 1.2rem; min-height: 1.4rem; }
+</style>
+</head>
+<body>
+  <h1>Servers</h1>
+  <button id="addbtn">+ Add device</button>
+  <div id="grid"></div>
+  <div id="add" hidden>
+    <div class="form">
+      <div class="eyebrow">Add a device</div>
+      <div class="seg" id="kind"><button data-k="ssh" class="on">SSH</button><button data-k="node_exporter">node_exporter</button></div>
+      <input id="f-name" placeholder="Name, e.g. Raspberry Pi" maxlength="30">
+      <div id="ssh-fields" class="form" style="width:100%">
+        <div class="row"><input id="f-host" placeholder="Address, e.g. 192.168.1.20"><input id="f-user" placeholder="User, e.g. pi"><input id="f-port" placeholder="Port (22)" style="flex:.4"></div>
+        <div class="seg" id="auth"><button data-a="password" class="on">Password</button><button data-a="key">Key file</button><button data-a="agent">Key already set up</button></div>
+        <input id="f-pass" type="password" placeholder="SSH password">
+        <div id="key-row" hidden><button id="f-keybtn">Choose private key file…</button> <span class="hint" id="f-keyok"></span><input type="file" id="f-key" hidden></div>
+        <div class="hint">EdgeDeck runs a small read-only script on the device (no install): /proc, df and, on a Raspberry Pi, vcgencmd.
+          The password or key stays on this computer, only in EdgeDeck's folder.</div>
+      </div>
+      <div id="ne-fields" hidden><input id="f-url" placeholder="Address of node_exporter, e.g. 192.168.1.20:9100" style="width:100%">
+        <div class="hint" style="margin-top:.6rem">For devices that run Prometheus node_exporter. Nothing to log in to.</div></div>
+      <div class="msg" id="f-msg"></div>
+      <div class="btns"><button id="f-cancel">Cancel</button><button class="primary" id="f-go">Connect and add</button></div>
+    </div>
+  </div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const GB = 1024 ** 3, gb = (b) => b == null ? "—" : b >= 100 * GB ? Math.round(b / GB) + " GB" : (b / GB).toFixed(1) + " GB";
+  const up = (s) => !s ? "" : s >= 86400 ? `up ${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h` : `up ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+  const tcol = (t) => t == null ? "" : t >= 80 ? "var(--hot)" : t >= 65 ? "var(--warn)" : "var(--text)";
+  function throttle(v) {  // Raspberry Pi: vcgencmd get_throttled bits
+    if (!v) return "";
+    const now = [], past = [];
+    if (v & 1) now.push("under-voltage"); if (v & 2) now.push("CPU slowed"); if (v & 4) now.push("throttled"); if (v & 8) now.push("too hot");
+    if (v & 0x10000) past.push("under-voltage"); if (v & 0x40000) past.push("throttling"); if (v & 0x80000) past.push("overheating");
+    return now.length ? `⚠ Now: ${now.join(", ")} — check the power supply and cooling.` : past.length ? `Since boot: ${past.join(", ")}.` : "";
+  }
+  function card(d) {
+    const s = d.state || {}, x = s.data || null, down = s.ok === false && s.fails >= 2, wait = !s.t;
+    const pct = (u, t) => u != null && t ? Math.round(100 * u / t) : null;
+    const m = x ? pct(x.mem_used, x.mem_total) : null, dk = x ? pct(x.disk_used, x.disk_total) : null;
+    return `<div class="dev ${down ? "down" : ""} ${wait ? "wait" : ""}"><div class="top"><i class="dot"></i><b>${esc(d.name)}</b><small>${esc(x ? up(x.uptime) : wait ? "connecting…" : "")}</small><button class="rm" data-rm="${d.id}">✕</button></div>` +
+      `<div class="sub">${esc(d.kind === "node_exporter" ? d.url : (d.user ? d.user + "@" : "") + d.host)}${x && (x.model || x.os) ? " · " + esc([x.model, x.os].filter(Boolean).join(" · ")) : ""}</div>` +
+      (x ? `<div class="stats"><div class="s"><small>CPU</small><b>${x.cpu ?? "–"}%</b></div>` +
+        `<div class="s"><small>Temperature</small><b style="color:${tcol(x.temp)}">${x.temp != null ? Math.round(x.temp) + "°" : "–"}</b></div>` +
+        `<div class="s"><small>Load</small><b>${x.load ? x.load[0].toFixed(2) : "–"}</b></div></div>` +
+        `<div class="bars"><div class="bar">Memory<div><i style="width:${m ?? 0}%"></i></div><span>${gb(x.mem_used)} / ${gb(x.mem_total)}</span></div>` +
+        `<div class="bar">Disk<div><i style="width:${dk ?? 0}%;background:${dk > 90 ? "var(--hot)" : "var(--warn)"}"></i></div><span>${gb(x.disk_used)} / ${gb(x.disk_total)}</span></div></div>` +
+        (throttle(x.throttled) ? `<div class="warn">${esc(throttle(x.throttled))}</div>` : "") : "") +
+      (s.ok === false ? `<div class="err">${esc(s.error)}</div>` : "") + `</div>`;
+  }
+  async function load() {
+    let list;
+    try { list = await edgedeck.call("status"); } catch (e) { $("grid").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">No devices yet. Press <b>+ Add device</b> to watch a Raspberry Pi, a NAS or any Linux machine you can reach with SSH (or that runs node_exporter).</div>`;
+    document.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => { if (confirm("Remove this device?")) { await edgedeck.call("remove", { id: b.dataset.rm }); load(); } });
+  }
+  // add form
+  let kind = "ssh", auth = "password", keyText = "";
+  const seg = (id, attr, set) => $(id).querySelectorAll("button").forEach((b) => b.onclick = () => { $(id).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); set(b.dataset[attr]); });
+  seg("kind", "k", (k) => { kind = k; $("ssh-fields").hidden = k !== "ssh"; $("ne-fields").hidden = k === "ssh"; });
+  seg("auth", "a", (a) => { auth = a; $("f-pass").hidden = a !== "password"; $("key-row").hidden = a !== "key"; });
+  $("f-keybtn").onclick = () => $("f-key").click();
+  $("f-key").onchange = async () => { const f = $("f-key").files[0]; if (f) { keyText = await f.text(); $("f-keyok").textContent = "Loaded " + f.name; } };
+  $("addbtn").onclick = () => { $("add").hidden = false; $("f-msg").textContent = ""; };
+  $("f-cancel").onclick = () => { $("add").hidden = true; };
+  $("f-go").onclick = async () => {
+    $("f-msg").textContent = ""; $("f-go").disabled = true; $("f-go").textContent = "Connecting…";
+    const p = kind === "ssh" ? { kind, name: $("f-name").value, host: $("f-host").value, user: $("f-user").value, port: $("f-port").value, auth,
+      password: auth === "password" ? $("f-pass").value : undefined, key: auth === "key" ? keyText : undefined } : { kind, name: $("f-name").value, url: $("f-url").value };
+    try { await edgedeck.call("add", p); $("add").hidden = true; $("f-pass").value = ""; keyText = ""; load(); setTimeout(load, 2500); }
+    catch (e) { $("f-msg").textContent = e.message; }
+    $("f-go").disabled = false; $("f-go").textContent = "Connect and add";
+  };
+  load(); setInterval(load, 5000);
+</script>
+</body>
+</html>
