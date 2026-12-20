@@ -122,7 +122,8 @@ class EdgeDeck(Gtk.Application):
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         log = open(LOG, "w")
         if IN_FLATPAK:
-            cmd = ["flatpak-spawn", "--host", "--watch-bus", f"--env=EDGEDECK_TOKEN={self.token}", *argv]
+            extra = [f"--env={k}={os.environ[k]}" for k in ("EDGEDECK_CLAUDE_SETTINGS",) if os.environ.get(k)]  # tests only
+            cmd = ["flatpak-spawn", "--host", "--watch-bus", f"--env=EDGEDECK_TOKEN={self.token}", *extra, *argv]
             self.server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
         else:
             self.server = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "EDGEDECK_TOKEN": self.token})

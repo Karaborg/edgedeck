@@ -90,3 +90,12 @@ details.custom { margin-top: 12px; } details.custom summary { cursor: pointer; c
 input[type=range] { width: 100%; accent-color: var(--accent); }
 label.grow { display: flex; gap: 10px; align-items: center; }
 @media (max-width: 820px) { .card.look { grid-template-columns: 1fr; } }
+
+/* theme picker */
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.theme { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.04); cursor: pointer; color: inherit; font: inherit; }
+.theme i { display: block; height: 44px; border-radius: 8px; background:
+  radial-gradient(60% 90% at 25% 40%, var(--c1), transparent 70%), radial-gradient(60% 90% at 75% 60%, var(--c2), transparent 70%),
+  radial-gradient(40% 60% at 55% 20%, var(--c3), transparent 70%), var(--bgc); }
+.theme span { font-size: 13px; text-align: center; }
+.theme.on { border-color: var(--c1); background: rgba(255,255,255,.08); }

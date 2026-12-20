@@ -21,6 +21,8 @@ PERMISSIONS = {
     "network": "Uses the internet",
     "apps": "Starts and controls apps on this computer",
     "accounts": "Signs in to an online account you choose",
+    "hooks": "Receives events from other programs on this computer",
+    "notifications": "Reads the notifications apps show on your desktop",
 }
 
 _backends, _lock = {}, threading.Lock()
@@ -85,6 +87,23 @@ def call(pid, action, payload, cfg, data_root):
     os.makedirs(data_dir, exist_ok=True)
     ctx = {"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(pid, {})}
     return mod.handle(action, payload if isinstance(payload, dict) else {}, ctx)
+
+
+def allows(pid, perm):
+    return any(m["id"] == pid and any(p["id"] == perm for p in m["permissions"]) for m in manifests())
+
+
+def start_all(cfg, data_root):
+    """Backends that keep working in the background (start(ctx)) begin when the service starts."""
+    for m in enabled(cfg):
+        mod = backend(m["id"])
+        if mod and hasattr(mod, "start"):
+            data_dir = os.path.join(data_root, "plugins", m["id"])
+            os.makedirs(data_dir, exist_ok=True)
+            try:
+                mod.start({"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(m["id"], {})})
+            except Exception as ex:
+                print(f"plugin {m['id']} start:", ex, flush=True)
 
 
 def alerts(cfg, data_root):

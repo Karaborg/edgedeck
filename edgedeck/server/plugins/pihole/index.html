@@ -19,11 +19,11 @@
   .num.red b { color: var(--hot); }
   .col { display: flex; flex-direction: column; gap: .7rem; min-height: 0; }
   .chart { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 1px; padding-top: .6rem; }
-  .chart div { flex: 1; position: relative; background: rgba(94,234,212,.35); border-radius: 2px 2px 0 0; min-height: 1px; }
+  .chart div { flex: 1; position: relative; background: color-mix(in srgb, var(--cpu) 35%, transparent); border-radius: 2px 2px 0 0; min-height: 1px; }
   .chart div i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--hot); border-radius: 2px 2px 0 0; }
   .legend { font-size: 1.05rem; color: var(--muted); display: flex; gap: 1.4rem; }
   .legend span::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: .2rem; margin-right: .4rem; vertical-align: -.05rem; }
-  .legend .a::before { background: rgba(94,234,212,.6); } .legend .b::before { background: var(--hot); }
+  .legend .a::before { background: color-mix(in srgb, var(--cpu) 60%, transparent); } .legend .b::before { background: var(--hot); }
   .list { display: flex; flex-direction: column; gap: .45rem; overflow: auto; scrollbar-width: none; min-height: 0; }
   .item { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; padding: .55rem .9rem; border-radius: 1rem; background: rgba(255,255,255,.035); }
   .item b { font-weight: 500; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

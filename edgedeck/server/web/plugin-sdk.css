@@ -8,6 +8,6 @@ html, body { height: 100%; background: transparent; color: var(--text); overflow
 button { font: inherit; color: var(--text); border: 1px solid var(--line); background: rgba(255,255,255,.07);
   border-radius: 1.2rem; padding: .8rem 1.6rem; cursor: pointer; }
 button:active { transform: scale(.96); background: rgba(255,255,255,.14); }
-button.primary { background: var(--cpu); color: #062a24; border: 0; font-weight: 700; }
+button.primary { background: var(--cpu); color: #0a0a10; border: 0; font-weight: 700; }
 .muted { color: var(--muted); }
 .eyebrow { font-size: .85rem; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 600; }

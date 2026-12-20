@@ -66,6 +66,20 @@ def alerts(ctx):
 Pressing a button calls `handle("alert", {"alert": "<id>", "action": "<button id>"}, ctx)`; the ✕ sends
 the action `"close"`. Stop returning the alert once it's handled. See `plugins/water/` and `plugins/reminders/`.
 
+### Working in the background and events from other programs
+
+`start(ctx)`, if a backend has it, runs once when the EdgeDeck service starts (for listeners; return quickly
+and use a thread). A plugin with the `"hooks"` permission can also receive events from other programs on
+the same computer: they `POST /api/hook/<plugin id>` with the header `X-EdgeDeck-Hook-Key` set to the key
+in `config/edgedeck/hook.json` (which also holds the current port), and EdgeDeck calls
+`handle("hook", payload, ctx)`. See `plugins/claude/` (its `hook.py`) for a complete example.
+
+### Theme
+
+Plugin screens get the panel's theme colours as CSS variables (`--cpu`, `--gpu`, `--ram`, `--card-rgb`…)
+from the SDK. Use `var(--cpu)` (or `color-mix(in srgb, var(--cpu) 20%, transparent)`) for your accent
+instead of a fixed colour, and the plugin follows the theme the user picks.
+
 Return anything JSON can hold. Raise an exception to send an error back to `edgedeck.call()`.
 Keep long work in a thread and let the screen poll (see `plugins/speedtest/` for a complete example).
 Use the Python standard library only, and never store passwords or keys in the config: use the

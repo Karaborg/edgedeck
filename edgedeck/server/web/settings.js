@@ -246,6 +246,18 @@ function bindFields() {
     sel.value = cfg.home_screen && [...sel.options].some((o) => o.value === cfg.home_screen) ? cfg.home_screen : "system";
     sel.onchange = () => { cfg.home_screen = sel.value; markDirty(); };
   });
+  const drawThemes = () => {
+    $("themes").innerHTML = Object.entries(EDGEDECK_THEMES).map(([id, t]) =>
+      `<button type="button" class="theme ${(cfg.theme || "aurora") === id ? "on" : ""}" data-id="${id}" style="--c1:${t.cpu};--c2:${t.gpu};--c3:${t.ram};--bgc:rgb(${t.card})">` +
+      `<i></i><span>${esc(t.name)}</span></button>`).join("");
+    $("themes").querySelectorAll(".theme").forEach((b) => b.onclick = () => {
+      const t = EDGEDECK_THEMES[b.dataset.id];
+      cfg.theme = b.dataset.id; cfg.accent_cpu = t.cpu; cfg.accent_gpu = t.gpu;
+      $("accent_cpu").value = t.cpu; $("accent_gpu").value = t.gpu;
+      drawThemes(); markDirty();
+    });
+  };
+  drawThemes();
   $("idle_home").value = String(cfg.idle_home ?? 60);
   $("idle_home").onchange = () => { cfg.idle_home = +$("idle_home").value; markDirty(); };
   $("orientation").value = cfg.orientation || "auto";

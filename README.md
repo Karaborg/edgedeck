@@ -42,8 +42,12 @@ upright: on an upright screen the panel stacks vertically.
   (every output, microphone and app with its own volume, default device, move apps between outputs),
   **Servers** (CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter),
   **Finance** (currencies, gold, crypto and Borsa Istanbul with how they moved; no account needed), **Leagues**
-  (tables, this week's matches and live scores, and your teams' next and last games; football, NBA, NFL, NHL) and **AWS** (a live diagram of your VPCs, subnets,
+  (tables, this week's matches and live scores, and your teams' next and last games; football, NBA, NFL, NHL),
+  **Claude Code** (your sessions, usage limits, and permission requests answered with a tap), **Notifications**
+  (your desktop notifications as popups on the panel and a recent list) and **AWS** (a live diagram of your VPCs, subnets,
   EC2 instances and who can reach whom; read-only by default, see [docs/AWS.md](docs/AWS.md)). Writing your own: [docs/PLUGINS.md](docs/PLUGINS.md).
+- **Themes:** Aurora, Midnight, Ember, Forest, Sakura, Neon or Mono, for the panel, its plugins and the
+  moving background (Settings → Theme).
 - **Main view:** the middle of the panel shows the system monitor by default. Pick any plugin instead
   (Steam, Finance, Leagues…) in Settings → Behaviour: it takes the system monitor's place as the first page,
   swipe it sideways for the Apps page, where the system monitor then has its own tile. The panel goes back

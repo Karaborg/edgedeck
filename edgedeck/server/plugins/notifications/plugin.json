@@ -1,0 +1,9 @@
+{
+  "id": "notifications",
+  "name": "Notifications",
+  "description": "Your desktop notifications on the panel: a popup for new ones and a list of recent ones.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["notifications"],
+  "default_on": true
+}

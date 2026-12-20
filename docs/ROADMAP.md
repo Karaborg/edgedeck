@@ -52,6 +52,7 @@ Each would be a tile on the Apps page and fill the middle panel when opened.
 - **Finance** (v0.11.0): currencies, Turkish gold, crypto, BIST 100 from Truncgil, Binance and the ECB.
 - **Leagues** (v0.11.0): ESPN's public scoreboard data; tables, matches, followed teams, a popup at kick-off.
 - **Main view** (v0.11.0): any plugin can be the panel's default middle view.
+- **Claude Code**, **Notifications** and **themes** (v0.12.0), with ideas from looking at other dashboard apps.
 
 ### Even more plugin ideas
 

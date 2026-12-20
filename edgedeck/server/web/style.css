@@ -3,7 +3,9 @@
   --gpu: #a78bfa;
   --ram: #fdba74;
   --bg: #07080c;
-  --card: rgba(10, 12, 18, var(--card-a));  /* opacity is a setting */
+  --card-rgb: 10, 12, 18;  /* set by the theme */
+  --card: rgba(var(--card-rgb), var(--card-a));  /* opacity is a setting */
+  --glow1: 20,184,166; --glow2: 59,130,246; --glow3: 139,92,246; --glow4: 236,72,153; --glow5: 14,165,233;
   --line: rgba(255, 255, 255, 0.07);
   --text: #eef1f6;
   --muted: rgba(238, 241, 246, 0.48);
@@ -36,19 +38,19 @@ b { font-weight: 600; }
 /* ── background ──
    Colour shows only between and around the cards; the cards blur and darken it
    like frosted glass so text stays readable. */
-.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; background: #05060a; }
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; background: var(--bg); }
 .aurora {
   position: absolute; inset: -50%; will-change: transform;
   animation: swirl 90s linear infinite;
 }
 .a1 { background:
-  radial-gradient(28% 38% at 30% 45%, rgba(20,184,166,.75), transparent 70%),
-  radial-gradient(22% 30% at 62% 60%, rgba(59,130,246,.55), transparent 70%); }
+  radial-gradient(28% 38% at 30% 45%, rgba(var(--glow1),.75), transparent 70%),
+  radial-gradient(22% 30% at 62% 60%, rgba(var(--glow2),.55), transparent 70%); }
 .a2 { animation-duration: 120s; animation-direction: reverse; background:
-  radial-gradient(30% 34% at 68% 42%, rgba(139,92,246,.75), transparent 70%),
-  radial-gradient(18% 26% at 40% 62%, rgba(236,72,153,.40), transparent 70%); }
+  radial-gradient(30% 34% at 68% 42%, rgba(var(--glow3),.75), transparent 70%),
+  radial-gradient(18% 26% at 40% 62%, rgba(var(--glow4),.40), transparent 70%); }
 .a3 { animation-duration: 160s; background:
-  radial-gradient(20% 28% at 52% 38%, rgba(14,165,233,.45), transparent 70%); }
+  radial-gradient(20% 28% at 52% 38%, rgba(var(--glow5),.45), transparent 70%); }
 @keyframes swirl {
   0%   { transform: rotate(0deg)   scale(1); }
   50%  { transform: rotate(180deg) scale(1.15); }
@@ -262,7 +264,7 @@ b { font-weight: 600; }
 .act span { font-size: 1.25rem; font-weight: 600; position: relative; white-space: nowrap; }
 .act small { font-size: 1rem; color: var(--muted); position: relative; white-space: nowrap; }
 .act:active, .act.pressing { transform: scale(.95); background: rgba(255,255,255,.09); }
-.act.done { border-color: rgba(94,234,212,.6); }
+.act.done { border-color: color-mix(in srgb, var(--cpu) 60%, transparent); }
 [data-kind="mic"].muted { color: var(--hot); border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.10); }
 [data-kind="mic"].on svg { color: var(--cpu); }
 [data-kind="output"] svg { color: #7dd3fc; }
@@ -301,7 +303,7 @@ b { font-weight: 600; }
 .app.pressing { transform: scale(.95); background: rgba(255,255,255,.08); }
 .app .fill { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: rgba(248,113,113,.25); pointer-events: none; }
 .app.holding .fill { width: 100%; transition: width 1s linear; }
-.app.done { border-color: rgba(94,234,212,.6); }
+.app.done { border-color: color-mix(in srgb, var(--cpu) 60%, transparent); }
 
 /* more than 8 app buttons: smaller, 6 per row */
 .apps.many { grid-template-columns: repeat(6, 1fr); gap: .6rem; }
@@ -316,7 +318,7 @@ body.calm .aurora { animation: none; }
 body.blur .card { backdrop-filter: blur(3rem) saturate(1.3); }
 /* very see-through cards: keep text readable over a busy background */
 body.see-through .card { text-shadow: 0 1px 2px rgba(0,0,0,.75), 0 0 1.2rem rgba(0,0,0,.45); box-shadow: none; }
-body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see-through .app { background: rgba(10,12,18,calc(var(--card-a) * .6 + .1)); }
+body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see-through .app { background: rgba(var(--card-rgb),calc(var(--card-a) * .6 + .1)); }
 
 /* ───────── vertical (portrait) screens: the same panel, stacked ───────── */
 @media (orientation: portrait) {
@@ -398,7 +400,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .vol-track i::after { content: ""; position: absolute; left: 50%; top: -.65rem; width: 1.3rem; height: 1.3rem; margin-left: -.65rem;
   border-radius: 50%; background: rgba(244,246,250,.85); box-shadow: 0 .2rem .6rem rgba(0,0,0,.4); }
 .vol-track b { position: absolute; right: 2rem; transform: translateY(50%); padding: .25rem .6rem; border-radius: .7rem;
-  background: rgba(10,12,18,.85); font-size: 1.1rem; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  background: rgba(var(--card-rgb),.85); font-size: 1.1rem; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .vol.dragging .vol-track b { opacity: 1; }
 .vol-mute { width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; }
 .vol-mute svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -492,7 +494,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .plug-view[hidden] { display: none; }
 .plug-view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
 .plug-back { position: absolute; top: 1.2rem; left: 1.2rem; z-index: 2; width: 4.4rem; height: 4.4rem; border-radius: 50%;
-  border: 1px solid var(--line); background: rgba(10,12,18,.7); display: grid; place-items: center; }
+  border: 1px solid var(--line); background: rgba(var(--card-rgb),.7); display: grid; place-items: center; }
 .plug-back svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .plug-back:active { transform: scale(.92); }
 

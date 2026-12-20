@@ -13,6 +13,16 @@ EdgeDeck runs a small service on your computer, so here is what it does and does
   links only in their own folder under `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/plugins/`,
   readable only by you, never in exported settings. The Servers plugin runs one read-only script over SSH and
   keeps its own known_hosts file, so `~/.ssh` isn't changed.
+- Other programs can send events to a plugin that asks for it (`"hooks"` permission) at
+  `POST /api/hook/<plugin>`, with a separate key kept in `config/edgedeck/hook.json` (readable only by you).
+  That key can only deliver events to such a plugin; it can't press buttons or change settings.
+- Claude Code plugin: **Connect** edits `~/.claude/settings.json` (a backup is saved as
+  `settings.json.edgedeck-backup`) to add EdgeDeck's hook and status line; **Disconnect** removes them and
+  puts your own status line back. A permission request is only answered when you tap Allow or Deny on the
+  panel; with no tap, or with EdgeDeck closed, Claude Code asks you as usual. Session snippets (your last
+  prompt and Claude's last reply, shortened) stay in the plugin's folder for three days.
+- Notifications plugin: it watches desktop notifications over D-Bus (only listening, unless you let it show
+  them because nothing else does). Notifications stay in memory only and are never written to disk.
 - Network access: weather from Open-Meteo, and the update check/download from GitHub releases.
   Updates are verified against the SHA-256 checksum GitHub publishes before they're installed.
 - All code is in this repository. Release files are built by GitHub Actions from the tagged commit

@@ -7,6 +7,7 @@ Listens on 127.0.0.1 only. Every POST needs the per-launch token the app passes 
 """
 import argparse
 import hmac
+import secrets
 import json
 import mimetypes
 import os
@@ -45,6 +46,7 @@ DEFAULT_CONFIG = {
     "action_hold": {},            # {"lock": true}: tap or hold, overriding the built-in choice           # {"<pactl sink name>": "Headphones"}
     "screenshot_command": "",
     "background_image": "",
+    "theme": "aurora",            # colours: see web/themes.js
     "accent_cpu": "#5eead4",
     "accent_gpu": "#a78bfa",
     "home_screen": "system",      # what the middle of the panel shows by default: "system" or a plugin id
@@ -494,6 +496,8 @@ class Handler(BaseHTTPRequestHandler):
                 p = appmod.desktop_files().get(key[8:])
                 e = appmod.parse_desktop(p) if p else None
                 icon = appmod.find_icon(e.get("Icon")) if e else None
+            elif key.startswith("icon:"):  # a themed icon by name (notifications); never a path
+                icon = appmod.find_icon(key[5:]) if re.fullmatch(r"[A-Za-z0-9._-]{1,100}", key[5:]) else None
             else:
                 load_config()
                 icon = next((a.icon for a in STATE["apps"] if a.id == key), None)
@@ -521,10 +525,23 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_file(fp)
 
     def do_POST(self):
-        if not self.host_ok() or not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
-            return self.send_error(403)
         path = urlparse(self.path).path
         parts = path.strip("/").split("/")
+        if len(parts) == 3 and parts[:2] == ["api", "hook"]:  # events from other programs, with the hook key
+            if not self.host_ok() or not STATE.get("hook_key") or \
+                    not hmac.compare_digest(self.headers.get("X-EdgeDeck-Hook-Key", ""), STATE["hook_key"]):
+                return self.send_error(403)
+            if not plugmod.allows(parts[2], "hooks"):
+                return self.send_error(404)
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                payload = json.loads(self.rfile.read(min(n, 1 << 20)) or b"{}") if n else {}
+                return self.send_json({"ok": True, "result": plugmod.call(parts[2], "hook", payload, load_config(),
+                                                                          os.path.dirname(STATE["config_path"]))})
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
+        if not self.host_ok() or not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
+            return self.send_error(403)
         refresh_session_env()
         if path == "/api/update":
             return self.send_json({"ok": updater.start_update(VERSION)})
@@ -602,6 +619,22 @@ def default_disks():
 SAMPLER = Sampler(load_config, default_disks)
 
 
+def write_hook_file():
+    """Other programs on this computer (e.g. Claude Code hooks) send plugin events to
+    POST /api/hook/<plugin> with this key. It stays the same across restarts; the port is refreshed."""
+    path = os.path.join(os.path.dirname(STATE["config_path"]), "hook.json")
+    try:
+        with open(path) as f:
+            key = json.load(f).get("key")
+    except (OSError, ValueError):
+        key = None
+    STATE["hook_key"] = key if isinstance(key, str) and len(key) >= 32 else secrets.token_urlsafe(32)
+    fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"port": STATE["port"], "key": STATE["hook_key"]}, f)
+    os.replace(path + ".tmp", path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=os.path.expanduser("~/.config/edgedeck/config.json"))
@@ -624,6 +657,8 @@ def main():
             print("app is gone, exiting", flush=True)
             os._exit(0)
         threading.Thread(target=watchdog, daemon=True).start()
+    write_hook_file()
+    threading.Thread(target=lambda: plugmod.start_all(load_config(), os.path.dirname(STATE["config_path"])), daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"EdgeDeck {VERSION}: http://127.0.0.1:{args.port}", flush=True)
     srv.serve_forever()

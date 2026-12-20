@@ -1,0 +1,9 @@
+{
+  "id": "claude",
+  "name": "Claude Code",
+  "description": "Your Claude Code sessions at a glance, usage limits, and permission requests you answer with a tap.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["hooks"],
+  "default_on": true
+}

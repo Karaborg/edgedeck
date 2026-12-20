@@ -30,7 +30,7 @@
   .right { display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; }
   .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .8rem; overflow: auto; scrollbar-width: none; max-height: 56%; }
   .scenes button { font-size: 1.3rem; padding: 1.1rem .8rem; border-radius: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .scenes button.on { background: rgba(94,234,212,.18); border-color: var(--cpu); color: var(--cpu); font-weight: 600; }
+  .scenes button.on { background: color-mix(in srgb, var(--cpu) 18%, transparent); border-color: var(--cpu); color: var(--cpu); font-weight: 600; }
   .audio { display: flex; flex-direction: column; gap: .6rem; overflow: auto; scrollbar-width: none; }
   .audio button { position: relative; overflow: hidden; display: flex; align-items: center; gap: 1rem; font-size: 1.3rem; padding: .8rem 1.1rem; border-radius: 1.2rem; text-align: left; }
   .audio button > * { position: relative; }

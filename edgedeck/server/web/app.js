@@ -805,6 +805,7 @@ window.addEventListener("message", async (e) => {
   const frame = isHome ? $("home-frame") : $("plug-frame");
   if (!isHome && (!openPlugin || e.source !== frame.contentWindow)) return;
   if (e.data.edgedeck === "activity") { lastTouch = Date.now(); return; }
+  if (e.data.edgedeck === "hello") { frame.contentWindow.postMessage({ edgedeck: "theme", vars: edgedeckThemeVars(CFG.theme, CFG) }, "*"); return; }
   if (e.data.edgedeck === "swipe") { if (isHome && cPage === 0 && e.data.dir === "left" && CPAGES.length > 1) showCenterPage(1); return; }
   if (e.data.edgedeck === "close") { if (!isHome) closePluginView(); return; }
   if (e.data.edgedeck !== "call") return;
@@ -858,8 +859,7 @@ document.addEventListener("pointermove", () => {
   try { CFG = { ...CFG, ...(await fetch("/api/config").then((r) => r.json())) }; } catch {}
   try { LAYOUT = await fetch("/api/layout").then((r) => r.json()); buildButtons(LAYOUT); } catch {}
   const root = document.documentElement.style;
-  if (CFG.accent_cpu) root.setProperty("--cpu", CFG.accent_cpu);
-  if (CFG.accent_gpu) root.setProperty("--gpu", CFG.accent_gpu);
+  Object.entries(edgedeckThemeVars(CFG.theme, CFG)).forEach(([k, v]) => root.setProperty(k, v));
   const css = getComputedStyle(document.documentElement);
   cpuSpark = new Spark($("cpu-spark"), css.getPropertyValue("--cpu").trim());
   gpuSpark = new Spark($("gpu-spark"), css.getPropertyValue("--gpu").trim());

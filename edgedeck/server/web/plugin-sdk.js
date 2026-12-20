@@ -5,7 +5,12 @@
   let seq = 0;
   const waiting = new Map();
   window.addEventListener("message", (e) => {
-    if (e.source !== window.parent || !e.data || e.data.edgedeck !== "reply") return;
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.edgedeck === "theme") {  // the panel's theme colours
+      for (const [k, v] of Object.entries(e.data.vars || {})) if (/^--[a-z0-9-]+$/.test(k)) document.documentElement.style.setProperty(k, String(v));
+      return;
+    }
+    if (e.data.edgedeck !== "reply") return;
     const w = waiting.get(e.data.seq);
     if (!w) return;
     waiting.delete(e.data.seq);
@@ -37,6 +42,7 @@
     window.parent.postMessage({ edgedeck: "swipe", dir: dx < 0 ? "left" : "right" }, "*");
   }, { passive: true, capture: true });
   window.addEventListener("pointercancel", () => { sw = null; }, { passive: true, capture: true });
+  window.parent.postMessage({ edgedeck: "hello" }, "*");
   window.edgedeck = {
     call(action, payload = {}) {
       return new Promise((resolve, reject) => {

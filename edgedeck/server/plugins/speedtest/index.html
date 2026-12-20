@@ -25,7 +25,7 @@
   .err { color: var(--hot); font-size: 1.3rem; min-height: 1.6rem; }
   .hist { display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
   .bars { display: flex; align-items: flex-end; gap: .5rem; height: 7rem; }
-  .bars i { flex: 1; max-width: 3.2rem; cursor: pointer; border-radius: .5rem .5rem .2rem .2rem; background: rgba(94,234,212,.55); min-height: .4rem; position: relative; }
+  .bars i { flex: 1; max-width: 3.2rem; cursor: pointer; border-radius: .5rem .5rem .2rem .2rem; background: color-mix(in srgb, var(--cpu) 55%, transparent); min-height: .4rem; position: relative; }
   .bars i:last-child { background: var(--cpu); }
   .bars i.sel { background: var(--gpu); box-shadow: 0 0 1rem rgba(167,139,250,.5); }
   .bars i::before { content: ""; position: absolute; inset: -1.2rem -.3rem 0; }  /* easier to hit */
