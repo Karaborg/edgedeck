@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.6" date="2026-12-20">
+      <description><p>The panel now fits any screen: usual 16:9, 16:10 and 4:3 monitors get a two-row layout, upright monitors get the system monitor stacked below, and very tall strips stay one column. If the system's Python is missing or too old, EdgeDeck says how to install it.</p></description>
+    </release>
     <release version="0.12.5" date="2026-12-20">
       <description><p>Pin an open plugin to keep it on the panel instead of going back to the main view; a glowing ring shows it's pinned, and going back unpins it. Finance: Turkish prices keep working while Truncgil rewrites its files or changes their format.</p></description>
     </release>
