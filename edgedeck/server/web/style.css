@@ -444,6 +444,17 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .alert-show:active, .alert-close:active { transform: scale(.95); background: rgba(255,255,255,.16); }
 @keyframes alert-in { from { opacity: 0; } to { opacity: 1; } }
 .lowbadge { display: none !important; }
+/* shutting down / restarting: covers the panel so nothing else gets pressed meanwhile */
+.power { background: rgba(0,0,0,.6); z-index: 60; }
+.power .alert-box { background: rgba(14,16,22,.97); border-color: rgba(255,255,255,.18); box-shadow: 0 2rem 6rem rgba(0,0,0,.6); }
+.power .alert-text b { color: var(--text); }
+.power .alert-text span { white-space: normal; max-width: 52rem; }
+.power-spin { width: 4.6rem; height: 4.6rem; flex: none; border-radius: 50%; border: .45rem solid rgba(255,255,255,.15);
+  border-top-color: var(--text); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.power-force { position: relative; overflow: hidden; color: #fecaca; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.12); }
+.power-force .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.35); pointer-events: none; }
+.power-force.holding .fill { width: 100%; transition: width 1.5s linear; }
 
 /* ───────── middle panel: system ⇄ apps (plugins) ───────── */
 .cpager { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 2.4rem; touch-action: pan-y; }

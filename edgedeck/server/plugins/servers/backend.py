@@ -18,6 +18,7 @@ import uuid
 
 POLL = 15
 _state, _lock = {}, threading.Lock()
+_cpu_prev = {}  # device id -> (idle, total) CPU seconds from node_exporter's last reading
 
 REMOTE = r"""
 echo "@@load"; cat /proc/loadavg
@@ -58,6 +59,16 @@ def _public(d):
 
 
 # ---------- SSH ----------
+def _control_dir():
+    """Shared-connection sockets need a short path (Unix sockets max out at 108 bytes),
+    so they live in the runtime dir rather than the plugin's deep data folder."""
+    base = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    path = os.path.join(base, f"edgedeck-ssh-{os.getuid()}")
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    os.chmod(path, 0o700)
+    return path
+
+
 def _ssh(ctx, d, script, timeout=20):
     if not shutil.which("ssh"):
         raise RuntimeError("ssh isn't installed on this computer")
@@ -66,7 +77,7 @@ def _ssh(ctx, d, script, timeout=20):
     opts = ["-o", "BatchMode=no" if d.get("auth") == "password" else "BatchMode=yes",
             "-o", "StrictHostKeyChecking=accept-new", "-o", f"UserKnownHostsFile={os.path.join(data, 'ssh', 'known_hosts')}",
             "-o", "ConnectTimeout=6", "-o", "ServerAliveInterval=10",
-            "-o", "ControlMaster=auto", "-o", f"ControlPath={os.path.join(data, 'ssh', '%C')}", "-o", "ControlPersist=300",
+            "-o", "ControlMaster=auto", "-o", f"ControlPath={_control_dir()}/%C", "-o", "ControlPersist=300",
             "-p", str(d.get("port") or 22)]
     env = {**os.environ, "LC_ALL": "C"}
     if d.get("auth") == "key":
@@ -146,7 +157,7 @@ def _parse_ssh(out):
 
 
 # ---------- node_exporter ----------
-def _node_exporter(d):
+def _node_exporter(d, first=True):
     text = urllib.request.urlopen(urllib.request.Request(d["url"], headers={"User-Agent": "EdgeDeck-servers"}), timeout=8).read().decode()
     def metric(name, labels=None):
         out = []
@@ -161,11 +172,15 @@ def _node_exporter(d):
         return out
     idle = sum(metric("node_cpu_seconds_total", {"mode": "idle"}))
     total = sum(metric("node_cpu_seconds_total"))
-    prev = d.setdefault("_prev", {})
+    # CPU % needs two readings; the device list is re-read every poll, so keep the last one here
+    prev = _cpu_prev.get(d["id"])
     cpu = None
-    if prev.get("total") and total > prev["total"]:
-        cpu = round(100 * (1 - (idle - prev["idle"]) / (total - prev["total"])), 1)
-    prev.update(idle=idle, total=total)
+    if prev and total > prev[1]:
+        cpu = round(100 * (1 - (idle - prev[0]) / (total - prev[1])), 1)
+    _cpu_prev[d["id"]] = (idle, total)
+    if cpu is None and first:  # first look at this device: take a second reading so CPU shows right away
+        time.sleep(1.5)
+        return _node_exporter(d, first=False)
     temps = metric("node_hwmon_temp_celsius") + metric("node_thermal_zone_temp")
     mt, ma = (metric("node_memory_MemTotal_bytes") or [None])[0], (metric("node_memory_MemAvailable_bytes") or [None])[0]
     fs_s = (metric("node_filesystem_size_bytes", {"mountpoint": "/"}) or [None])[0]

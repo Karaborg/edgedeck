@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.10.1" date="2026-12-20">
+      <description><p>Shut down and Restart now show what's happening while your apps close, and offer "Hold to force" if one keeps the computer waiting. Servers: SSH logins work (the connection path was too long) and node_exporter shows CPU. Audio: clearer box edges and columns that always fit.</p></description>
+    </release>
     <release version="0.10.0" date="2026-12-20">
       <description><p>New plugin: Servers. Watch your own machines (Raspberry Pi, NAS, home server) over SSH (password or key) or node_exporter: CPU, memory, temperature, disk, load, uptime, Raspberry Pi power warnings, and a popup when one stops answering or runs hot.</p></description>
     </release>

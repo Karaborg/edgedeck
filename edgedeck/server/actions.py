@@ -218,6 +218,13 @@ def session(op):
     return ""
 
 
+def force(op):
+    """Skip the desktop's polite logout (an app asking to save can hold it up forever)."""
+    if op in ("restart", "shutdown"):
+        run(["systemctl", "reboot" if op == "restart" else "poweroff"])
+    return ""
+
+
 def describe(entry, hold_overrides=None):
     """Config entry (a catalog id, or a custom {label, icon, command, hold}) -> button description.
     hold_overrides: {"lock": True, "sleep": False} replaces the built-in tap/hold choice."""

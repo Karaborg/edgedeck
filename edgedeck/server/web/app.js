@@ -398,6 +398,7 @@ async function pollState() {
 }
 
 async function doAction(btn) {
+  if (btn.dataset.kind === "restart" || btn.dataset.kind === "shutdown") showPower(btn.dataset.kind);
   btn.classList.add("done");
   setTimeout(() => btn.classList.remove("done"), 700);
   try { applyState((await post(`/api/action/${btn.dataset.index}`)).state); } catch {}
@@ -658,13 +659,42 @@ function renderReminders() {
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 
+/* ───────── shutting down / restarting ───────── */
+// The desktop first asks every app to close; one that wants to save something can hold that up.
+// Say what's happening, and after a while offer to skip the wait.
+let powerT = null;
+function showPower(op) {
+  const box = $("power");
+  box.dataset.op = op;
+  $("power-title").textContent = op === "restart" ? "Restarting…" : "Shutting down…";
+  $("power-msg").textContent = "Closing your apps first";
+  $("power-force").hidden = true;
+  box.hidden = false;
+  clearTimeout(powerT);
+  powerT = setTimeout(() => {
+    $("power-msg").textContent = "Still waiting for an app to close. One may be asking to save something on your main screen.";
+    $("power-force").hidden = false;
+  }, 12000);
+}
+$("power-close").onclick = () => { clearTimeout(powerT); $("power").hidden = true; };
+(() => {  // forcing skips saving in open apps: hold 1.5 s
+  const b = $("power-force"); let t = null;
+  const cancel = () => { clearTimeout(t); b.classList.remove("holding"); };
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); b.classList.add("holding");
+    t = setTimeout(() => { cancel(); $("power-msg").textContent = "Forcing it now…"; b.hidden = true; post(`/api/force/${$("power").dataset.op}`).catch(() => {}); }, 1500);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((n) => b.addEventListener(n, cancel));
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+})();
+
 /* ───────── popups from plugins ───────── */
 let notifyNow = null;
 async function pollAlerts() {
   let list = [];
   try { list = await fetch("/api/alerts", { cache: "no-store" }).then((r) => r.json()); } catch { return; }
   const box = $("notify");
-  if (!$("alert").hidden) { box.hidden = true; return; }  // the low-battery popup goes first
+  if (!$("alert").hidden || !$("power").hidden) { box.hidden = true; return; }  // the low-battery popup goes first
   const a = list[0];
   if (!a) { box.hidden = true; notifyNow = null; return; }
   if (notifyNow && notifyNow.plugin === a.plugin && notifyNow.id === a.id && !box.hidden) return;
@@ -715,6 +745,7 @@ async function setupPlugins() {
   if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
   if (want === "apps" && list.length) showCenterPage(1);
   if (want === "devices") setTimeout(() => showSidePage(PAGES.indexOf("devices")), 300);
+  if (want === "power") showPower(extra || "shutdown");  // shows the screen only, sends nothing
 }
 function openPluginView(id, extra) {
   openPlugin = id;
@@ -767,7 +798,7 @@ let lastTouch = Date.now();
 setInterval(() => {
   const secs = CFG.idle_home ?? 60;
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
-  if (!$("alert").hidden || !$("notify").hidden) return;  // leave popups alone
+  if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
   if (openPlugin) closePluginView();
   if (cPage !== 0) showCenterPage(0);
   if (sidePage !== 0) showSidePage(0);

@@ -576,6 +576,8 @@ class Handler(BaseHTTPRequestHandler):
             res = run_app(int(parts[2]), parts[3])
         elif len(parts) == 3 and parts[:2] == ["api", "action"] and parts[2].isdigit():
             res = run_action(int(parts[2]))
+        elif len(parts) == 3 and parts[:2] == ["api", "force"] and parts[2] in ("restart", "shutdown"):
+            res = actions.force(parts[2])
         elif len(parts) == 3 and parts[:2] == ["api", "volume"]:
             return self.send_json({"ok": True, "volume": actions.set_volume(parts[2])})
         elif len(parts) == 3 and parts[:2] == ["api", "media"]:
