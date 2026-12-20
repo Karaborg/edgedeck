@@ -34,7 +34,8 @@
   .rate { position: absolute; right: 1.2rem; bottom: 1rem; display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; font-weight: 600; }
   .rate::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
   .rate[hidden] { display: none; }
-  .rate.r4 { color: var(--good); } .rate.r3 { color: var(--cpu); } .rate.r2 { color: var(--warn); } .rate.r1 { color: var(--hot); }
+  /* fixed colours, not the theme's: a rating must read the same in every theme */
+  .rate.r4 { color: #22c55e; } .rate.r3 { color: #a3e635; } .rate.r2 { color: #fbbf24; } .rate.r1 { color: #f87171; }
   .good-for { font-size: 1.25rem; color: var(--muted); min-height: 1.8rem; }
   .good-for b { color: var(--text); font-weight: 500; }
   .bars:empty::after { content: "No tests yet"; color: var(--muted); font-size: 1.2rem; align-self: center; }

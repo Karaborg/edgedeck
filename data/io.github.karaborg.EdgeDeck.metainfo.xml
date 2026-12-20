@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.9" date="2026-12-20">
+      <description><p>Steam: search your games with the on-screen keyboard or your keyboard ("dark s" finds Dark Souls, "ds3" finds Dark Souls III). Speed test: the ratings keep their own colours in every theme, so "Good" is green.</p></description>
+    </release>
     <release version="0.12.8" date="2026-12-20">
       <description><p>Water reminder: closing the popup with ✕ now waits until the next reminder instead of asking again in 15 minutes; "In 15 min" still snoozes.</p></description>
     </release>

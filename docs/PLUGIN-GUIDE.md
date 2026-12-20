@@ -192,6 +192,10 @@ Your installed games as big covers, most recently played first (or most played).
 the game; the one you're playing is marked. Games that are updating show their progress. It reads
 Steam's own files, so there's no sign-in.
 
+**Search:** tap the search box and type on the keyboard that opens on the panel (or on your computer's
+keyboard). A few letters of each word are enough: "dark s" finds the Dark Souls games, and initials work
+too ("ds3", "bg3"). Press Enter when only one game is left to start it.
+
 ## Water reminder
 
 ![Water reminder plugin](images/plugins/water.webp)

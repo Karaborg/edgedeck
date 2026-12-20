@@ -37,13 +37,31 @@
   .bar i { display: block; height: 100%; background: #60a5fa; }
   .starting { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.6); font-size: 1.6rem; font-weight: 600; }
   .empty { padding: 0 6.4rem; color: var(--muted); font-size: 1.4rem; }
+  .search { display: flex; align-items: center; gap: .6rem; padding: 0 1rem; height: 3.2rem; min-width: 16rem; border-radius: 1.2rem;
+    background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .search.on { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.09); }
+  .search svg { width: 1.4rem; height: 1.4rem; flex: none; opacity: .6; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.3rem; padding: 0; }
+  .search input::placeholder { color: var(--muted); }
+  .search .clear { border: 0; background: transparent; color: var(--muted); font-size: 1.4rem; padding: .2rem .4rem; }
+  .search .clear[hidden] { display: none; }
+  .kb { flex: none; display: flex; flex-direction: column; gap: .5rem; padding: 0 6.4rem 0 6.4rem; }
+  .kb[hidden] { display: none; }
+  .kb div { display: flex; gap: .5rem; justify-content: center; }
+  .kb button { flex: 1; max-width: 5.2rem; height: 3.3rem; padding: 0; font-size: 1.4rem; border-radius: .9rem; text-transform: uppercase; }
+  .kb button.wide { max-width: 9rem; text-transform: none; font-size: 1.2rem; }
+  .kb button.space { max-width: 26rem; flex: 4; text-transform: none; font-size: 1.2rem; color: var(--muted); }
+  .kb button.done { background: rgba(255,255,255,.14); font-weight: 600; }
 </style>
 </head>
 <body>
   <h1>Steam</h1>
   <div class="top"><span class="now" id="now"></span><span class="count" id="count"></span>
+    <label class="search" id="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
+      <input id="q" placeholder="Search games" autocomplete="off" spellcheck="false"><button class="clear" id="clear" hidden aria-label="Clear">✕</button></label>
     <div class="seg"><button data-s="recent" class="on">Recently played</button><button data-s="most">Most played</button></div></div>
   <div class="row" id="row"></div>
+  <div class="kb" id="kb" data-noswipe hidden></div>
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -66,17 +84,49 @@
       shownKey = ""; if (lastData) render(lastData); $("row").scrollLeft = 0;
     };
   });
+  // ---------- search: "dark s" finds Dark Souls, "ds3" finds DARK SOULS III, "witcher" finds The Witcher 3 ----------
+  const ROMAN = { i: "1", ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10" };
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  function words(name) {  // each word, plus the digit for a roman numeral (III -> 3)
+    const w = norm(name).split(" ").filter(Boolean);
+    return { w, alt: w.map((x) => ROMAN[x] || x), flat: w.join(" ") };
+  }
+  function score(g, q) {  // lower is better; null = no match
+    const t = g._w || (g._w = words(g.name)), toks = q.split(" ");
+    const has = (tok, i) => t.w[i].startsWith(tok) || t.alt[i].startsWith(tok);
+    let i = 0, ordered = true;
+    for (const tok of toks) {  // every typed word starts a word of the name, in the same order
+      while (i < t.w.length && !has(tok, i)) i++;
+      if (i === t.w.length) { ordered = false; break; }
+      i++;
+    }
+    if (ordered) return has(toks[0], 0) ? 0 : 1;
+    if (toks.every((tok) => t.w.some((_, j) => has(tok, j)))) return 2;  // all words, any order
+    const initials = (arr) => arr.map((x) => /^[0-9]+$/.test(x) ? x : x[0]).join("");
+    if (toks.length === 1 && q.length >= 2 && (initials(t.w).includes(q) || initials(t.alt).includes(q))) return 3;
+    if (t.flat.includes(q) || t.flat.replace(/ /g, "").includes(q.replace(/ /g, ""))) return 4;
+    return null;
+  }
+  let query = "";
+  function filtered(list) {
+    const q = norm(query);
+    if (!q) return list;
+    return list.map((g, n) => ({ g, n, s: score(g, q) })).filter((x) => x.s != null)
+      .sort((a, b) => a.s - b.s || a.n - b.n).map((x) => x.g);
+  }
   function render(d) {
     lastData = d;
-    games = d.games.slice().sort(sort === "most" ? (a, b) => b.minutes - a.minutes || b.last_played - a.last_played : (a, b) => b.last_played - a.last_played);
+    const all = d.games.slice().sort(sort === "most" ? (a, b) => b.minutes - a.minutes || b.last_played - a.last_played : (a, b) => b.last_played - a.last_played);
     if (!d.installed) { $("row").innerHTML = `<div class="empty">Steam isn't installed.</div>`; return; }
-    const playing = games.find((g) => g.playing);
+    games = filtered(all);
+    const playing = all.find((g) => g.playing);
     $("now").textContent = playing ? `● Playing ${playing.name}` : "";
-    $("count").textContent = `${games.length} games`;
-    const key = sort + games.map((g) => g.appid + g.playing + g.updating + g.progress).join("|");
+    $("count").textContent = query.trim() ? `${games.length} of ${all.length} games` : `${all.length} games`;
+    const key = sort + "\u0000" + query + games.map((g) => g.appid + g.playing + g.updating + g.progress).join("|");
     if (key === shownKey) return;
     shownKey = key;
     const keep = $("row").scrollLeft;  // a redraw must not jump back to the start
+    if (!games.length) { $("row").innerHTML = `<div class="empty">No games match “${esc(query.trim())}”.</div>`; return; }
     $("row").innerHTML = games.map((g) => `<div class="game ${g.playing ? "playing" : ""}" data-id="${g.appid}">` +
       (g.has_art ? "" : `<div class="noart">${esc(g.name)}</div>`) +
       (g.playing ? `<span class="badge play">PLAYING</span>` : g.updating ? `<span class="badge">Updating ${g.progress ?? ""}%</span>` : "") +
@@ -89,10 +139,38 @@
     $("row").scrollLeft = keep;
     loadArt();
   }
+  function setQuery(v) {
+    query = v; $("q").value = v; $("clear").hidden = !v;
+    shownKey = ""; if (lastData) render(lastData); $("row").scrollLeft = 0;
+  }
+  const ROWS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  $("kb").innerHTML = ROWS.map((r, n) => `<div>${[...r].map((c) => `<button data-k="${c}">${c}</button>`).join("")}` +
+    (n === 3 ? `<button class="wide" data-k="back" aria-label="Delete">⌫</button>` : "") + `</div>`).join("") +
+    `<div><button class="wide" data-k="clear">Clear</button><button class="space" data-k=" ">space</button><button class="wide done" data-k="done">Done</button></div>`;
+  $("kb").addEventListener("pointerdown", (e) => e.preventDefault());  // keep the text field focused
+  $("kb").addEventListener("click", (e) => {
+    const k = e.target.closest("button")?.dataset.k;
+    if (k == null) return;
+    if (k === "done") return showKb(false);
+    setQuery(k === "back" ? query.slice(0, -1) : k === "clear" ? "" : query + k);
+  });
+  function showKb(on) {
+    $("kb").hidden = !on; $("search").classList.toggle("on", on);
+    if (!on) $("q").blur();
+    requestAnimationFrame(edges);
+  }
+  $("q").addEventListener("focus", () => showKb(true));
+  $("q").addEventListener("input", () => setQuery($("q").value));
+  $("q").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { setQuery(""); showKb(false); }
+    else if (e.key === "Enter") { showKb(false); const g = games.length === 1 && document.querySelector(".game"); if (g) play(g); }
+  });
+  $("clear").onclick = (e) => { e.preventDefault(); setQuery(""); };
   // after 30 s without a touch, glide back to the start
   let idleT = null;
-  const nudge = () => { clearTimeout(idleT); idleT = setTimeout(() => $("row").scrollTo({ left: 0, behavior: "smooth" }), 30000); };
+  const nudge = () => { clearTimeout(idleT); idleT = setTimeout(() => { $("row").scrollTo({ left: 0, behavior: "smooth" }); if (!query) showKb(false); }, 30000); };
   ["pointerdown", "scroll"].forEach((n) => $("row").addEventListener(n, nudge, { passive: true }));
+  $("kb").addEventListener("pointerdown", nudge, { passive: true });
   function edges() {
     const r = $("row"), end = r.scrollWidth - r.clientWidth;
     r.classList.toggle("more-l", r.scrollLeft > 8);
@@ -131,7 +209,11 @@
   window.addEventListener("pointerup", () => { x0 = null; setTimeout(() => { moved = false; }, 0); });
   $("row").addEventListener("scroll", () => { if (x0 != null) moved = true; }, { passive: true });
   async function poll() { try { render(await edgedeck.call("games")); } catch (e) { $("row").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
-  poll(); setInterval(poll, 10000);
+  poll().then(() => {  // developer aid for doc shots: EDGEDECK_OPEN="steam:search=dark s"
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h.startsWith("search=")) { setQuery(h.slice(7)); showKb(true); }
+  });
+  setInterval(poll, 10000);
 </script>
 </body>
 </html>
