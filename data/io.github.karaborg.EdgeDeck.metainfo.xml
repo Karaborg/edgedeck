@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.5" date="2026-12-20">
+      <description><p>Pin an open plugin to keep it on the panel instead of going back to the main view; a glowing ring shows it's pinned, and going back unpins it. Finance: Turkish prices keep working while Truncgil rewrites its files or changes their format.</p></description>
+    </release>
     <release version="0.12.4" date="2026-12-20">
       <description><p>Apps page: star your favourite plugins to keep them first, and hold a tile to move it, like on a phone. Security fixes: stricter checks on Servers addresses and audio device names, and links from the Claude page only open web pages in your browser. Notifications take over once the name is free after a restart. New guides with screenshots for every plugin and setting.</p></description>
     </release>

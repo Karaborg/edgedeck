@@ -10,6 +10,9 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
 - **Your own order:** hold a tile until the tiles start to wiggle, then drag it to its new place. The
   others slide out of the way. Press **Done** when you're finished. While the tiles wiggle, you can
   pick up any of them without holding first.
+- **Pin:** the 📌 button under the back button keeps the open plugin on the panel. Normally the panel goes
+  back to its main view after a while without a touch (Settings → Behaviour); while a plugin is pinned it
+  stays, with a glowing ring around it, until you tap the pin again or go back.
 - **Main view:** any plugin can take the system monitor's place as the panel's first page
   (Settings → Behaviour → *Main view*). Swipe it sideways for the Apps page; the system monitor then
   has its own tile there.

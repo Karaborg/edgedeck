@@ -34,7 +34,8 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 - **Quick actions:** mute the mic, switch the audio output, screenshot, screens off, lock, play/pause,
   sleep, restart, shut down, or your own command. Each one is Tap or Hold, so a stray touch does nothing.
 - **Apps page:** swipe the middle panel sideways for the plugins. Star the ones you use most to keep
-  them first, and hold a tile to move it, like on a phone.
+  them first, and hold a tile to move it, like on a phone. Pin an open plugin to keep it on the panel
+  instead of going back to the main view.
 - **Main view:** the middle of the panel shows the system monitor by default. Pick any plugin instead
   (Steam, Finance, Leagues…) and it takes the system monitor's place.
 - **Popups:** low batteries, reminders, calendar events, your desktop notifications and Claude's

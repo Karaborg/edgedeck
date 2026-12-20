@@ -743,7 +743,7 @@ function openSystemView() {
   if (openPlugin) closePluginView();
   $("sys-slot").hidden = false; $("plug-home").hidden = true;
 }
-function closeSystemView() { $("sys-slot").hidden = true; if (!openPlugin) $("plug-home").hidden = false; }
+function closeSystemView() { setPinned(false); $("sys-slot").hidden = true; if (!openPlugin) $("plug-home").hidden = false; }
 $("sys-back").addEventListener("click", closeSystemView);
 $("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCenterPage(cPage === 0 ? 1 : 0); });
 // A real website over the middle of the panel, drawn by the app (not in the page): only sites the app
@@ -882,7 +882,7 @@ async function setupPlugins() {
   drawPluginGrid();
   goHome();
   const [want, extra] = (new URLSearchParams(location.hash.slice(1)).get("open") || "").split(":");  // developer aid, see app.py
-  if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); }
+  if (want && list.some((p) => p.id === want)) { showCenterPage(1); openPluginView(want, extra); if (extra === "pin") setPinned(true); }
   if (want === "apps" && list.length) showCenterPage(1);
   if (want === "system" && list.length) { showCenterPage(1); openSystemView(); }
   if (want === "devices") setTimeout(() => showSidePage(PAGES.indexOf("devices")), 300);
@@ -894,7 +894,15 @@ function openPluginView(id, extra) {
   $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html` + (extra ? "#" + encodeURIComponent(extra) : "");
   $("plug-home").hidden = true; $("plug-view").hidden = false;
 }
+// Pin: what's open in the middle stays there (no going back to the main view) until you unpin or close it.
+let pinned = false;
+function setPinned(on) {
+  pinned = on;
+  $("cpager").classList.toggle("pinned", on);
+}
+document.querySelectorAll("[data-pin]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); setPinned(!pinned); }));
 function closePluginView() {
+  setPinned(false);
   openPlugin = null;
   $("plug-frame").src = "about:blank";
   $("plug-view").hidden = true; $("plug-home").hidden = false;
@@ -946,8 +954,9 @@ setInterval(() => {
   const secs = CFG.idle_home ?? 60;
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
   if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
-  if (openPlugin || cPage !== 0 || !$("sys-slot").hidden) goHome();
   if (sidePage !== 0) showSidePage(0);
+  if (pinned) return;  // pinned: the middle stays as it is
+  if (openPlugin || cPage !== 0 || !$("sys-slot").hidden) goHome();
 }, 2000);
 
 /* ───────── hide the cursor (touch screen) ───────── */

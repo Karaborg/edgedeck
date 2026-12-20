@@ -9,7 +9,12 @@ import time
 import urllib.request
 
 UA = {"User-Agent": "EdgeDeck-finance"}
-TRUNCGIL = "https://finans.truncgil.com/v4/today.json"
+# Truncgil rewrites these files every minute (an empty answer meanwhile) and they don't always share a format:
+# try each one, and read both the English/number and the Turkish/text styles.
+TRUNCGIL = ("https://finans.truncgil.com/v4/today.json", "https://finans.truncgil.com/today.json",
+            "https://finans.truncgil.com/v3/today.json")
+TR_ALIAS = {"GRA": "gram-altin", "CEYREKALTIN": "ceyrek-altin", "YARIMALTIN": "yarim-altin", "TAMALTIN": "tam-altin",
+            "CUMHURIYETALTINI": "cumhuriyet-altini", "GUMUS": "gumus", "HAS": "gram-has-altin"}
 BINANCES = ("https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3")  # the second: Binance's public mirror, reachable where the first is blocked
 FRANKFURTER = "https://api.frankfurter.dev/v1"
 
@@ -116,16 +121,42 @@ def _info(item):
 
 # ---------- sources ----------
 def _num(v):
+    """51.42, "51,4239", "6.029,72", "$3.647,49", "%-1,34" -> float."""
     if isinstance(v, (int, float)):
         return float(v)
+    t = re.sub(r"[^0-9,.\-]", "", str(v or ""))
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
     try:
-        return float(str(v).replace(",", "."))
+        return float(t)
     except ValueError:
         return None
 
 
-def _tr_all():
-    return _cached("tr", 60, lambda: _get(TRUNCGIL))
+def _tr_file(url):
+    def fetch():
+        d = _get(url)
+        if not (isinstance(d, dict) and isinstance(d.get("USD"), dict)):
+            raise LookupError("no prices from Truncgil right now")
+        return d
+    return _cached("tr:" + url, 60, fetch)
+
+
+def _tr_entry(key):
+    """The first of Truncgil's files that lists this item."""
+    last = None
+    for url in TRUNCGIL:
+        try:
+            d = _tr_file(url)
+        except Exception as ex:
+            last = ex
+            continue
+        e = d.get(key) if isinstance(d.get(key), dict) else d.get(TR_ALIAS.get(key, ""))
+        if isinstance(e, dict):
+            return e
+    if last and not isinstance(last, LookupError):
+        raise last
+    raise LookupError(f"{key} isn't listed by the source right now")
 
 
 def _history(ctx, key, value):
@@ -152,19 +183,18 @@ def _history(ctx, key, value):
 
 
 def _tr(ctx, key):
-    d = _tr_all().get(key)
-    if not isinstance(d, dict):
-        raise LookupError(f"{key} isn't listed by the source")
-    price = _num(d.get("Selling")) or _num(d.get("Buying"))
+    d = _tr_entry(key)
+    price = _num(d.get("Selling", d.get("Satış"))) or _num(d.get("Buying", d.get("Alış")))
     if not price:
         raise LookupError("no price right now")
+    change = _num(d.get("Change", d.get("Değişim")))
     spark, span = _history(ctx, key, price), "today"
     if re.fullmatch(r"[A-Z]{3}", key):  # currencies: the ECB's last 30 days draw a better line than our own samples
         try:
             spark, span = _fx(f"{key}/TRY")["spark"] + [price], "30 days"
         except Exception:
             pass
-    return {"price": price, "change": _num(d.get("Change")), "spark": spark, "span": span, "change_when": "today"}
+    return {"price": price, "change": change, "spark": spark, "span": span, "change_when": "today"}
 
 
 def _bn(symbol):

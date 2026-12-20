@@ -53,7 +53,8 @@ panel shows them in pages; nearly full disks always come first. **Order:** as li
 - **Main view in the middle of the panel:** the system monitor, or any plugin (Steam, Finance, Leagues…).
   A plugin takes the system monitor's place as the first page; swipe it sideways for the Apps page.
 - **Back to the main view when not touched for:** after this long without a touch, the panel closes what
-  you opened and goes back to the main view (or never).
+  you opened and goes back to the main view (or never). To keep a plugin open while you follow something,
+  tap its pin button on the panel: it stays until you unpin it or go back.
 - **Screenshot tool:** what the Screenshot button uses: automatic, Flameshot, Spectacle, GNOME Screenshot,
   ksnip, or your own command.
 
