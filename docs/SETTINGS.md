@@ -64,6 +64,8 @@ the panel tells you when a device gets there. Is a device missing? Bluetooth dev
 receivers show up on their own; for more, install Solaar (Logitech), HeadsetControl (wireless gaming
 headsets) or KDE Connect (your phone).
 
+![The devices page on the panel](images/devices.webp)
+
 **Card above the quick actions.** The media player, devices and batteries, or both (swipe sideways on
 the panel to switch).
 
