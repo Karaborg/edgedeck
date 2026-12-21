@@ -135,7 +135,8 @@ b { font-weight: 600; }
 .ring .arc {
   stroke: var(--accent); stroke-linecap: round;
   stroke-dasharray: 326.7; stroke-dashoffset: 326.7;
-  transition: stroke-dashoffset .3s cubic-bezier(.2,.8,.2,1);  /* short: the stats update every second, so a long one never stops drawing */
+  /* no transition: the stats update every second, and animating rings and core bars every second took
+     about half of the panel's CPU and GPU time for a look you barely notice */
   filter: drop-shadow(0 0 .6rem color-mix(in srgb, var(--accent) 60%, transparent));
 }
 .ring-label { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 3.2rem; }
@@ -152,7 +153,7 @@ b { font-weight: 600; }
 
 .cores { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; height: 2.6rem; margin-top: 1rem; align-items: end; }
 .cores i { display: block; background: rgba(255,255,255,.06); border-radius: .3rem; height: 100%; position: relative; overflow: hidden; }
-.cores i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 0%); background: var(--cpu); opacity: .85; border-radius: .3rem; transition: height .6s ease; }
+.cores i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 0%); background: var(--cpu); opacity: .85; border-radius: .3rem; }
 
 .bar-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.2rem; font-size: 1.35rem; margin-top: 1rem; height: 2.6rem; }
 .bar { height: .7rem; border-radius: 1rem; background: rgba(255,255,255,.07); overflow: hidden; }

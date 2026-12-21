@@ -32,7 +32,8 @@ function tempColor(t, warn = 70, hot = 85) {
   if (t == null) return "";
   return t >= hot ? "var(--hot)" : t >= warn ? "var(--warn)" : "var(--text)";
 }
-const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
+const put = (e, v) => { v = v == null ? "" : String(v); if (e && e.textContent !== v) e.textContent = v; };  // writing the same text still costs a layout
+const set = (id, v) => put($(id), v);
 
 /* ───────── clock ───────── */
 function tickClock() {
@@ -48,7 +49,7 @@ const CIRC = 2 * Math.PI * 52;
 function setRing(el, pct) {
   pct = Math.max(0, Math.min(100, pct || 0));
   el.querySelector(".arc").style.strokeDashoffset = CIRC * (1 - pct / 100);
-  el.querySelector(".val").textContent = Math.round(pct);
+  put(el.querySelector(".val"), Math.round(pct));
 }
 
 class Spark {
@@ -512,12 +513,13 @@ function renderDisks(disks) {
   }
   page.forEach((x, i) => {
     const row = el.children[i], p = pct(x);
-    row.querySelector("span").textContent = x.label;
-    row.querySelector("span").title = x.label;
+    const span = row.querySelector("span");
+    put(span, x.label);
+    if (span.title !== x.label) span.title = x.label;
     const bar = row.querySelector("i");
     bar.style.width = `${p}%`;
     bar.style.background = p > 90 ? "var(--hot)" : p > 75 ? "var(--warn)" : "var(--disk)";
-    row.querySelector("b").textContent = `${fmtGB(x.total - x.used)} GB free`;
+    put(row.querySelector("b"), `${fmtGB(x.total - x.used)} GB free`);
   });
   dots($("disk-dots"), diskPages, diskPage);
 }
@@ -634,7 +636,7 @@ async function pollReminders() {  // reminders and calendar events, merged by ti
     post("/api/plugin/reminders/list", {}).catch(() => null),
     post("/api/plugin/calendar/upcoming", {}).catch(() => null)]);
   const items = [];
-  if (rem && rem.ok) rem.result.filter((x) => !x.snoozed).forEach((x) => items.push({ ...x, plugin: "reminders" }));
+  if (rem && rem.ok) rem.result.filter((x) => !x.snoozed && x.left < 86400).forEach((x) => items.push({ ...x, plugin: "reminders" }));
   if (cal && cal.ok) cal.result.events.forEach((e) => items.push({ text: e.title, left: e.left, kind: "event", plugin: "calendar",
     time: new Date(e.start * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     color: (cal.result.calendars[e.cal] || {}).color, ongoing: e.left <= 0 }));

@@ -1,10 +1,15 @@
-"""Reminders: popups after a countdown, or at a clock time (once, or every day).
+"""Reminders: popups after a countdown, or at a clock time: once, or every day, week, month or year.
 Each reminder: {id, text, kind: "timer"|"time", due (epoch s), time ("HH:MM", for kind=time),
-daily (bool), done (bool)}."""
+repeat (""|"daily"|"weekly"|"monthly"|"yearly"), date ("YYYY-MM-DD", the first day; for kind=time), done (bool)}.
+Older files may have daily: true instead of repeat: "daily"."""
+import calendar
+import datetime
 import json
 import os
 import time
 import uuid
+
+REPEATS = ("", "daily", "weekly", "monthly", "yearly")
 
 
 def _path(ctx):
@@ -25,13 +30,57 @@ def _save(ctx, items):
     os.replace(tmp, _path(ctx))
 
 
-def _next_at(hhmm, after=None):
-    """Next time the clock shows hh:mm (today, or tomorrow if that's past)."""
-    now = after or time.time()
-    lt = time.localtime(now)
+def _at(day, hhmm):
+    """Epoch seconds of a local date at hh:mm (daylight saving handled by mktime)."""
     h, m = map(int, hhmm.split(":"))
-    t = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, h, m, 0, 0, 0, -1))
-    return t if t > now else t + 86400
+    return time.mktime((day.year, day.month, day.day, h, m, 0, 0, 0, -1))
+
+
+def _clamp(y, mo, d):
+    """y-mo-d, or the month's last day when it has no day d (31 -> 30, 29 Feb -> 28 Feb)."""
+    return datetime.date(y, mo, min(d, calendar.monthrange(y, mo)[1]))
+
+
+def _repeat(r):
+    return r.get("repeat") or ("daily" if r.get("daily") else "")
+
+
+def _next(r, after):
+    """The first time after `after` this reminder is due: its start date at its time, then every day/week/month/year.
+    Without a start date (and for older reminders) it starts at the next time the clock shows its time."""
+    hhmm, rep = r["time"], _repeat(r)
+    today = datetime.date.fromtimestamp(after)
+    try:
+        start = datetime.date.fromisoformat(r["date"]) if r.get("date") else None
+    except ValueError:
+        start = None
+    if start is None:  # the next time the clock shows hh:mm
+        start = today if _at(today, hhmm) > after else today + datetime.timedelta(days=1)
+        if rep in ("", "daily"):
+            return _at(start, hhmm)
+    if _at(start, hhmm) > after or rep == "":
+        return _at(start, hhmm)
+    if rep == "daily":
+        d = max(start, today)
+        return _at(d, hhmm) if _at(d, hhmm) > after else _at(d + datetime.timedelta(days=1), hhmm)
+    if rep == "weekly":
+        d = start + datetime.timedelta(days=(max(0, (today - start).days) // 7) * 7)
+        while _at(d, hhmm) <= after:
+            d += datetime.timedelta(days=7)
+        return _at(d, hhmm)
+    if rep == "monthly":
+        y, mo = today.year, today.month
+        while True:
+            d = _clamp(y, mo, start.day)
+            if d >= start and _at(d, hhmm) > after:
+                return _at(d, hhmm)
+            y, mo = (y + 1, 1) if mo == 12 else (y, mo + 1)
+    y = today.year  # yearly
+    while True:
+        d = _clamp(y, start.month, start.day)
+        if d >= start and _at(d, hhmm) > after:
+            return _at(d, hhmm)
+        y += 1
 
 
 def alerts(ctx):
@@ -47,7 +96,8 @@ def alerts(ctx):
 
 def _public(items):
     now = time.time()
-    return sorted([dict(r, left=round(r["due"] - now)) for r in items if not r.get("done")], key=lambda r: r["due"])
+    return sorted([dict(r, left=round(r["due"] - now), repeat=_repeat(r) if r["kind"] == "time" else "")
+                   for r in items if not r.get("done")], key=lambda r: r["due"])
 
 
 def handle(action, payload, ctx):
@@ -59,10 +109,24 @@ def handle(action, payload, ctx):
             items.append({"id": uuid.uuid4().hex[:10], "text": text, "kind": "timer", "due": time.time() + mins * 60})
         else:
             hhmm = str(payload.get("time", ""))
-            if not (len(hhmm) == 5 and hhmm[2] == ":" and hhmm.replace(":", "").isdigit()):
+            if not (len(hhmm) == 5 and hhmm[2] == ":" and hhmm.replace(":", "").isdigit()
+                    and int(hhmm[:2]) < 24 and int(hhmm[3:]) < 60):
                 raise ValueError("pick a time")
-            items.append({"id": uuid.uuid4().hex[:10], "text": text, "kind": "time", "time": hhmm,
-                          "daily": bool(payload.get("daily")), "due": _next_at(hhmm)})
+            rep = payload.get("repeat", "daily" if payload.get("daily") else "")
+            if rep not in REPEATS:
+                raise ValueError("unknown repeat")
+            date = str(payload.get("date") or "")
+            if date:
+                try:
+                    datetime.date.fromisoformat(date)
+                except ValueError:
+                    raise ValueError("pick a date")
+            r = {"id": uuid.uuid4().hex[:10], "text": text, "kind": "time", "time": hhmm, "repeat": rep, "date": date}
+            r["due"] = _next(r, time.time())
+            r["date"] = r["date"] or datetime.date.fromtimestamp(r["due"]).isoformat()  # repeats count from here
+            if not rep and date and r["due"] <= time.time():
+                raise ValueError("that time has already passed")
+            items.append(r)
     elif action in ("delete", "alert"):
         rid = payload.get("id") or payload.get("alert")
         act = payload.get("action", "delete")
@@ -72,8 +136,8 @@ def handle(action, payload, ctx):
             if act == "snooze":                   # In 5 min: popup again later, but off the clock list
                 r["due"] = time.time() + 5 * 60
                 r["snoozed"] = True
-            elif r.get("daily") and act in ("done", "close"):  # every day: move to tomorrow
-                r["due"] = _next_at(r["time"], time.time() + 60)
+            elif r["kind"] == "time" and _repeat(r) and act in ("done", "close"):  # repeating: on to the next one
+                r["due"] = _next(r, max(time.time(), r["due"]) + 60)
                 r.pop("snoozed", None)
             else:
                 r["done"] = True

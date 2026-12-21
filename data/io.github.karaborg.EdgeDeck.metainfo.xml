@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.13.0" date="2026-12-22">
+      <description><p>Reminders can repeat every week, month or year, from a day you pick. The water reminder no longer pops up right after the computer starts or wakes. The panel uses about a third of the GPU and half the CPU it did: NVIDIA stats are read straight from the driver instead of starting nvidia-smi, media and running apps are checked with fewer programs, and the stats no longer animate on every update.</p></description>
+    </release>
     <release version="0.12.10" date="2026-12-21">
       <description><p>The panel uses much less graphics and processor time: the background texture no longer makes the whole screen redraw on every frame, and the stats animate briefly instead of almost all the time.</p></description>
     </release>

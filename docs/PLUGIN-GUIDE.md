@@ -164,8 +164,10 @@ domains and the devices asking most (by name and IP). **Hold to clear logs** emp
 
 ![Reminders plugin](images/plugins/reminders.webp)
 
-Your own popups: after a countdown (for example 25 minutes), or at a clock time, once or every day.
-Upcoming reminders also show beside the clock.
+Your own popups: after a countdown (for example 25 minutes), or at a clock time on a day you pick:
+once, or every day, week, month or year. A monthly reminder on the 31st comes on the last day of shorter
+months, and a yearly one on 29 February comes on the 28th in other years. Reminders due within a day also
+show beside the clock.
 
 ## Servers
 
@@ -202,4 +204,5 @@ too ("ds3", "bg3"). Press Enter when only one game is left to start it.
 
 A gentle popup to drink some water every so often (choose the interval) during the hours you pick, and
 a glass counter for the day. On the popup, **I drank** counts a glass, **In 15 min** asks again in 15
-minutes, and ✕ leaves you alone until the next reminder.
+minutes, and ✕ leaves you alone until the next reminder. Right after you turn the computer on or wake it
+up, it doesn't ask straight away: it starts counting from then.

@@ -233,6 +233,32 @@ def proc_table():
 
 
 def flatpak_instances():
+    """{app id: [child pids]} of running Flatpak apps. Read from the files `flatpak ps` reads itself
+    ($XDG_RUNTIME_DIR/.flatpak/<instance>/), which saves starting it every few seconds."""
+    base = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", ".flatpak")
+    if os.path.isdir(base):
+        inst = {}
+        for name in os.listdir(base):
+            if not name.isdigit():
+                continue
+            try:
+                with open(os.path.join(base, name, "bwrapinfo.json")) as f:
+                    pid = str(json.load(f)["child-pid"])
+                app = ""
+                with open(os.path.join(base, name, "info")) as f:
+                    section = ""
+                    for line in f:
+                        line = line.strip()
+                        if line.startswith("["):
+                            section = line
+                        elif section == "[Application]" and line.startswith("name="):
+                            app = line[5:]
+                            break
+            except (OSError, ValueError, KeyError):
+                continue
+            if app and os.path.exists(f"/proc/{pid}"):  # the folder stays a while after the app quits
+                inst.setdefault(app, []).append(pid)
+        return inst
     try:
         out = subprocess.run(["flatpak", "ps", "--columns=application,child-pid"], capture_output=True, text=True, timeout=3).stdout
     except Exception:

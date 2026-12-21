@@ -9,6 +9,8 @@ import subprocess
 import threading
 import time
 
+import nvml
+
 import devices as devmod
 
 
@@ -62,7 +64,7 @@ class Sampler:
         self.data = {}
         self.prev_cpu = self.prev_net = self.prev_energy = None
         self.gpu, self.gpu_t = {}, 0
-        self.has_nvidia = shutil.which("nvidia-smi") is not None
+        self.has_nvidia = shutil.which("nvidia-smi") is not None or nvml.gpu() is not None
         self.other_gpu = None if self.has_nvidia else self.find_gpu()
         self.prev_gpu_energy = None
         self.prev_ticks, self.proc_names = {}, {}
@@ -198,6 +200,9 @@ class Sampler:
 
     @staticmethod
     def nvidia():
+        g = nvml.gpu()  # straight from the driver; nvidia-smi only when that isn't possible
+        if g:
+            return g
         q = "name,utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw,clocks.gr"
         out = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=3).stdout.strip().splitlines()[0]
@@ -342,6 +347,18 @@ class Sampler:
     def gpu_procs(self):
         if not self.has_nvidia:
             return []
+        procs = nvml.processes()
+        if procs is not None:
+            by = {}
+            for pid, (sm, mb) in procs.items():
+                try:
+                    with open(f"/proc/{pid}/comm") as f:
+                        comm = f.read().strip()
+                except OSError:
+                    continue  # gone, or in another PID namespace
+                a = by.setdefault(self.proc_name(str(pid), comm), [0.0, 0.0]); a[0] += sm; a[1] += mb
+            rows = sorted(by.items(), key=lambda x: (-x[1][0], -x[1][1]))[:3]
+            return [{"name": n[:22], "sm": v[0], "fb": v[1]} for n, v in rows]
         try:
             out = subprocess.run(["nvidia-smi", "pmon", "-c", "1", "-s", "um"], capture_output=True, text=True, timeout=3).stdout
         except Exception:

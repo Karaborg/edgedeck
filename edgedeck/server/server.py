@@ -238,7 +238,8 @@ def uninstall():
 
 # ---------- media (MPRIS over busctl) ----------
 MPRIS_PATH, MPRIS_IFACE = "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player"
-_media = {"art": None, "player": None}
+_media = {"art": None, "player": None, "players": [], "players_t": 0}
+PLAYERS_EVERY = 5  # seconds between looking for other players; the one we show is read every time
 
 
 def busctl(*args, timeout=2):
@@ -254,12 +255,26 @@ def mpris_prop(player, prop):
         return None
 
 
-def media_state():
+def mpris_props(player, *props):
+    """Several properties in one busctl call (it prints one JSON line each); None for any it couldn't read."""
+    out = busctl("get-property", player, MPRIS_PATH, MPRIS_IFACE, *props, "--json=short")
+    vals = []
+    for line in (out or "").splitlines()[:len(props)]:
+        try:
+            vals.append(json.loads(line)["data"])
+        except Exception:
+            vals.append(None)
+    return vals + [None] * (len(props) - len(vals))
+
+
+def _pick_player():
+    """The player to show: one that's playing, else paused, else any; the current one wins a tie."""
     out = busctl("list", "--json=short")
     try:
         players = [x["name"] for x in json.loads(out or "[]") if x.get("name", "").startswith("org.mpris.MediaPlayer2.")]
     except Exception:
         players = []
+    _media["players"], _media["players_t"] = players, time.time()
     best = None
     for p in players:
         status = mpris_prop(p, "PlaybackStatus")
@@ -267,12 +282,27 @@ def media_state():
             continue
         rank = {"Playing": 0, "Paused": 1}.get(status, 2) - (0.5 if p == _media["player"] else 0)
         if best is None or rank < best[0]:
-            best = (rank, p, status)
-    if not best:
+            best = (rank, p)
+    _media["player"] = best[1] if best else None
+
+
+def media_state():
+    # Looking through every player costs a few programs per poll, so do it every few seconds, or when the
+    # one we show stops answering.
+    if not _media["player"] or time.time() - _media["players_t"] >= PLAYERS_EVERY:
+        _pick_player()
+    if not _media["player"]:
         return {"active": False}
-    _, player, status = best
-    _media["player"] = player
-    meta = mpris_prop(player, "Metadata") or {}
+    status, meta, pos = mpris_props(_media["player"], "PlaybackStatus", "Metadata", "Position")
+    if status is None:  # it went away
+        _pick_player()
+        if not _media["player"]:
+            return {"active": False}
+        status, meta, pos = mpris_props(_media["player"], "PlaybackStatus", "Metadata", "Position")
+        if status is None:
+            return {"active": False}
+    player = _media["player"]
+    meta = meta or {}
 
     def g(k, default=None):
         v = meta.get(k)
@@ -285,7 +315,7 @@ def media_state():
     art_out = (f"/api/art?v={abs(hash(art))}" if art.startswith("file://") else art) if art else None
     return {"active": True, "app": player.replace("org.mpris.MediaPlayer2.", "").split(".")[0], "status": status,
             "title": g("xesam:title", ""), "artist": artist or "", "album": g("xesam:album", ""), "art": art_out,
-            "length": (g("mpris:length", 0) or 0) / 1e6, "position": (mpris_prop(player, "Position") or 0) / 1e6}
+            "length": (g("mpris:length", 0) or 0) / 1e6, "position": (pos or 0) / 1e6}
 
 
 def media_command(cmd):

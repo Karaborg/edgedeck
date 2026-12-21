@@ -13,9 +13,11 @@
   .chips { display: flex; gap: .7rem; flex-wrap: wrap; }
   .chips button { font-size: 1.35rem; padding: .8rem 1.3rem; }
   .row { display: flex; gap: 1rem; align-items: center; font-size: 1.3rem; color: var(--muted); flex-wrap: wrap; }
-  input[type=time] { font: inherit; font-size: 1.5rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
+  input[type=time], input[type=date] { font: inherit; font-size: 1.5rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
   .row label { display: flex; gap: .5rem; align-items: center; } .row input[type=checkbox] { width: 1.8rem; height: 1.8rem; accent-color: var(--ram); }
   #at { background: var(--ram); color: #2a1606; border: 0; font-weight: 700; }
+  .chips.rep { gap: .5rem; } .chips.rep button { font-size: 1.15rem; padding: .55rem .85rem; }
+  .chips.rep button.on { background: color-mix(in srgb, var(--ram) 22%, transparent); border-color: var(--ram); color: var(--text); }
   .list { display: flex; flex-direction: column; gap: .8rem; min-height: 0; overflow: auto; scrollbar-width: none; }
   .item { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: 1.4rem;
     background: rgba(255,255,255,.04); border: 1px solid var(--line); }
@@ -34,7 +36,8 @@
     <div class="eyebrow">Remind me in</div>
     <div class="chips" id="timers"></div>
     <div class="eyebrow">Or at</div>
-    <div class="row"><input type="time" id="time"><label><input type="checkbox" id="daily"> every day</label><button id="at">Set</button></div>
+    <div class="row"><input type="time" id="time"><span>on</span><input type="date" id="date"><button id="at">Set</button></div>
+    <div class="chips rep" id="rep"></div>
     <div class="err" id="err"></div>
   </div>
   <div class="list" id="list"></div>
@@ -45,10 +48,32 @@
   const TIMERS = [5, 10, 15, 30, 60, 120];
   let items = [], loaded = 0;
   $("timers").innerHTML = TIMERS.map((m) => `<button data-m="${m}">${m >= 60 ? m / 60 + " h" : m + " min"}</button>`).join("");
-  const left = (s) => s <= 0 ? "now" : s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+  const left = (s) => s <= 0 ? "now" : s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+    : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`;
+  const REPEATS = [["", "Once"], ["daily", "Every day"], ["weekly", "Every week"], ["monthly", "Every month"], ["yearly", "Every year"]];
+  let repeat = "";
+  $("rep").innerHTML = REPEATS.map(([v, l]) => `<button data-r="${v}" class="${v === repeat ? "on" : ""}">${l}</button>`).join("");
+  $("rep").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    repeat = b.dataset.r; $("rep").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  $("date").value = iso(new Date()); $("date").min = iso(new Date());
+  const ord = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
+  function describe(r) {  // "At 09:00 · every Monday", "Tue 5 Jan, 10:00"…
+    if (r.kind === "timer") return "Countdown";
+    const due = new Date(r.due * 1000), start = r.date ? new Date(r.date + "T12:00") : due;
+    const day = (d, o) => d.toLocaleDateString("en-GB", o);  // the screen is in English
+    switch (r.repeat) {
+      case "daily": return `At ${r.time} · every day`;
+      case "weekly": return `At ${r.time} · every ${day(start, { weekday: "long" })}`;
+      case "monthly": return `At ${r.time} · every month on the ${ord(start.getDate())}`;
+      case "yearly": return `At ${r.time} · every year on ${day(start, { day: "numeric", month: "long" })}`;
+    }
+    return r.left < 86400 ? `At ${r.time}` : `${day(due, { weekday: "short", day: "numeric", month: "short" })}, ${r.time}`;
+  }
   function render() {
     const el = $("list"), since = Math.floor((Date.now() - loaded) / 1000);
-    el.innerHTML = items.length ? items.map((r) => `<div class="item"><div><b>${esc(r.text)}</b><small>${r.kind === "timer" ? "Countdown" : `At ${r.time}${r.daily ? " · every day" : ""}`}</small></div>` +
+    el.innerHTML = items.length ? items.map((r) => `<div class="item"><div><b>${esc(r.text)}</b><small>${esc(describe(r))}</small></div>` +
       `<span class="left">${left(r.left - since)}</span><button data-del="${r.id}" aria-label="Delete">✕</button></div>`).join("")
       : `<div class="empty">No reminders yet. Type something, then pick a countdown or a time.</div>`;
     el.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => call("delete", { id: b.dataset.del }));
@@ -60,7 +85,10 @@
   }
   const text = () => $("text").value.trim();
   $("timers").querySelectorAll("button").forEach((b) => b.onclick = async () => { if (await call("add", { text: text(), minutes: +b.dataset.m })) $("text").value = ""; });
-  $("at").onclick = async () => { if (await call("add", { text: text(), time: $("time").value, daily: $("daily").checked })) $("text").value = ""; };
+  $("at").onclick = async () => {
+    const date = $("date").value === iso(new Date()) && !repeat ? "" : $("date").value;  // today and once: the next time it's that time
+    if (await call("add", { text: text(), time: $("time").value, date, repeat })) $("text").value = "";
+  };
   call("list");
   setInterval(render, 1000);          // count down
   setInterval(() => call("list"), 20000);

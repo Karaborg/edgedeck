@@ -4,6 +4,8 @@ import os
 import time
 
 DEFAULTS = {"interval": 120, "start": "09:00", "end": "23:00", "goal": 8, "on": True}
+FRESH_GAP = 10 * 60  # no popup check for this long: the computer was off or asleep, or EdgeDeck just started
+_last_check = 0      # when the panel last asked for popups (it asks every few seconds while it runs)
 
 
 def _load(ctx):
@@ -39,7 +41,14 @@ def _due(st):
 
 
 def alerts(ctx):
+    global _last_check
+    now = time.time()
+    fresh, _last_check = now - _last_check > FRESH_GAP, now
     st = _load(ctx)
+    if fresh and _due(st):  # don't greet a fresh start with "it's been 2 hours": count from now instead
+        st["last"] = now
+        _save(ctx, st)
+        return []
     if not _due(st):
         return []
     hours = st["settings"]["interval"] / 60
