@@ -2,7 +2,7 @@
 
 Turn a touch screen into a control panel for your Linux desktop.
 
-![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Claude Code, Calendar and the themes](docs/images/demo.webp)
+![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Claude Code, Calendar, Reminders and the themes](docs/images/demo.webp)
 
 **[Try the live demo in your browser](https://karaborg.github.io/edgedeck/)**: the real panel with sample data, nothing to install.
 
@@ -62,10 +62,10 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 | **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
 | **OBS** | Record, go live, switch scenes with a live preview, mute audio sources. |
 | **Pi-hole** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
-| **Reminders** | Your own popups after a countdown or at a time. |
+| **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year. |
 | **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
 | **Speed test** | Ping, download and upload with ratings and a history. |
-| **Steam** | Your games as big covers, most recent first. Tap one to play. |
+| **Steam** | Your games as big covers, most recent first, with search. Tap one to play. |
 | **Water reminder** | A gentle popup to drink some water every couple of hours, and a glass counter. |
 
 Writing your own plugin: [docs/PLUGINS.md](docs/PLUGINS.md).
@@ -126,7 +126,7 @@ restarts itself. Your settings stay.
   the panel from the taskbar, keeping new windows off the panel screen, and rotating the screen.
   The tray icon needs a desktop with a system tray (on GNOME, the AppIndicator extension).
 - **CPU:** AMD and Intel: temperature, clock, per-core load, and package power where the system allows reading it.
-- **GPU:** NVIDIA (needs `nvidia-smi`, which comes with the driver) and AMD: usage, VRAM, temperature,
+- **GPU:** NVIDIA (read straight from the driver; `nvidia-smi` is used if that isn't possible) and AMD: usage, VRAM, temperature,
   power, clock and top processes (NVIDIA). Intel: clock, plus temperature and power where the driver
   shares them. Intel's busy % needs root, so it isn't shown.
 - **Device batteries:** Bluetooth devices and most wireless receivers work on their own (UPower).

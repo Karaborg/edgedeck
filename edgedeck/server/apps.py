@@ -243,7 +243,7 @@ def flatpak_instances():
                 continue
             try:
                 with open(os.path.join(base, name, "bwrapinfo.json")) as f:
-                    pid = str(json.load(f)["child-pid"])
+                    pid = str(int(json.load(f)["child-pid"]))
                 app = ""
                 with open(os.path.join(base, name, "info")) as f:
                     section = ""
@@ -254,7 +254,7 @@ def flatpak_instances():
                         elif section == "[Application]" and line.startswith("name="):
                             app = line[5:]
                             break
-            except (OSError, ValueError, KeyError):
+            except (OSError, ValueError, KeyError, TypeError):
                 continue
             if app and os.path.exists(f"/proc/{pid}"):  # the folder stays a while after the app quits
                 inst.setdefault(app, []).append(pid)
