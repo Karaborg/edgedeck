@@ -11,7 +11,7 @@ Ideas for future versions. Nothing here is promised yet.
 | 0.4 – 0.6 | OBS, AWS (read-only diagram, optional actions), Steam |
 | 0.7 – 0.10 | Pi-hole, Calendar (events beside the clock), Audio, Servers |
 | 0.11 | Finance, Leagues, a plugin as the panel's main view, Calendar month view |
-| 0.13 | Reminders every week, month or year; a much lighter panel (about a third of the GPU and half the CPU) |
+| 0.13 – 0.14 | Reminders every week, month or year, with a warning before; a much lighter panel (about a third of the GPU and half the CPU) |
 | 0.12 | Themes, Claude Code (sessions, permission requests, claude.ai/code on the panel), Notifications, favourite plugins and your own order, pinning a plugin |
 
 How plugins work and how to write one: [PLUGINS.md](PLUGINS.md). What each one does: [PLUGIN-GUIDE.md](PLUGIN-GUIDE.md).

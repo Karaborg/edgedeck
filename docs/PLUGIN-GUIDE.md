@@ -169,6 +169,10 @@ once, or every day, week, month or year. A monthly reminder on the 31st comes on
 months, and a yearly one on 29 February comes on the 28th in other years. The next two reminders due
 within a day also show beside the clock.
 
+**Also warn me before:** pick 5 min, 10 min, 30 min or 1 h, or **Custom** and set it with − and + (from a
+minute up to a week). A first popup then comes that long before ("In 5 min · at 17:00"), and the reminder
+itself still comes on time. Repeating reminders warn before each time.
+
 ## Servers
 
 Health of your own machines (Raspberry Pi, NAS, home server): CPU, memory, temperature, disk, load and

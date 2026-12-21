@@ -1,6 +1,7 @@
 """Reminders: popups after a countdown, or at a clock time: once, or every day, week, month or year.
 Each reminder: {id, text, kind: "timer"|"time", due (epoch s), time ("HH:MM", for kind=time),
-repeat (""|"daily"|"weekly"|"monthly"|"yearly"), date ("YYYY-MM-DD", the first day; for kind=time), done (bool)}.
+repeat (""|"daily"|"weekly"|"monthly"|"yearly"), date ("YYYY-MM-DD", the first day; for kind=time),
+early (minutes before to warn, 0 = no warning), early_for (the due time the warning was already shown for), done (bool)}.
 Older files may have daily: true instead of repeat: "daily"."""
 import calendar
 import datetime
@@ -10,6 +11,7 @@ import time
 import uuid
 
 REPEATS = ("", "daily", "weekly", "monthly", "yearly")
+MAX_EARLY = 7 * 24 * 60  # a week, in minutes
 
 
 def _path(ctx):
@@ -83,15 +85,35 @@ def _next(r, after):
         y += 1
 
 
+def _in(secs):
+    m = max(1, round(secs / 60))
+    if m < 60:
+        return f"{m} min"
+    h, m = divmod(m, 60)
+    return f"{h} h {m} min" if m else f"{h} h"
+
+
+def _early_due(r, now):
+    """True while this reminder's warning should show: inside the warning window, not shown yet for this time."""
+    early = r.get("early") or 0
+    return bool(early) and r.get("early_for") != r["due"] and r["due"] - early * 60 <= now < r["due"] - 30
+
+
 def alerts(ctx):
     now = time.time()
-    out = []
+    due, early = [], []
     for r in _load(ctx):
-        if not r.get("done") and r["due"] <= now:
+        if r.get("done"):
+            continue
+        if r["due"] <= now:
             when = "Countdown finished" if r["kind"] == "timer" else f"It's {r.get('time', '')}"
-            out.append({"id": r["id"], "icon": "⏰", "accent": "#fdba74", "title": r["text"] or "Reminder", "text": when,
+            due.append({"id": r["id"], "icon": "⏰", "accent": "#fdba74", "title": r["text"] or "Reminder", "text": when,
                         "actions": [{"id": "done", "label": "Done"}, {"id": "snooze", "label": "In 5 min"}]})
-    return out[:1]
+        elif _early_due(r, now):
+            at = time.strftime("%H:%M", time.localtime(r["due"]))
+            early.append({"id": r["id"] + ":early", "icon": "⏳", "accent": "#fdba74", "title": r["text"] or "Reminder",
+                          "text": f"In {_in(r['due'] - now)} · at {at}", "actions": [{"id": "ok", "label": "OK"}]})
+    return (due + early)[:1]  # a reminder that's due goes before a warning
 
 
 def _public(items):
@@ -104,9 +126,14 @@ def handle(action, payload, ctx):
     items = _load(ctx)
     if action == "add":
         text = str(payload.get("text", "")).strip()[:120] or "Reminder"
+        try:
+            early = max(0, min(int(payload.get("early") or 0), MAX_EARLY))
+        except (TypeError, ValueError):
+            raise ValueError("warn me: pick how many minutes before")
         if payload.get("minutes"):
             mins = max(1, min(int(payload["minutes"]), 7 * 24 * 60))
-            items.append({"id": uuid.uuid4().hex[:10], "text": text, "kind": "timer", "due": time.time() + mins * 60})
+            items.append({"id": uuid.uuid4().hex[:10], "text": text, "kind": "timer", "due": time.time() + mins * 60,
+                          "early": early if early < mins else 0})
         else:
             hhmm = str(payload.get("time", ""))
             if not (len(hhmm) == 5 and hhmm[2] == ":" and hhmm.replace(":", "").isdigit()
@@ -121,21 +148,29 @@ def handle(action, payload, ctx):
                     datetime.date.fromisoformat(date)
                 except ValueError:
                     raise ValueError("pick a date")
-            r = {"id": uuid.uuid4().hex[:10], "text": text, "kind": "time", "time": hhmm, "repeat": rep, "date": date}
+            r = {"id": uuid.uuid4().hex[:10], "text": text, "kind": "time", "time": hhmm, "repeat": rep, "date": date,
+                 "early": early}
             r["due"] = _next(r, time.time())
             r["date"] = r["date"] or datetime.date.fromtimestamp(r["due"]).isoformat()  # repeats count from here
             if not rep and date and r["due"] <= time.time():
                 raise ValueError("that time has already passed")
             items.append(r)
     elif action in ("delete", "alert"):
-        rid = payload.get("id") or payload.get("alert")
+        rid = str(payload.get("id") or payload.get("alert") or "")
         act = payload.get("action", "delete")
+        if action == "alert" and rid.endswith(":early"):  # the warning was seen: the reminder itself still comes
+            for r in items:
+                if r["id"] == rid[:-6]:
+                    r["early_for"] = r["due"]
+            _save(ctx, items)
+            return _public(items)
         for r in items:
             if r["id"] != rid:
                 continue
             if act == "snooze":                   # In 5 min: popup again later, but off the clock list
                 r["due"] = time.time() + 5 * 60
                 r["snoozed"] = True
+                r["early_for"] = r["due"]  # no warning before a snoozed one
             elif r["kind"] == "time" and _repeat(r) and act in ("done", "close"):  # repeating: on to the next one
                 r["due"] = _next(r, max(time.time(), r["due"]) + 60)
                 r.pop("snoozed", None)

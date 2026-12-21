@@ -62,7 +62,7 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 | **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
 | **OBS** | Record, go live, switch scenes with a live preview, mute audio sources. |
 | **Pi-hole** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
-| **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year. |
+| **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year, with an optional warning before. |
 | **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
 | **Speed test** | Ping, download and upload with ratings and a history. |
 | **Steam** | Your games as big covers, most recent first, with search. Tap one to play. |
