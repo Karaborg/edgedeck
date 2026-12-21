@@ -601,3 +601,7 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .clock-rem { width: 11.5rem; max-width: 11.5rem; }
 .clock-rem b { font-size: 1.25rem; }
 .clock-rem span { font-size: 1.1rem; }
+/* the list sits beside the clock without making that row taller: a taller row pushed the app buttons
+   off the bottom of the card. Two fit next to the clock and date; all of them are in Reminders. */
+.clock-rem { position: absolute; top: .4rem; right: 0; margin: 0; }
+.clock-rem li:nth-child(n+3) { display: none; }

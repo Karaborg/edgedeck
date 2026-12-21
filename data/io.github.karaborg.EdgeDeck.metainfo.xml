@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.13.1" date="2026-12-22">
+      <description><p>Upcoming reminders beside the clock no longer push the app buttons off the bottom of the card; the two nearest show there.</p></description>
+    </release>
     <release version="0.13.0" date="2026-12-22">
       <description><p>Reminders can repeat every week, month or year, from a day you pick. The water reminder no longer pops up right after the computer starts or wakes. The panel uses about a third of the GPU and half the CPU it did: NVIDIA stats are read straight from the driver instead of starting nvidia-smi, media and running apps are checked with fewer programs, and the stats no longer animate on every update.</p></description>
     </release>

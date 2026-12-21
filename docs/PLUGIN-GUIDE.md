@@ -166,8 +166,8 @@ domains and the devices asking most (by name and IP). **Hold to clear logs** emp
 
 Your own popups: after a countdown (for example 25 minutes), or at a clock time on a day you pick:
 once, or every day, week, month or year. A monthly reminder on the 31st comes on the last day of shorter
-months, and a yearly one on 29 February comes on the 28th in other years. Reminders due within a day also
-show beside the clock.
+months, and a yearly one on 29 February comes on the 28th in other years. The next two reminders due
+within a day also show beside the clock.
 
 ## Servers
 
