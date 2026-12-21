@@ -65,7 +65,8 @@ b { font-weight: 600; }
 .bg.has-img .aurora { opacity: 0; }
 /* with a background image the cards are a little more see-through, still dark enough for text */
 .grain {
-  position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
+  /* plain blending: an overlay blend made the GPU recombine the whole screen on every frame */
+  position: absolute; inset: 0; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .vignette { position: absolute; inset: 0; background: radial-gradient(120% 140% at 50% 50%, transparent 60%, rgba(0,0,0,.45) 100%); }
@@ -134,7 +135,7 @@ b { font-weight: 600; }
 .ring .arc {
   stroke: var(--accent); stroke-linecap: round;
   stroke-dasharray: 326.7; stroke-dashoffset: 326.7;
-  transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);
+  transition: stroke-dashoffset .3s cubic-bezier(.2,.8,.2,1);  /* short: the stats update every second, so a long one never stops drawing */
   filter: drop-shadow(0 0 .6rem color-mix(in srgb, var(--accent) 60%, transparent));
 }
 .ring-label { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 3.2rem; }
@@ -155,7 +156,7 @@ b { font-weight: 600; }
 
 .bar-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.2rem; font-size: 1.35rem; margin-top: 1rem; height: 2.6rem; }
 .bar { height: .7rem; border-radius: 1rem; background: rgba(255,255,255,.07); overflow: hidden; }
-.bar i { display: block; height: 100%; width: 0; border-radius: 1rem; background: var(--accent, var(--gpu)); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.bar i { display: block; height: 100%; width: 0; border-radius: 1rem; background: var(--accent, var(--gpu)); transition: width .3s cubic-bezier(.2,.8,.2,1); }
 
 .chips { display: grid; grid-template-columns: 1fr 1fr 1.5fr 1fr; gap: 1rem; }
 .chip {
@@ -200,7 +201,7 @@ b { font-weight: 600; }
 
 .progress { display: grid; grid-template-columns: 4.5rem 1fr 4.5rem; align-items: center; gap: 1.2rem; font-size: 1.25rem; color: var(--muted); margin-top: 1.8rem; }
 .progress span:last-child { text-align: right; }
-.progress .bar i { background: var(--text); transition: width 1s linear; }
+.progress .bar i { background: var(--text); }  /* moves every half second; an endless transition kept the panel drawing */
 
 .controls { display: flex; justify-content: center; align-items: center; gap: 3.2rem; margin-top: 1.4rem; }
 .controls button {

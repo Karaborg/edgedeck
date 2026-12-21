@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.12.10" date="2026-12-21">
+      <description><p>The panel uses much less graphics and processor time: the background texture no longer makes the whole screen redraw on every frame, and the stats animate briefly instead of almost all the time.</p></description>
+    </release>
     <release version="0.12.9" date="2026-12-20">
       <description><p>Steam: search your games with the on-screen keyboard or your keyboard ("dark s" finds Dark Souls, "ds3" finds Dark Souls III). Speed test: the ratings keep their own colours in every theme, so "Good" is green.</p></description>
     </release>
