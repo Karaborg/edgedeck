@@ -60,7 +60,8 @@ def handle(action, payload, ctx):
 ### Popups
 
 A backend can also define `alerts(ctx)`. The panel asks every 5 seconds and shows the first alert as a
-popup over the panel, even when the plugin's screen isn't open:
+popup (a strip that slides down over the top of the middle panel), even when the plugin's screen isn't
+open. Swiping it up counts as ✕:
 
 ```python
 def alerts(ctx):

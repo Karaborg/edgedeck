@@ -582,6 +582,34 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .notify-actions button:first-child { background: var(--acc); color: #06121f; border-color: transparent; }
 .notify-actions button:active { transform: scale(.95); }
 
+/* ── popups as a banner: a thin strip that slides down over the top of the middle panel (on other
+   layouts, the top of the screen), like a phone notification. It covers what's under it instead of
+   moving it, so it's nearly opaque and blurs what shows through. Swipe it up to close it. ── */
+.alert.banner { position: fixed; inset: auto; top: 0; left: 0; width: 0; height: 0; display: block; background: none; animation: none; z-index: 60; }
+.alert.banner[hidden] { display: none; }
+.banner .alert-box { position: fixed; top: var(--bn-top, 1.4rem); left: var(--bn-left, 1.4rem); width: var(--bn-width, calc(100vw - 2.8rem));
+  max-width: none; box-sizing: border-box; gap: 1.4rem; padding: 1.1rem 1.2rem 1.5rem 1.6rem; border-radius: 2rem;
+  -webkit-backdrop-filter: blur(1.6rem) saturate(1.2); backdrop-filter: blur(1.6rem) saturate(1.2);
+  touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform;
+  animation: banner-in .5s cubic-bezier(.2, 1.12, .35, 1) both; }
+.banner.leaving .alert-box { animation: banner-out .26s cubic-bezier(.5, 0, .9, .4) forwards; }
+.banner .alert-box.dragging, .banner .alert-box.flung { animation: none; }
+@keyframes banner-in { from { transform: translateY(calc(-100% - var(--bn-top, 1.4rem) - 2rem)); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes banner-out { to { transform: translateY(calc(-100% - var(--bn-top, 1.4rem) - 2rem)); opacity: .3; } }
+.banner .alert-text b { font-size: 1.9rem; }
+.banner .alert-text span { font-size: 1.45rem; }
+.banner.notify .alert-text span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: none; }
+.banner .alert-text { flex: 1; }
+.banner .alert-text small { font-size: 1rem; }
+.banner .notify-icon { font-size: 3.4rem; }
+.banner .alert-icon { width: 3.8rem; height: 3.8rem; }
+.banner .notify-actions { margin-left: 0; gap: .8rem; }
+.banner .notify-actions button, .banner .alert-show { font-size: 1.35rem; padding: .8rem 1.4rem; border-radius: 1.2rem; margin-left: 0; }
+.banner .alert-close { width: 3.8rem; height: 3.8rem; font-size: 1.5rem; border-radius: 1.2rem; }
+.banner .notify.alert-box, .notify .alert-box { background: rgba(12,16,26,.94); }
+#alert .alert-box { background: rgba(26,12,14,.94); }
+.banner .grab { position: absolute; left: 50%; bottom: .5rem; width: 4rem; height: .4rem; margin-left: -2rem; border-radius: 1rem; background: rgba(238,241,246,.28); }
+
 /* next reminders, to the right of the clock */
 .clock { position: relative; }
 .clock-rem { list-style: none; margin-left: auto; align-self: flex-start; margin-top: .4rem; cursor: pointer; display: flex; flex-direction: column; gap: .7rem;

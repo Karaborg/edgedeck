@@ -46,7 +46,8 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 - **Main view:** the middle of the panel shows the system monitor by default. Pick any plugin instead
   (Steam, Finance, Leagues…) and it takes the system monitor's place.
 - **Popups:** low batteries, reminders, calendar events, your desktop notifications and Claude's
-  permission questions show up over the panel, with buttons to answer them.
+  permission questions slide down from the top like a phone notification, with buttons to answer them.
+  Swipe one up to close it.
 
 ### Plugins
 

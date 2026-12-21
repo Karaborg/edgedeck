@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.15.0" date="2026-12-22">
+      <description><p>Popups now slide down like a phone notification: a thin strip over the top of the middle panel (on usual and upright monitors, the top of the screen) instead of a box in the middle. Swipe one up to close it.</p></description>
+    </release>
     <release version="0.14.0" date="2026-12-22">
       <description><p>Reminders can warn you before they're due: 5, 10 or 30 minutes, an hour, or any time you set with − and +. The reminder itself still comes on time, and repeating ones warn before each time.</p></description>
     </release>

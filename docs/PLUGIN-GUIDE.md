@@ -21,8 +21,10 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   has its own tile there.
 - **Turn plugins on or off** in Settings → Plugins. Each one says what it needs first (the internet,
   starting apps, an account).
-- **Popups:** some plugins show a popup over the panel (a reminder, a calendar event, a new
-  notification), even when their screen isn't open. Answer it with its buttons, or close it with ✕.
+- **Popups:** some plugins show a popup (a reminder, a calendar event, a new notification), even when
+  their screen isn't open. Like a phone notification, it slides down as a thin strip over the top of the
+  middle panel (on usual and upright monitors, over the top of the screen). Answer it with its buttons, or
+  close it with ✕ or by swiping it back up.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under
 `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/plugins/`, and never go into exported settings.

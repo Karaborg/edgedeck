@@ -600,6 +600,69 @@ function showSidePage(i) {
   dots($("pager-dots"), PAGES.length, sidePage);
   updateLowBadge();
 }
+/* ───────── popups as banners (see style.css): slide down, swipe up to close ───────── */
+function placeBanners() {  // over the top of the middle panel on a wide strip, else across the top of the screen
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, pad = 1.4 * rem;
+  let left = pad, width = innerWidth - 2 * pad, top = pad;
+  if (!matchMedia("(max-aspect-ratio: 13/5)").matches) {
+    const r = $("cpager").getBoundingClientRect();
+    left = r.left + pad; width = r.width - 2 * pad; top = r.top + rem;
+  }
+  const max = 96 * rem;
+  if (width > max) { left += (width - max) / 2; width = max; }
+  const st = document.documentElement.style;
+  st.setProperty("--bn-left", left + "px"); st.setProperty("--bn-width", width + "px"); st.setProperty("--bn-top", top + "px");
+}
+addEventListener("resize", placeBanners);
+function showBanner(el) {
+  if (!el.hidden && !el.classList.contains("leaving")) return;  // already up: no second slide
+  placeBanners();
+  clearTimeout(el._t); el._hiding = false;
+  const box = el.querySelector(".alert-box");
+  box.classList.remove("flung"); box.style.transform = ""; box.style.transition = "";
+  el.classList.remove("leaving");
+  el.hidden = false;
+}
+function hideBanner(el) {
+  if (el.hidden || el._hiding) return;  // already going: polls asking again mustn't restart it
+  const box = el.querySelector(".alert-box");
+  if (!box.classList.contains("flung")) el.classList.add("leaving");
+  clearTimeout(el._t);
+  el._hiding = true;
+  el._t = setTimeout(() => { el._hiding = false; el.hidden = true; el.classList.remove("leaving"); box.classList.remove("flung"); box.style.transform = ""; box.style.transition = ""; }, 270);
+}
+// Swipe up to close, as the ✕ does. A short pull snaps back; pulling down only gives a little.
+function swipeToClose(el, close) {
+  const box = el.querySelector(".alert-box");
+  let y0 = null, t0 = 0, dy = 0;
+  box.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    y0 = e.clientY; t0 = performance.now(); dy = 0;
+    box.classList.add("dragging"); box.style.transition = "none";
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    e.stopPropagation();
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (y0 == null) return;
+    dy = e.clientY - y0;
+    box.style.transform = `translateY(${dy < 0 ? dy : Math.sqrt(dy) * 3}px)`;
+  });
+  const end = () => {
+    if (y0 == null) return;
+    const fast = dy < -12 && dy / (performance.now() - t0) < -0.5;
+    y0 = null; box.classList.remove("dragging");
+    if (dy < -box.offsetHeight * 0.35 || fast) {
+      box.classList.add("flung"); box.style.transition = "transform .22s ease-in, opacity .22s";
+      box.style.transform = `translateY(${Math.min(dy, 0) - box.getBoundingClientRect().bottom - 20}px)`; box.style.opacity = ".3";
+      setTimeout(() => { box.style.opacity = ""; }, 280);
+      close();
+    } else {
+      box.style.transition = "transform .3s cubic-bezier(.2, 1.2, .4, 1)"; box.style.transform = "";
+    }
+  };
+  box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+}
+
 // Low battery popup. Closing it hides it for that device until the battery drops 5% more,
 // or the device is charged and runs low again.
 const dismissed = JSON.parse(localStorage.getItem("edgedeck-low-dismissed") || "{}");
@@ -608,7 +671,7 @@ function updateLowBadge() {
   if (lowest && lowest.charging) delete dismissed[lowest.id];
   const d = lowest && dismissed[lowest.id];
   const show = !!lowest && (d == null || lowest.percent <= d - 5);
-  $("alert").hidden = !show;
+  if (show) showBanner($("alert")); else hideBanner($("alert"));
   if (!show) { alertFor = null; return; }
   alertFor = lowest;
   $("alert-msg").textContent = `${lowest.name}: ${lowest.percent}%`;
@@ -616,8 +679,9 @@ function updateLowBadge() {
 }
 function closeAlert() {
   if (alertFor) { dismissed[alertFor.id] = alertFor.percent; localStorage.setItem("edgedeck-low-dismissed", JSON.stringify(dismissed)); }
-  $("alert").hidden = true;
+  hideBanner($("alert"));
 }
+swipeToClose($("alert"), closeAlert);
 $("alert-close").addEventListener("click", (e) => { e.stopPropagation(); closeAlert(); });
 $("alert-show").addEventListener("click", (e) => { e.stopPropagation(); closeAlert(); showSidePage(PAGES.indexOf("devices")); });
 $("alert").addEventListener("click", (e) => { if (e.target === $("alert")) closeAlert(); });
@@ -691,15 +755,17 @@ $("power-close").onclick = () => { clearTimeout(powerT); $("power").hidden = tru
 })();
 
 /* ───────── popups from plugins ───────── */
-let notifyNow = null;
+let notifyNow = null, answeredAt = 0;
 async function pollAlerts() {
   let list = [];
+  const asked = Date.now();
   try { list = await fetch("/api/alerts", { cache: "no-store" }).then((r) => r.json()); } catch { return; }
+  if (asked <= answeredAt) return;  // asked before the last answer: it may still list the popup just closed
   const box = $("notify");
-  if (!$("alert").hidden || !$("power").hidden) { box.hidden = true; return; }  // the low-battery popup goes first
+  if (!$("alert").hidden || !$("power").hidden) { hideBanner(box); return; }  // the low-battery popup goes first
   const a = list[0];
-  if (!a) { box.hidden = true; notifyNow = null; return; }
-  if (notifyNow && notifyNow.plugin === a.plugin && notifyNow.id === a.id && !box.hidden) return;
+  if (!a) { hideBanner(box); notifyNow = null; return; }
+  if (notifyNow && notifyNow.plugin === a.plugin && notifyNow.id === a.id && !box.hidden && !box.classList.contains("leaving")) return;
   notifyNow = a;
   box.querySelector(".alert-box").style.setProperty("--accent-n", a.accent || "#60a5fa");
   $("notify-icon").textContent = a.icon || "🔔";
@@ -708,18 +774,21 @@ async function pollAlerts() {
   $("notify-msg").textContent = a.text || "";
   $("notify-actions").innerHTML = (a.actions || []).map((x) => `<button data-act="${esc(x.id)}">${esc(x.label)}</button>`).join("");
   $("notify-actions").querySelectorAll("button").forEach((b) => b.onclick = () => answerAlert(b.dataset.act));
-  box.hidden = false;
+  showBanner(box);
 }
 async function answerAlert(action) {
   const a = notifyNow;
-  $("notify").hidden = true;
+  answeredAt = Date.now();
+  hideBanner($("notify"));
   if (!a) return;
   try { await post(`/api/plugin/${encodeURIComponent(a.plugin)}/alert`, { alert: a.id, action }); } catch {}
+  answeredAt = Date.now();  // answers that crossed this one in flight don't count either
   notifyNow = null;
   if (a.plugin === "reminders") pollReminders();  // off the clock list right away
   setTimeout(pollAlerts, 300);
 }
 $("notify-close").addEventListener("click", (e) => { e.stopPropagation(); answerAlert("close"); });
+swipeToClose($("notify"), () => answerAlert("close"));
 
 /* ───────── middle panel: system ⇄ apps, plugins ───────── */
 let CPAGES = ["system"], cPage = 0, openPlugin = null, PLUGINS = [];
