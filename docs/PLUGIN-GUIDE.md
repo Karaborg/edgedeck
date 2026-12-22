@@ -24,7 +24,12 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
 - **Popups:** some plugins show a popup (a reminder, a calendar event, a new notification), even when
   their screen isn't open. Like a phone notification, it slides down as a thin strip over the top of the
   middle panel (on usual and upright monitors, over the top of the screen). Answer it with its buttons, or
-  close it with ✕ or by swiping it back up.
+  close it with ✕ or by swiping it back up. A short chime plays when one comes down: change its volume,
+  pick your own sound (MP3, Ogg, WAV, FLAC), or turn it off in Settings → Behaviour.
+- **Websites on the panel:** Claude Code, YouTube and Discord show the real website over the middle of the
+  panel, drawn by the app. Each site may only open its own pages (and its sign-in page); other links go to
+  your normal browser. They get sound, but no camera, microphone, location or notifications. Sign-ins stay
+  between restarts. While one is open, the panel doesn't go back to its main view by itself.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under
 `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/plugins/`, and never go into exported settings.
@@ -93,6 +98,30 @@ open ones) to see them. **Disconnect** takes it all out again.
   and it stays signed in. Tap the page to type with your keyboard. **Back** returns to EdgeDeck.
 - Popups when Claude waits for you, or finishes, can be turned on or off.
 
+## Cooling
+
+Temperatures and fan speeds, read straight from the kernel's sensors, no setup needed: the CPU, an AIO
+cooler's coolant, pump and fan (NZXT Kraken, Corsair and others), the motherboard's fan headers, each RAM
+stick and each drive. Colours turn yellow, then red, as something gets hot.
+
+**Changing speeds** needs [liquidctl](https://github.com/liquidctl/liquidctl) (free) and its udev rules, so
+it may use the cooler without root. Then pick **Silent**, **Balanced** or **Performance** (curves the cooler
+follows by itself, by its liquid temperature) or **Fixed** pump and fan speeds. The pump never goes below
+half speed. EdgeDeck sets your choice again after each restart, as coolers forget it when the power goes off.
+
+**Pump screen:** on a Kraken with a screen (Z3, 2023, Elite), show the liquid temperature, or your own
+picture or animated GIF (up to 6 MB), set its brightness and turn it. A GIF takes up to a minute to send.
+
+The motherboard's own fan headers stay with the BIOS, or with a fan tool like CoolerControl: changing them
+needs root, which EdgeDeck never asks for.
+
+## Discord
+
+Discord's own web app over the middle of the panel: your servers, channels, chats and DMs. Sign in on
+Discord's page, most easily with the QR code and the Discord app on your phone; EdgeDeck never sees your
+password. Voice calls stay in the Discord app: the panel's web view has no microphone or camera.
+EdgeDeck doesn't use a "self-bot" or any unofficial API, which Discord's rules forbid.
+
 ## DNS leak test
 
 ![DNS leak test plugin](images/plugins/dnsleak.webp)
@@ -128,6 +157,23 @@ and your teams on the right with their next match and last five results.
 Eredivisie, Primeira Liga, MLS, the Champions, Europa and Conference League, NBA, WNBA, NFL, NHL) and
 to follow teams. When a followed team's match starts, a popup tells you. Data comes from ESPN's public
 scoreboards, no account needed.
+
+## Lighting
+
+RGB through [OpenRGB](https://openrgb.org) (free), which knows motherboards (ASUS Aura, MSI Mystic Light,
+Gigabyte RGB Fusion, ASRock), RAM (Corsair, G.Skill, Kingston…), coolers, fans, keyboards, mice and more.
+EdgeDeck talks to OpenRGB's SDK server on this computer and never touches the hardware itself.
+
+- **All devices** or one at a time, from the tabs at the top.
+- **Effects** from each device (Static, Breathing, Rainbow…), a **colour** from the swatches or the hue
+  slider, **brightness** and **speed** when the effect has them, and a **part** of the device (a zone).
+- **OpenRGB profiles** you saved in OpenRGB, one tap each. **Lights off** turns everything off.
+- **Keep after restart** stores the effect in the device itself, on devices that can.
+
+Setup: install OpenRGB, then start its SDK server (in OpenRGB: *SDK Server → Start Server*, or the
+**Start OpenRGB** button). To have it ready after every restart, turn on *Start at login*, *Start minimized*
+and *Start server* in OpenRGB's settings. A device missing means OpenRGB can't reach it yet: it needs its
+udev rules (and for RAM, the SMBus `i2c` access); see OpenRGB's Linux setup page.
 
 ## Notifications
 
@@ -194,6 +240,24 @@ answering or runs hot.
 Ping, download and upload of your internet connection against Cloudflare's speed test, with a rating
 for each and a history. No account needed.
 
+## Spotify
+
+A Spotify screen for the panel: what's playing with its cover, seek bar, shuffle, repeat, volume and the
+device it plays on, and next to it your **Playlists**, followed **Podcasts**, saved **Albums**, **Liked**
+songs, **Recent** plays, the **Queue** and **Search** with an on-screen keyboard. Tap a song to play it in
+its playlist or album, or ＋ to add it to the queue.
+
+It uses Spotify's own Web API with **your own free Spotify app**, so nobody else's key is involved:
+
+1. On your computer, open [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard),
+   sign in and **Create app** (any name).
+2. Add the **Redirect URI** `http://127.0.0.1:47823/callback`, tick **Web API**, and save.
+3. Paste the app's **Client ID** on the panel, then **Sign in with Spotify**: Spotify's page opens in your
+   browser. EdgeDeck never sees your password and has no client secret (it signs in with PKCE).
+
+The sign-in stays in the plugin's folder (0600). Controlling playback needs Spotify **Premium** (Spotify's
+rule) and Spotify open on some device: this computer, your phone or a speaker.
+
 ## Steam
 
 Your installed games as big covers, most recently played first (or most played). Tap a cover to start
@@ -212,3 +276,9 @@ A gentle popup to drink some water every so often (choose the interval) during t
 a glass counter for the day. On the popup, **I drank** counts a glass, **In 15 min** asks again in 15
 minutes, and ✕ leaves you alone until the next reminder. Right after you turn the computer on or wake it
 up, it doesn't ask straight away: it starts counting from then.
+
+## YouTube
+
+YouTube's own site over the middle of the panel: search, your subscriptions and playlists once you sign in
+with Google on YouTube's page. Tap **‹ Back** to return to the panel; the video keeps its place, and goes on
+playing, until you come back to it.

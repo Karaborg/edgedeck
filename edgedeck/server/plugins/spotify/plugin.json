@@ -1,0 +1,10 @@
+{
+  "id": "spotify",
+  "name": "Spotify",
+  "description": "Your Spotify on the panel: what's playing, playlists, followed podcasts, albums, liked songs, search, the queue and devices. Needs your own free Spotify developer app; playback control needs Premium.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network", "accounts"],
+  "default_on": false,
+  "icon_desktop": "com.spotify.Client.desktop"
+}

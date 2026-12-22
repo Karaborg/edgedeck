@@ -63,6 +63,7 @@ def main(out):
         s = s.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)  # only meant inside the panel
         open(page, "w").write(s)
     shutil.copytree(os.path.join(HERE, "icons"), os.path.join(out, "icons"))
+    shutil.copytree(os.path.join(WEB, "sounds"), os.path.join(out, "sounds"))  # the popup chime
     fixtures = json.load(open(os.path.join(HERE, "fixtures.json")))
     fixtures["icons"] = {f.rsplit(".", 1)[0]: "icons/" + f for f in os.listdir(os.path.join(HERE, "icons"))}
 

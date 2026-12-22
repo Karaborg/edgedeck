@@ -15,7 +15,9 @@ A plugin is a folder in `edgedeck/server/plugins/<id>/` (`<id>`: lowercase lette
 | `backend.py` | Optional. Runs in the EdgeDeck service on the host. |
 
 `permissions` are shown to the user in Settings before they turn the plugin on: `network` (uses the
-internet), `apps` (starts or controls apps on this computer), `accounts` (signs in to an online account).
+internet), `apps` (starts or controls apps on this computer), `accounts` (signs in to an online account),
+`hooks` (receives events from other programs), `notifications` (reads desktop notifications) and
+`hardware` (changes the lighting or fan speeds of devices in this computer).
 
 ## The screen
 

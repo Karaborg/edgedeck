@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  :root { --sp: #1ed760; }
+  [hidden] { display: none !important; }
+  body { display: grid; grid-template-columns: 24rem 1fr; gap: 2.2rem; padding: 1.6rem 2.4rem 1.8rem 6.4rem; }
+  /* now playing */
+  .now { display: flex; flex-direction: column; gap: .9rem; min-height: 0; }
+  .art { width: 100%; aspect-ratio: 1; max-height: 21rem; border-radius: 1.4rem; background: rgba(255,255,255,.06) center/cover; flex: none; align-self: center; max-width: 21rem; }
+  .t1 { font-size: 1.5rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t2 { font-size: 1.1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -.5rem; }
+  .bar { height: 2.4rem; display: flex; align-items: center; position: relative; }
+  .bar i { position: absolute; left: 0; right: 0; height: .6rem; border-radius: 1rem; background: rgba(255,255,255,.12); }
+  .bar b { position: absolute; left: 0; height: .6rem; border-radius: 1rem; background: var(--sp); }
+  .times { display: flex; justify-content: space-between; font-size: .95rem; color: var(--muted); margin-top: -.9rem; }
+  .ctl { display: flex; justify-content: space-between; align-items: center; }
+  .ctl button { width: 3.8rem; height: 3.8rem; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; background: transparent; border: 0; }
+  .ctl button svg { width: 1.9rem; height: 1.9rem; fill: currentColor; }
+  .ctl .pp { width: 5rem; height: 5rem; background: #fff; color: #000; } .ctl .pp svg { width: 2.2rem; height: 2.2rem; }
+  .ctl .on { color: var(--sp); }
+  .vol { display: flex; align-items: center; gap: .8rem; font-size: 1rem; color: var(--muted); }
+  .dev { font-size: 1rem; color: var(--sp); background: transparent; border: 0; padding: .2rem 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  input[type=range] { flex: 1; height: 2.4rem; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: .6rem; border-radius: 1rem; background: rgba(255,255,255,.14); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.8rem; height: 1.8rem; margin-top: -.6rem; border-radius: 50%; background: #fff; }
+  /* library */
+  .lib { display: flex; flex-direction: column; gap: 1rem; min-height: 0; min-width: 0; }
+  .tabs { display: flex; gap: .7rem; flex: none; align-items: center; }
+  .chip { font-size: 1.1rem; padding: .65rem 1.3rem; border-radius: 999px; }
+  .chip.on { background: #fff; color: #000; border-color: transparent; font-weight: 700; }
+  .q { flex: 1; font: inherit; font-size: 1.15rem; color: var(--text); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 999px; padding: .65rem 1.3rem; min-width: 0; outline: none; }
+  .pane { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1.1rem; }
+  .tile { display: flex; flex-direction: column; gap: .4rem; padding: .7rem; border-radius: 1.2rem; text-align: left; background: rgba(255,255,255,.04); }
+  .tile .c { width: 100%; aspect-ratio: 1; border-radius: .8rem; background: rgba(255,255,255,.07) center/cover; }
+  .tile.artist .c { border-radius: 50%; }
+  .tile b { font-size: 1.05rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { font-size: .9rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head { display: flex; gap: 1.2rem; align-items: center; margin-bottom: .8rem; }
+  .head .c { width: 6rem; height: 6rem; border-radius: .8rem; background: rgba(255,255,255,.07) center/cover; flex: none; }
+  .head h2 { font-size: 1.6rem; } .head p { color: var(--muted); font-size: 1rem; }
+  .head .play { margin-left: auto; background: var(--sp); color: #000; border: 0; font-weight: 700; font-size: 1.2rem; padding: .9rem 1.8rem; border-radius: 999px; }
+  .tr { display: grid; grid-template-columns: 2.4rem 3.4rem 1fr auto 3rem; gap: .9rem; align-items: center; width: 100%; text-align: left;
+        padding: .45rem .7rem; border-radius: .9rem; background: transparent; border: 0; }
+  .tr:nth-child(odd) { background: rgba(255,255,255,.025); }
+  .tr .n { color: var(--muted); font-size: .95rem; text-align: right; }
+  .tr .c { width: 3.4rem; height: 3.4rem; border-radius: .5rem; background: rgba(255,255,255,.07) center/cover; }
+  .tr span { min-width: 0; } .tr b { display: block; font-size: 1.1rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tr small { display: block; font-size: .95rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tr.cur b { color: var(--sp); }
+  .tr .d { color: var(--muted); font-size: .95rem; }
+  .tr .add { width: 2.8rem; height: 2.8rem; padding: 0; border-radius: 50%; font-size: 1.3rem; }
+  .sec { font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 1rem 0 .6rem; }
+  .more { margin: 1rem auto; display: block; }
+  .msg { font-size: 1rem; color: var(--muted); min-height: 1.2rem; }
+  .empty { color: var(--muted); font-size: 1.2rem; padding: 2rem 0; }
+  /* keyboard */
+  .kb { flex: none; display: flex; flex-direction: column; gap: .45rem; }
+  .kb div { display: flex; gap: .45rem; justify-content: center; }
+  .kb button { flex: 1; max-width: 4.6rem; height: 3rem; padding: 0; font-size: 1.3rem; border-radius: .8rem; text-transform: uppercase; }
+  .kb button.wide { max-width: 8rem; text-transform: none; font-size: 1.1rem; }
+  .kb button.space { max-width: 24rem; flex: 4; text-transform: none; font-size: 1.1rem; color: var(--muted); }
+  /* setup */
+  .setup { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+  .setup h2 { font-size: 2rem; margin-bottom: .8rem; }
+  .setup p, .setup li { font-size: 1.15rem; color: var(--muted); line-height: 1.5; }
+  .setup ol { padding-left: 1.6rem; display: flex; flex-direction: column; gap: .4rem; }
+  .setup b, .setup code { color: var(--text); font-weight: 600; } .setup code { font-family: inherit; background: rgba(255,255,255,.08); padding: .1rem .5rem; border-radius: .4rem; user-select: all; -webkit-user-select: all; }
+  .setup .go { display: flex; flex-direction: column; gap: 1rem; }
+  .setup .go button { align-self: flex-start; font-size: 1.3rem; padding: 1rem 2rem; }
+  .setup .sp { background: var(--sp); color: #000; border: 0; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="setup" id="setup" hidden>
+  <div>
+    <h2>Connect Spotify</h2>
+    <p>EdgeDeck uses Spotify's own Web API with <b>your own free Spotify app</b>. You sign in on Spotify's page in your browser; EdgeDeck never sees your password.
+      Controlling playback needs Spotify <b>Premium</b> (Spotify's rule).</p>
+    <ol id="steps" style="margin-top:1rem">
+      <li>Open <b>developer.spotify.com/dashboard</b> on your computer, sign in and <b>Create app</b> (any name).</li>
+      <li>Add this <b>Redirect URI</b>: <code id="redir"></code>, tick <b>Web API</b>, and save.</li>
+      <li>Copy the app's <b>Client ID</b> and paste it here.</li>
+    </ol>
+  </div>
+  <div class="go">
+    <input class="q" id="cid" placeholder="Client ID (32 letters and digits)" style="flex:none;font-size:1.3rem;padding:1rem 1.4rem">
+    <button class="sp" id="savecid">Save Client ID</button>
+    <button class="sp" id="login" hidden>Sign in with Spotify</button>
+    <div class="msg" id="smsg"></div>
+  </div>
+</div>
+
+<div class="now" id="now" hidden>
+  <div class="art" id="art"></div>
+  <div class="t1" id="t1">Nothing playing</div>
+  <div class="t2" id="t2">Pick something on the right</div>
+  <div class="bar" id="bar" data-noswipe><i></i><b id="prog"></b></div>
+  <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+  <div class="ctl">
+    <button id="shuf" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-2.6l-2.2 3-1.3-1.7L13.4 6H17V3zM3 6h4.6l9.4 12H17v-3l4 4-4 4v-3h-2.6L5 8H3V6zm0 12h2l2.7-3.6L9 16.1 7.6 18H3z"/></svg></button>
+    <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="pp" class="pp" aria-label="Play"><svg viewBox="0 0 24 24" id="ppi"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+    <button id="rep" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+  </div>
+  <div class="vol"><span>Vol</span><input type="range" id="vol" min="0" max="100" data-noswipe></div>
+  <button class="dev" id="dev"></button>
+  <div class="msg" id="pmsg"></div>
+</div>
+
+<div class="lib" id="lib" hidden>
+  <div class="tabs" id="tabs">
+    <button class="chip" data-t="playlists">Playlists</button>
+    <button class="chip" data-t="shows">Podcasts</button>
+    <button class="chip" data-t="albums">Albums</button>
+    <button class="chip" data-t="liked">Liked</button>
+    <button class="chip" data-t="recent">Recent</button>
+    <button class="chip" data-t="queue">Queue</button>
+    <input class="q" id="q" placeholder="Search" data-noswipe>
+  </div>
+  <div class="pane" id="pane"></div>
+  <div class="kb" id="kb" data-noswipe hidden></div>
+</div>
+
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const bg = (u) => u ? `style="background-image:url('${esc(u)}')"` : "";
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
+  let st = null, p = { active: false }, at = 0, tab = "playlists", view = null, query = "", busy = false;
+
+  /* ---------- now playing ---------- */
+  function drawPlayer() {
+    $("art").style.backgroundImage = p.art ? `url('${p.art}')` : "";
+    $("t1").textContent = p.active ? p.title || "—" : "Nothing playing";
+    $("t2").textContent = p.active ? p.artist || "" : (st && st.player_error) || "Pick something on the right";
+    $("ppi").innerHTML = p.playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
+    $("shuf").classList.toggle("on", !!p.shuffle);
+    $("rep").classList.toggle("on", p.repeat && p.repeat !== "off");
+    $("rep").style.opacity = p.repeat === "track" ? 1 : "";
+    $("rep").title = p.repeat || "off";
+    if (document.activeElement !== $("vol") && p.device) $("vol").value = p.device.volume ?? 50;
+    $("vol").disabled = !(p.device && p.device.can_volume);
+    $("dev").textContent = p.device && p.device.name ? "▸ Playing on " + p.device.name : "▸ Choose a device";
+    tick();
+    document.querySelectorAll(".tr").forEach((r) => r.classList.toggle("cur", r.dataset.u === p.uri));
+  }
+  function tick() {
+    const pos = p.active ? Math.min(p.duration, p.progress + (p.playing ? Date.now() - at : 0)) : 0;
+    $("prog").style.width = p.duration ? (100 * pos / p.duration) + "%" : "0";
+    $("pos").textContent = mmss(pos); $("dur").textContent = mmss(p.duration || 0);
+  }
+  setInterval(tick, 500);
+  const setP = (np) => { if (np) { p = np; at = Date.now(); drawPlayer(); } };
+  async function ctl(cmd, value) {
+    $("pmsg").textContent = "";
+    try { setP((await edgedeck.call("control", { cmd, value })).player); } catch (e) { $("pmsg").textContent = e.message; }
+  }
+  $("pp").onclick = () => { p.playing = !p.playing; drawPlayer(); ctl("toggle"); };
+  $("next").onclick = () => ctl("next");
+  $("prev").onclick = () => ctl("previous");
+  $("shuf").onclick = () => ctl("shuffle", !p.shuffle);
+  $("rep").onclick = () => ctl("repeat", { off: "context", context: "track", track: "off" }[p.repeat || "off"]);
+  $("vol").onchange = () => ctl("volume", +$("vol").value);
+  $("bar").onclick = (e) => { if (!p.duration) return; const r = $("bar").getBoundingClientRect(); ctl("seek", Math.round(p.duration * (e.clientX - r.left) / r.width)); };
+  $("dev").onclick = async () => {
+    tab = "devices"; view = null; drawTabs();
+    $("pane").innerHTML = `<div class="empty">Looking for devices…</div>`;
+    try {
+      const d = await edgedeck.call("devices");
+      $("pane").innerHTML = `<div class="sec">Play on</div>` + (d.devices.map((x) => `<button class="tr" data-dev="${esc(x.id)}"><span class="n">${x.active ? "▶" : ""}</span><span class="c" style="display:grid;place-items:center;font-size:1.4rem">${{ Computer: "💻", Smartphone: "📱", Speaker: "🔊", TV: "📺" }[x.type] || "🎵"}</span><span><b>${esc(x.name)}</b><small>${esc(x.type)}</small></span></button>`).join("") ||
+        `<div class="empty">No devices. Open Spotify on this computer, your phone or a speaker.</div>`);
+      $("pane").querySelectorAll("[data-dev]").forEach((b) => b.onclick = () => ctl("transfer", b.dataset.dev));
+    } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+
+  /* ---------- library ---------- */
+  function drawTabs() { $("tabs").querySelectorAll(".chip").forEach((b) => b.classList.toggle("on", b.dataset.t === tab && !view)); }
+  const tiles = (list) => `<div class="grid">${list.map((t, i) => `<button class="tile ${t.kind}" data-i="${i}"><span class="c" ${bg(t.art)}></span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></button>`).join("")}</div>`;
+  const rows = (list, ctxUri) => list.map((t, i) => `<button class="tr ${t.uri === p.uri ? "cur" : ""}" data-i="${i}" data-u="${esc(t.uri)}"><span class="n">${t.n ?? ""}</span><span class="c" ${bg(t.art)}></span>` +
+    `<span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="d">${t.ms ? mmss(t.ms) : ""}</span><span class="add" data-q="${i}" role="button" aria-label="Add to queue">＋</span></button>`).join("");
+  function bindRows(list, ctxUri) {
+    $("pane").querySelectorAll(".tr[data-i]").forEach((r) => r.onclick = (e) => {
+      const t = list[+r.dataset.i];
+      if (e.target.closest(".add")) { edgedeck.call("enqueue", { uri: t.uri }).then(() => flash("Added to the queue")).catch((x) => flash(x.message)); return; }
+      play(ctxUri ? { context: ctxUri, uri: t.uri } : { uri: t.uri });
+    });
+  }
+  function bindTiles(list) { $("pane").querySelectorAll(".tile").forEach((b) => b.onclick = () => open(list[+b.dataset.i])); }
+  const flash = (m) => { $("pmsg").textContent = m; setTimeout(() => { if ($("pmsg").textContent === m) $("pmsg").textContent = ""; }, 3000); };
+  async function play(body) {
+    try { setP((await edgedeck.call("play", body)).player); } catch (e) { flash(e.message); }
+  }
+
+  let listData = null;
+  async function show(t, more) {
+    tab = t; view = null; drawTabs(); kb(false);
+    if (t === "queue") return showQueue();
+    if (!more) { listData = null; $("pane").innerHTML = `<div class="empty">Loading…</div>`; }
+    try {
+      const d = await edgedeck.call("library", { kind: t, offset: more ? listData.next : 0 });
+      if (tab !== t || view) return;
+      if (more && listData) { d.tiles = (listData.tiles || []).concat(d.tiles || []); d.tracks = (listData.tracks || []).concat(d.tracks || []); }
+      listData = d;
+      if (d.tiles) { $("pane").innerHTML = (d.tiles.length ? tiles(d.tiles) : `<div class="empty">Nothing here yet.</div>`); bindTiles(d.tiles); }
+      else { $("pane").innerHTML = d.tracks.length ? rows(d.tracks) : `<div class="empty">Nothing here yet.</div>`; bindRows(d.tracks, null); }
+      if (d.next != null) { $("pane").insertAdjacentHTML("beforeend", `<button class="chip more" id="more">Show more</button>`); $("more").onclick = () => show(t, true); }
+    } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  async function showQueue() {
+    $("pane").innerHTML = `<div class="empty">Loading…</div>`;
+    try {
+      const d = await edgedeck.call("queue");
+      $("pane").innerHTML = (d.now ? `<div class="sec">Now</div>` + rows([d.now]) : "") + `<div class="sec">Next up</div>` + (d.tracks.length ? rows(d.tracks) : `<div class="empty">The queue is empty.</div>`);
+      bindRows([d.now, ...d.tracks].filter(Boolean), null);
+    } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  async function open(t) {
+    view = t; drawTabs(); kb(false);
+    $("pane").innerHTML = `<div class="empty">Loading…</div>`;
+    try {
+      const d = await edgedeck.call("items", { kind: t.kind, id: t.id });
+      if (view !== t) return;
+      $("pane").innerHTML = `<div class="head"><button class="chip" id="back">‹ Back</button><span class="c" ${bg(d.art || t.art)}></span><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div>` +
+        `<button class="play" id="playall">▶ Play</button></div>` + (d.tracks.length ? rows(d.tracks, t.kind === "artist" ? null : d.uri) : `<div class="empty">Empty.</div>`);
+      $("back").onclick = () => query ? doSearch() : show(tab);
+      $("playall").onclick = () => play({ context: d.uri });
+      bindRows(d.tracks, t.kind === "artist" ? null : d.uri);
+    } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  $("tabs").querySelectorAll(".chip").forEach((b) => b.onclick = () => { query = ""; $("q").value = ""; show(b.dataset.t); });
+
+  /* ---------- search, with an on-screen keyboard ---------- */
+  let sT = 0;
+  function setQuery(v) { query = v; $("q").value = v; clearTimeout(sT); sT = setTimeout(doSearch, 450); }
+  async function doSearch() {
+    view = null; tab = "search"; drawTabs();
+    if (!query.trim()) { $("pane").innerHTML = ""; return; }
+    const q = query;
+    try {
+      const d = await edgedeck.call("search", { q });
+      if (q !== query) return;
+      $("pane").innerHTML = (d.tracks.length ? `<div class="sec">Songs</div>` + rows(d.tracks.slice(0, 6)) : "") +
+        (d.tiles.length ? `<div class="sec">Artists, playlists, albums and podcasts</div>` + tiles(d.tiles) : "") ||
+        `<div class="empty">Nothing found.</div>`;
+      bindRows(d.tracks.slice(0, 6), null); bindTiles(d.tiles);
+    } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  const ROWS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  $("kb").innerHTML = ROWS.map((r, n) => `<div>${[...r].map((c) => `<button data-k="${c}">${c}</button>`).join("")}` +
+    (n === 3 ? `<button class="wide" data-k="back" aria-label="Delete">⌫</button>` : "") + `</div>`).join("") +
+    `<div><button class="wide" data-k="clear">Clear</button><button class="space" data-k=" ">space</button><button class="wide" data-k="done">Done</button></div>`;
+  $("kb").addEventListener("pointerdown", (e) => e.preventDefault());
+  $("kb").addEventListener("click", (e) => {
+    const k = e.target.closest("button")?.dataset.k;
+    if (k == null) return;
+    if (k === "done") return kb(false);
+    setQuery(k === "back" ? query.slice(0, -1) : k === "clear" ? "" : query + k);
+  });
+  function kb(on) { $("kb").hidden = !on; if (!on) $("q").blur(); }
+  $("q").addEventListener("focus", () => { kb(true); tab = "search"; view = null; drawTabs(); if (!query) $("pane").innerHTML = ""; });
+  $("q").addEventListener("input", () => setQuery($("q").value));
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Escape") kb(false); });
+
+  /* ---------- setup and polling ---------- */
+  function drawSetup() {
+    const signed = st.signed_in;
+    $("setup").hidden = signed; $("now").hidden = !signed; $("lib").hidden = !signed;
+    if (signed) return;
+    $("redir").textContent = st.redirect;
+    $("login").hidden = !st.client_id;
+    $("smsg").textContent = st.error || (st.waiting ? "Finish signing in in your browser…" : st.client_id ? "Client ID saved. Now sign in." : "");
+  }
+  $("savecid").onclick = async () => {
+    try { st = await edgedeck.call("client_id", { client_id: $("cid").value }); $("cid").value = ""; drawSetup(); } catch (e) { $("smsg").textContent = e.message; }
+  };
+  $("login").onclick = async () => {
+    try { await edgedeck.call("login"); $("smsg").textContent = "Spotify's sign-in page opened in your browser. Finish there."; } catch (e) { $("smsg").textContent = e.message; }
+  };
+  let first = true;
+  async function load() {
+    try {
+      st = await edgedeck.call("status");
+      drawSetup();
+      if (st.signed_in) { setP(st.player || { active: false }); if (first) { first = false; show(tab); } }
+    } catch (e) { $("smsg").textContent = $("pmsg").textContent = e.message; }
+  }
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 4000);
+</script>
+</body>
+</html>

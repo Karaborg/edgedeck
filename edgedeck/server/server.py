@@ -25,6 +25,7 @@ import apps as appmod
 import updater
 import plugins as plugmod
 import devices as devmod
+import sound
 from stats import Sampler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +67,9 @@ DEFAULT_CONFIG = {
     "orientation": "auto",        # auto (leave it to the system) | landscape | portrait-left | portrait-right
     "keep_windows_off_panel": True,
     "autostart": True,
+    "alert_sound": True,          # a short chime when a popup comes down
+    "alert_volume": 60,           # 0-100
+    "alert_sound_file": "",       # the user's own sound (in the config folder's sounds/); "" = the built-in chime
 }
 
 STATE = {"config_path": None, "token": "", "port": 0, "config": dict(DEFAULT_CONFIG), "mtime": 0, "apps": [],
@@ -180,6 +184,7 @@ def export_profile():
         mime = mimetypes.guess_type(bg)[0] or "image/jpeg"
         prof["background"] = f"data:{mime};base64," + base64.b64encode(open(bg, "rb").read()).decode()
     prof["config"].pop("background_image", None)
+    prof["config"].pop("alert_sound_file", None)  # a file on this computer
     path = os.path.join(user_dir("DOWNLOAD"), f"EdgeDeck-settings-{time.strftime('%Y-%m-%d')}.json")
     with open(path, "w") as f:
         json.dump(prof, f, indent=2, ensure_ascii=False)
@@ -587,6 +592,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(import_profile(json.loads(self.rfile.read(min(n, 60 << 20)))))
             except Exception as ex:
                 return self.send_json({"ok": False, "error": str(ex)}, 400)
+        if path == "/api/chime":  # the panel shows a popup (or settings' Test button)
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                body = json.loads(self.rfile.read(min(n, 4096)) or b"{}") if n else {}
+            except ValueError:
+                body = {}
+            cfg = dict(load_config())
+            if isinstance(body, dict) and body.get("test"):  # settings may test values not saved yet
+                for k in ("alert_volume", "alert_sound_file"):
+                    if k in body:
+                        cfg[k] = body[k]
+            return self.send_json({"ok": True, "played": sound.play(cfg, os.path.dirname(STATE["config_path"]),
+                                                                    test=bool(isinstance(body, dict) and body.get("test")))})
+        if path == "/api/alert-sound":  # an uploaded sound; the settings page saves its path with Save
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                if not 0 < n <= sound.MAX_BYTES:
+                    raise ValueError("pick a sound file under 3 MB")
+                dest = sound.save_upload(os.path.dirname(STATE["config_path"]), self.rfile.read(n))
+                return self.send_json({"ok": True, "path": dest, "name": os.path.basename(dest)})
+            except ValueError as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
         if path == "/api/background":
             # the settings page sends the image already cropped to the panel's shape
             n = int(self.headers.get("Content-Length", "0"))
@@ -633,7 +660,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(parts) == 4 and parts[:2] == ["api", "plugin"]:
             try:
                 n = int(self.headers.get("Content-Length", "0") or 0)
-                payload = json.loads(self.rfile.read(min(n, 1 << 20)) or b"{}") if n else {}
+                payload = json.loads(self.rfile.read(min(n, 8 << 20)) or b"{}") if n else {}
                 res = plugmod.call(parts[2], parts[3], payload, load_config(), os.path.dirname(STATE["config_path"]))
                 return self.send_json({"ok": True, "result": res})
             except Exception as ex:

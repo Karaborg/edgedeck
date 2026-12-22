@@ -602,11 +602,12 @@ function showSidePage(i) {
 }
 /* ───────── popups as banners (see style.css): slide down, swipe up to close ───────── */
 function placeBanners() {  // over the top of the middle panel on a wide strip, else across the top of the screen
+  // A little below the panel's top edge, not on it: a banner lined up with the edge looks stuck to it.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, pad = 1.4 * rem;
-  let left = pad, width = innerWidth - 2 * pad, top = pad;
+  let left = pad, width = innerWidth - 2 * pad, top = 2.2 * rem;
   if (!matchMedia("(max-aspect-ratio: 13/5)").matches) {
     const r = $("cpager").getBoundingClientRect();
-    left = r.left + pad; width = r.width - 2 * pad; top = r.top + rem;
+    left = r.left + pad; width = r.width - 2 * pad; top = r.top + 2.6 * rem;
   }
   const max = 96 * rem;
   if (width > max) { left += (width - max) / 2; width = max; }
@@ -620,8 +621,10 @@ function showBanner(el) {
   clearTimeout(el._t); el._hiding = false;
   const box = el.querySelector(".alert-box");
   box.classList.remove("flung"); box.style.transform = ""; box.style.transition = "";
+  const fresh = el.hidden;
   el.classList.remove("leaving");
   el.hidden = false;
+  if (fresh) post("/api/chime", {}).catch(() => {});  // the service plays it (and skips it if sound is off)
 }
 function hideBanner(el) {
   if (el.hidden || el._hiding) return;  // already going: polls asking again mustn't restart it
@@ -819,14 +822,17 @@ $("sys-back").addEventListener("click", closeSystemView);
 $("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCenterPage(cPage === 0 ? 1 : 0); });
 // A real website over the middle of the panel, drawn by the app (not in the page): only sites the app
 // knows, and only for the plugin they belong to.
-const SITE_OF = { claude: "claude" };
+const SITE_OF = { claude: "claude", youtube: "youtube", discord: "discord" };
+let siteOpen = null;  // while a site is up, the panel doesn't go back home by itself (a video, a chat)
+window.siteClosed = () => { siteOpen = null; };
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
+  siteOpen = site;
   const r = $("cpager").getBoundingClientRect(), css = getComputedStyle($("cpager"));
   window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, rect: { x: r.left, y: r.top, w: r.width, h: r.height },
     radius: parseFloat(css.borderTopLeftRadius) || 24, card: getComputedStyle(document.documentElement).getPropertyValue("--card-rgb").trim().replace(/\s/g, "") }));
 }
-function closeSite() { window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
+function closeSite() { siteOpen = null; window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
   closeSite();
   if (gridEditing) setGridEditing(false);
@@ -1026,7 +1032,7 @@ setInterval(() => {
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
   if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
   if (sidePage !== 0) showSidePage(0);
-  if (pinned) return;  // pinned: the middle stays as it is
+  if (pinned || siteOpen) return;  // pinned, or a website open over the middle: it stays as it is
   if (openPlugin || cPage !== 0 || !$("sys-slot").hidden) goHome();
 }, 2000);
 

@@ -1,0 +1,9 @@
+{
+  "id": "youtube",
+  "name": "YouTube",
+  "description": "YouTube itself over the middle of the panel: search, your subscriptions and playlists. Sign in with your Google account on YouTube's own page if you like.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network", "accounts"],
+  "default_on": false
+}

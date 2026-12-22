@@ -1,0 +1,10 @@
+{
+  "id": "lighting",
+  "name": "Lighting",
+  "description": "RGB on your motherboard, RAM, cooler, fans and more: colours, effects and profiles, through OpenRGB (free, needs to be installed).",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["hardware", "apps"],
+  "default_on": false,
+  "icon_desktop": "org.openrgb.OpenRGB.desktop"
+}

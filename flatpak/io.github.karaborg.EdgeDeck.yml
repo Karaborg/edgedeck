@@ -8,6 +8,8 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # sound for websites shown over the panel (YouTube, Discord); they get no microphone or camera
+  - --socket=pulseaudio
   # weather forecasts (Open-Meteo)
   - --share=network
   # The panel service has to run on the host: it reads system stats from /proc and /sys,

@@ -293,6 +293,7 @@ class EdgeDeck(Gtk.Application):
         # developer aid: EDGEDECK_OPEN=<plugin id> opens that plugin when the panel starts
         extra = f"&open={os.environ['EDGEDECK_OPEN']}" if os.environ.get("EDGEDECK_OPEN") else ""
         web.load_uri(self.url() + extra)
+        self.panel_web = web
         self.overlay = Gtk.Overlay(child=web)
         win.set_child(self.overlay)
         win.connect("close-request", lambda *a: True)  # the panel can't be closed by accident
@@ -300,9 +301,15 @@ class EdgeDeck(Gtk.Application):
 
     # ---------- a real website over the middle of the panel (e.g. claude.ai/code) ----------
     # Only these sites, chosen here, never by a page: a plugin asks for one by name.
-    SITES = {"claude": ("https://claude.ai/code", "Claude")}
-    SITE_HOSTS = ("claude.ai", "claude.com", "anthropic.com", "accounts.google.com", "google.com", "gstatic.com",
-                  "googleusercontent.com", "appleid.apple.com", "apple.com")
+    # name: (start page, title, the sites a tapped link may open inside it; anything else goes to your browser)
+    GOOGLE_SIGNIN = ("accounts.google.com", "google.com", "gstatic.com", "googleusercontent.com")
+    SITES = {
+        "claude": ("https://claude.ai/code", "Claude",
+                   ("claude.ai", "claude.com", "anthropic.com", "appleid.apple.com", "apple.com") + GOOGLE_SIGNIN),
+        "youtube": ("https://www.youtube.com/", "YouTube",
+                    ("youtube.com", "youtu.be", "youtube-nocookie.com") + GOOGLE_SIGNIN),
+        "discord": ("https://discord.com/app", "Discord", ("discord.com", "discordapp.com", "discord.gg")),
+    }
 
     def on_panel_message(self, ucm, value):
         try:
@@ -319,9 +326,12 @@ class EdgeDeck(Gtk.Application):
         elif msg.get("type") == "site_close":
             self.close_site()
 
-    def allowed_host(self, uri):
-        host = (GLib.Uri.peek_scheme(uri) in ("https",) and GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host()) or ""
-        return any(host == h or host.endswith("." + h) for h in self.SITE_HOSTS)
+    def allowed_host(self, uri, hosts):
+        try:
+            host = (GLib.Uri.peek_scheme(uri) in ("https",) and GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host()) or ""
+        except GLib.Error:
+            return False
+        return any(host == h or host.endswith("." + h) for h in hosts)
 
     SITE_CSS = """
     .edgedeck-site { border-radius: %(r)dpx; background: rgba(%(card)s, 0.985); border: 1px solid rgba(255,255,255,0.12);
@@ -343,58 +353,71 @@ class EdgeDeck(Gtk.Application):
         self.site_css.load_from_string(css)
 
     def open_site(self, name, x, y, w, h, radius=24, card="10,12,18"):
-        url, title = self.SITES[name]
+        url, title, hosts = self.SITES[name]
         self.style_site(radius, card)
         if not getattr(self, "site_box", None):
             data = os.path.join(GLib.get_user_data_dir(), "edgedeck", "web")
             cache = os.path.join(GLib.get_user_cache_dir(), "edgedeck", "web")
-            session = WebKit.NetworkSession.new(data, cache)  # keeps the sign-in between restarts
-            session.get_cookie_manager().set_persistent_storage(os.path.join(data, "cookies.sqlite"),
-                                                                WebKit.CookiePersistentStorage.SQLITE)
-            view = WebKit.WebView(network_session=session)
+            self.site_session = WebKit.NetworkSession.new(data, cache)  # keeps the sign-ins between restarts
+            self.site_session.get_cookie_manager().set_persistent_storage(os.path.join(data, "cookies.sqlite"),
+                                                                          WebKit.CookiePersistentStorage.SQLITE)
+            bar = Gtk.Box(spacing=8)
+            bar.add_css_class("bar")
+            back = Gtk.Button(label="‹  Back")
+            back.connect("clicked", lambda *a: self.close_site())
+            reload_ = Gtk.Button(label="Reload")
+            reload_.connect("clicked", lambda *a: self.site_views[self.site_name].reload() if self.site_name else None)
+            self.site_title = Gtk.Label(hexpand=True)
+            self.site_title.add_css_class("title")
+            bar.append(back); bar.append(self.site_title); bar.append(reload_)
+            self.site_stack = Gtk.Stack(vexpand=True)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.add_css_class("edgedeck-site")
+            box.set_overflow(Gtk.Overflow.HIDDEN)  # clip to the rounded corners, like the panel's cards
+            box.append(bar)
+            box.append(self.site_stack)
+            box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
+            self.site_box, self.site_views, self.site_name = box, {}, None
+            self.overlay.add_overlay(box)
+        if name not in self.site_views:  # each site keeps its own page, so a video goes on where you left it
+            view = WebKit.WebView(network_session=self.site_session)
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
+            view.get_settings().set_media_playback_requires_user_gesture(True)
+            view._hosts = hosts
             view.connect("decide-policy", self.on_site_policy)
             log = lambda *a: print("site:", *a, flush=True)
             view.connect("load-changed", lambda v, e: log(e.value_nick, v.get_uri()))
             view.connect("load-failed", lambda v, e, uri, err: log("failed", uri, err.message) and False)
             view.connect("web-process-terminated", lambda v, r: log("web process ended", r.value_nick))
             view.connect("create", self.on_site_popup)  # e.g. "Sign in with Google": a real popup, so it can report back
-            bar = Gtk.Box(spacing=8)
-            bar.add_css_class("bar")
-            back = Gtk.Button(label="‹  Back")
-            back.connect("clicked", lambda *a: self.close_site())
-            reload_ = Gtk.Button(label="Reload")
-            reload_.connect("clicked", lambda *a: view.reload())
-            self.site_title = Gtk.Label(hexpand=True)
-            self.site_title.add_css_class("title")
-            bar.append(back); bar.append(self.site_title); bar.append(reload_)
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-            box.add_css_class("edgedeck-site")
-            box.set_overflow(Gtk.Overflow.HIDDEN)  # clip to the rounded corners, like the panel's cards
-            box.append(bar)
-            view.set_vexpand(True)
+            view.connect("permission-request", self.on_site_permission)
             view.add_css_class("page")
             view.set_overflow(Gtk.Overflow.HIDDEN)
-            box.append(view)
-            box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
-            self.site_box, self.site_view, self.site_name = box, view, None
-            self.overlay.add_overlay(box)
+            self.site_stack.add_named(view, name)
+            self.site_views[name] = view
+            view.load_uri(url)
         self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
         self.site_box.set_size_request(w, h)
         self.site_title.set_label(title.upper())
-        if self.site_name != name:
-            self.site_view.load_uri(url)
-            self.site_name = name
+        self.site_stack.set_visible_child_name(name)
+        self.site_name = name
         self.site_box.set_visible(True)
-        self.site_view.grab_focus()
+        self.site_views[name].grab_focus()
+
+    def on_site_permission(self, view, request):
+        """Websites over the panel get no camera, microphone, location or notifications: deny them all."""
+        request.deny()
+        return True
 
     def on_site_popup(self, view, action):
         uri = action.get_request().get_uri() or ""
-        if uri and not uri.startswith("about:") and not self.allowed_host(uri):
+        if uri and not uri.startswith("about:") and not self.allowed_host(uri, view._hosts):
             self.open_in_browser(uri)  # a popup to another site: your normal browser, not the panel
             return None
         popup = WebKit.WebView(related_view=view)
+        popup._hosts = view._hosts
         popup.connect("decide-policy", self.on_site_policy)
+        popup.connect("permission-request", self.on_site_permission)
 
         def show(*_):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -424,8 +447,10 @@ class EdgeDeck(Gtk.Application):
         return popup
 
     def close_site(self):
-        if getattr(self, "site_box", None):
+        if getattr(self, "site_box", None) and self.site_box.get_visible():
             self.site_box.set_visible(False)
+            # tell the panel (its own Back button doesn't go through the page)
+            self.panel_web.evaluate_javascript("window.siteClosed && siteClosed()", -1, None, None, None, None, None)
 
     def on_site_policy(self, view, decision, kind):
         if kind not in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):
@@ -434,7 +459,7 @@ class EdgeDeck(Gtk.Application):
         uri = action.get_request().get_uri()
         # Only links you tap (not the site's own frames, e.g. its bot check) are kept to the allowed sites
         tapped = kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION or action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED
-        if not tapped or uri.startswith(("about:", "blob:", "data:")) or self.allowed_host(uri):
+        if not tapped or uri.startswith(("about:", "blob:", "data:")) or self.allowed_host(uri, getattr(view, "_hosts", ())):
             return False
         decision.ignore()  # anything else opens in your normal browser (web links only)
         self.open_in_browser(uri)

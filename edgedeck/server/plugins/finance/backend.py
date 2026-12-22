@@ -7,6 +7,7 @@ import re
 import threading
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, wait
 
 UA = {"User-Agent": "EdgeDeck-finance"}
 # Truncgil rewrites these files every minute (an empty answer meanwhile) and they don't always share a format:
@@ -46,29 +47,45 @@ CATALOG = {
     "eurgbp": ("Euro", "EUR → GBP", "fx", "EUR/GBP", "£", "World"),
 }
 _cache, _lock = {}, threading.Lock()
-_good = {}  # item id -> last good reading, shown (marked as old) when a source has a bad moment
+_good = None  # item id -> last good reading, shown (marked as old) when a source has a bad moment; kept on disk
+_keylocks = {}  # one fetch per cache key at a time: items sharing a source wait for it instead of asking again
+_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="finance")
+DEADLINE = 6      # seconds the panel waits for a refresh; slower items show their last reading and catch up next time
+FAIL_TTL = 45     # a source that just failed isn't asked again for this long
 
 
-def _get(url, timeout=10):
+def _get(url, timeout=5):
     for attempt in (0, 1):  # one quick retry: a blip (just woke up, Wi-Fi roaming) shouldn't show as an error
         try:
             return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read())
         except Exception:
             if attempt:
                 raise
-            time.sleep(1.5)
+            time.sleep(0.7)
 
 
 def _cached(key, ttl, fn):
-    now = time.time()
+    """fn()'s answer for ttl seconds. A failure is remembered too (for FAIL_TTL), so a source that's down
+    costs one timeout, not one per item and per refresh."""
     with _lock:
-        hit = _cache.get(key)
-        if hit and now - hit[0] < ttl:
+        kl = _keylocks.setdefault(key, threading.Lock())
+    with kl:
+        now = time.time()
+        with _lock:
+            hit = _cache.get(key)
+        if hit and now - hit[0] < (ttl if hit[2] is None else FAIL_TTL):
+            if hit[2] is not None:
+                raise hit[2]
             return hit[1]
-    val = fn()
-    with _lock:
-        _cache[key] = (now, val)
-    return val
+        try:
+            val = fn()
+        except Exception as ex:
+            with _lock:
+                _cache[key] = (time.time(), None, ex)
+            raise
+        with _lock:
+            _cache[key] = (time.time(), val, None)
+        return val
 
 
 # ---------- settings ----------
@@ -100,6 +117,30 @@ def _save(ctx, items):
     with open(tmp, "w") as f:
         json.dump({"items": items}, f)
     os.replace(tmp, _path(ctx))
+
+
+def _good_map(ctx):
+    global _good
+    if _good is None:
+        try:
+            with open(os.path.join(ctx["data_dir"], "last.json")) as f:
+                _good = json.load(f)
+        except (OSError, ValueError):
+            _good = {}
+        if not isinstance(_good, dict):
+            _good = {}
+    return _good
+
+
+def _save_good(ctx):
+    os.makedirs(ctx["data_dir"], exist_ok=True)
+    path = os.path.join(ctx["data_dir"], "last.json")
+    tmp = f"{path}.{threading.get_ident()}.tmp"
+    with _lock:
+        data = json.dumps(_good)
+    with open(tmp, "w") as f:
+        f.write(data)
+    os.replace(tmp, path)
 
 
 def _info(item):
@@ -241,19 +282,41 @@ def _why(ex, src):
     return f"can't reach {name}"
 
 
+def _quote(ctx, i):
+    name, detail, src, key, unit, group = _info(i)
+    row = {"id": i, "name": name, "detail": detail, "unit": unit, "source": src}
+    row.update(_tr(ctx, key) if src == "tr" else _bn(key) if src == "bn" else _fx(key))
+    return row
+
+
 def quotes(ctx):
-    items, out = _load(ctx), []
+    """Every item at once, in parallel. Whatever isn't back within DEADLINE seconds shows its last reading
+    (kept on disk, so even right after a restart) and is filled in by the next refresh."""
+    items, good = _load(ctx), _good_map(ctx)
+    jobs = {i: _pool.submit(_quote, ctx, i) for i in items}
+    wait(jobs.values(), timeout=DEADLINE)
+    out, changed = [], False
     for i in items:
         name, detail, src, key, unit, group = _info(i)
-        row = {"id": i, "name": name, "detail": detail, "unit": unit, "source": src}
-        try:
-            row.update(_tr(ctx, key) if src == "tr" else _bn(key) if src == "bn" else _fx(key))
-            _good[i] = {**row, "at": time.strftime("%H:%M")}
-        except Exception as ex:
-            why = str(ex) if isinstance(ex, LookupError) else _why(ex, src)
-            old = _good.get(i)
-            row = {**old, "stale": True, "why": why} if old else {**row, "error": why}
+        f = jobs[i]
+        if f.done() and f.exception() is None:
+            row = f.result()
+            with _lock:
+                good[i] = {**row, "at": time.strftime("%H:%M")}
+            changed = True
+        else:
+            ex = f.exception() if f.done() else None
+            why = ("still loading" if ex is None else str(ex) if isinstance(ex, LookupError) else _why(ex, src))
+            old = good.get(i)
+            row = ({**old, "stale": True, "why": why} if old else
+                   {"id": i, "name": name, "detail": detail, "unit": unit, "source": src,
+                    **({"loading": True} if ex is None else {"error": why})})
         out.append(row)
+    if changed:
+        try:
+            _save_good(ctx)
+        except OSError:
+            pass
     return {"items": out, "time": time.strftime("%H:%M")}
 
 

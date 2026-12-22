@@ -23,6 +23,7 @@ PERMISSIONS = {
     "accounts": "Signs in to an online account you choose",
     "hooks": "Receives events from other programs on this computer",
     "notifications": "Reads the notifications apps show on your desktop",
+    "hardware": "Changes the lighting or fan speeds of devices in this computer",
 }
 
 _backends, _lock = {}, threading.Lock()

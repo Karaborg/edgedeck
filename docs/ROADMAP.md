@@ -11,9 +11,10 @@ Ideas for future versions. Nothing here is promised yet.
 | 0.4 – 0.6 | OBS, AWS (read-only diagram, optional actions), Steam |
 | 0.7 – 0.10 | Pi-hole, Calendar (events beside the clock), Audio, Servers |
 | 0.11 | Finance, Leagues, a plugin as the panel's main view, Calendar month view |
-| 0.15 | Popups as notifications that slide down from the top and close with a swipe |
-| 0.13 – 0.14 | Reminders every week, month or year, with a warning before; a much lighter panel (about a third of the GPU and half the CPU) |
 | 0.12 | Themes, Claude Code (sessions, permission requests, claude.ai/code on the panel), Notifications, favourite plugins and your own order, pinning a plugin |
+| 0.13 – 0.14 | Reminders every week, month or year, with a warning before; a much lighter panel (about a third of the GPU and half the CPU) |
+| 0.15 | Popups as notifications that slide down from the top and close with a swipe |
+| 0.16 | Lighting (OpenRGB), Cooling (sensors, liquidctl curves, a picture or GIF on the Kraken's screen), Spotify, YouTube and Discord; a popup sound |
 
 How plugins work and how to write one: [PLUGINS.md](PLUGINS.md). What each one does: [PLUGIN-GUIDE.md](PLUGIN-GUIDE.md).
 
@@ -27,9 +28,6 @@ Each would be a tile on the Apps page and fill the middle panel when opened.
 
 | Plugin | What it does | How it could work, and what to watch out for |
 | --- | --- | --- |
-| **Spotify** | A real Spotify screen, not just the current song: home, library, playlists, albums, search, queue, devices. | Playback control already works through MPRIS. The rest uses the Spotify Web API with the user's own sign-in (OAuth); the plugin draws its own touch-friendly Spotify-style UI. |
-| **YouTube** | Browse, search and play videos; "full screen" fills the whole middle panel. | YouTube's own site in the app's web view over the panel (like claude.ai/code), signed in once. |
-| **Discord** | Mute, deafen, see who is in your voice channel, and more if possible. | Discord has no open API for controlling the desktop app; its local RPC needs an approved app. Fallback: mute/deafen/leave via Discord's keybinds. |
 | **Gaming tools** | FPS and frame times (MangoHud), FPS cap, GPU power profile, Game Mode status. | MangoHud reloads its config live; GPU profiles via `nvidia-smi` / sysfs where allowed. |
 | **Home Assistant** | Rooms with their lights, scenes and sensors. | Home Assistant's REST/WebSocket API with a long-lived token kept in the plugin's folder. |
 | **System updates** | Pending updates for the system (rpm-ostree / Bazzite, apt, dnf…) and Flatpaks, with an "update" button. | Asks the user's password through the normal system prompt (polkit), never stores it. |

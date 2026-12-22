@@ -90,7 +90,7 @@
       const arrow = cls === "up" ? "▲" : cls === "down" ? "▼" : "•";
       return `<div class="card ${x.stale ? "stale" : ""}" data-i="${i}">` +
         `<div class="nm"><b>${esc(x.name)}</b><small>${esc(x.detail)}</small></div>` +
-        (x.error ? `<div class="err">${esc(x.error)}</div>` :
+        (x.loading ? `<div class="err">Loading…</div>` : x.error ? `<div class="err">${esc(x.error)}</div>` :
           `<div class="px">${x.unit === "$" || x.unit === "£" || x.unit === "¥" ? `<u>${x.unit}</u>` : ""}${money(x.price)}${x.unit === "₺" ? "<u>₺</u>" : ""}</div>` +
           (x.stale ? `<div class="old">as of ${esc(x.at)} · ${esc(x.why)}</div>` : "") +
           (x.change != null ? `<div class="ch ${cls}">${arrow} ${Math.abs(x.change).toFixed(2)}%<span>${esc(x.change_when || "")}</span></div>` : "") +
@@ -136,8 +136,18 @@
     catch (e) { $("msg").textContent = e.message; }
     b.disabled = false;
   });
-  async function load() { if (editing) return; try { render(await edgedeck.call("quotes")); } catch (e) { $("when").textContent = e.message; } }
-  load(); setInterval(load, 30000);
+  // Every 30 s; sooner while something is still loading or was shown from its last reading.
+  let timer = 0;
+  async function load() {
+    clearTimeout(timer);
+    let again = 30000;
+    if (!editing) {
+      try { const d = await edgedeck.call("quotes"); render(d); if (d.items.some((x) => x.loading || x.stale || x.error)) again = 8000; }
+      catch (e) { $("when").textContent = e.message; again = 8000; }
+    }
+    timer = setTimeout(load, again);
+  }
+  load();
   if (location.hash === "#edit") $("edit").click();  // developer aid
 </script>
 </body>

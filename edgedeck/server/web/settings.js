@@ -237,9 +237,41 @@ async function renderShotTool() {
   $("shot-cmd").oninput = () => { cfg.screenshot_command = $("shot-cmd").value.trim(); markDirty(); };
 }
 
+/* ---------- popup sound ---------- */
+function bindSound() {
+  const vol = $("alert_volume"), show = () => {
+    if (cfg.alert_sound === undefined) cfg.alert_sound = true;
+    $("alert_sound").checked = !!cfg.alert_sound;
+    $("sound-row").classList.toggle("off", !cfg.alert_sound);
+    vol.value = cfg.alert_volume ?? 60; $("alert-vol-v").textContent = vol.value + "%";
+    const own = (cfg.alert_sound_file || "").split("/").pop();
+    $("sound-name").textContent = own ? "Your sound (" + own.replace(/^custom-\d+/, "file") + ")" : "Built-in chime";
+    $("sound-default").hidden = !own;
+  };
+  show();
+  $("alert_sound").addEventListener("change", show);
+  vol.oninput = () => { cfg.alert_volume = +vol.value; $("alert-vol-v").textContent = vol.value + "%"; markDirty(); };
+  $("sound-test").onclick = () => postJSON("/api/chime", { test: true, alert_volume: cfg.alert_volume ?? 60, alert_sound_file: cfg.alert_sound_file || "" }).catch(() => {});
+  $("sound-choose").onclick = () => $("sound-file").click();
+  $("sound-default").onclick = () => { cfg.alert_sound_file = ""; show(); markDirty(); };
+  $("sound-file").onchange = async () => {
+    const file = $("sound-file").files[0];
+    $("sound-file").value = "";
+    if (!file) return;
+    $("sound-msg").textContent = "";
+    if (file.size > 3 << 20) { $("sound-msg").textContent = "Pick a sound file under 3 MB."; return; }
+    try {
+      const r = await fetch("/api/alert-sound", { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/octet-stream" }, body: file }).then((r) => r.json());
+      if (!r.ok) throw new Error(r.error || "couldn't use that file");
+      cfg.alert_sound_file = r.path; show(); markDirty();
+      postJSON("/api/chime", { test: true, alert_volume: cfg.alert_volume ?? 60, alert_sound_file: r.path }).catch(() => {});
+    } catch (e) { $("sound-msg").textContent = e.message; }
+  };
+}
+
 /* ---------- simple fields ---------- */
 const FIELDS = ["locale", "accent_cpu", "accent_gpu"];
-const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur"];
+const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur", "alert_sound"];
 function bindFields() {
   FIELDS.forEach((k) => { $(k).value = cfg[k] || ""; $(k).addEventListener("input", () => { cfg[k] = $(k).value.trim(); markDirty(); }); });
   CHECKS.forEach((k) => { $(k).checked = !!cfg[k]; $(k).addEventListener("change", () => { cfg[k] = $(k).checked; markDirty(); }); });
@@ -265,6 +297,7 @@ function bindFields() {
     });
   };
   drawThemes();
+  bindSound();
   $("idle_home").value = String(cfg.idle_home ?? 60);
   $("idle_home").onchange = () => { cfg.idle_home = +$("idle_home").value; markDirty(); };
   $("orientation").value = cfg.orientation || "auto";

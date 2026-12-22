@@ -1,0 +1,9 @@
+{
+  "id": "cooling",
+  "name": "Cooling",
+  "description": "CPU, coolant, RAM and drive temperatures, pump and fan speeds; Silent, Balanced and Performance curves for AIO coolers like NZXT Kraken (with liquidctl).",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["hardware"],
+  "default_on": false
+}

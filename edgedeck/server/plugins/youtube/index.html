@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: grid; place-items: center; padding: 2rem 2.4rem 2rem 6.4rem; }
+  .box { display: flex; flex-direction: column; align-items: center; gap: 1.4rem; text-align: center; max-width: 52rem; }
+  img { width: 7rem; height: 7rem; }
+  h1 { font-size: 2.2rem; }
+  p { font-size: 1.2rem; color: var(--muted); line-height: 1.5; }
+  button.go { font-size: 1.5rem; padding: 1.1rem 2.6rem; background: #dc2626; color: #fff; border: 0; font-weight: 700; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="icon.svg" alt="">
+  <h1>YouTube</h1>
+  <p>YouTube's own site, with your subscriptions and playlists once you sign in with Google on its page. Tap ‹ Back to return to the panel; a video keeps its place when you come back.</p>
+  <button class="go" id="go">Open YouTube</button>
+  <p id="note" style="font-size:1rem"></p>
+</div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  // The page itself is drawn by EdgeDeck's app over the middle of the panel; this screen only opens it.
+  const open = () => edgedeck.openSite("youtube");
+  document.getElementById("go").onclick = open;
+  setTimeout(open, 250);
+</script>
+</body>
+</html>

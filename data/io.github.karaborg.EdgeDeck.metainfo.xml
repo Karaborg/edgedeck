@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.16.0" date="2026-12-23">
+      <description><p>New plugins: Lighting (RGB on your motherboard, RAM, cooler and more through OpenRGB), Cooling (temperatures and fan speeds, quiet to performance curves and your own picture or GIF on an NZXT Kraken's screen, with liquidctl), Spotify (playlists, podcasts, albums, liked songs, search and the queue), YouTube and Discord. Popups play a soft chime, or your own sound. Popups sit a little lower, Finance loads at once and copes with a slow source, and the browser demo fits every window.</p></description>
+    </release>
     <release version="0.15.0" date="2026-12-22">
       <description><p>Popups now slide down like a phone notification: a thin strip over the top of the middle panel (on usual and upright monitors, the top of the screen) instead of a box in the middle. Swipe one up to close it.</p></description>
     </release>

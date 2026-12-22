@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.6rem 2.4rem 1.8rem 6.4rem; }
+  h1 { text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  #ui { display: contents; }
+  .tabs { display: flex; gap: .8rem; overflow-x: auto; scrollbar-width: none; flex: none; }
+  .tab { display: flex; align-items: center; gap: .8rem; padding: .7rem 1.3rem; border-radius: 1.3rem; white-space: nowrap; text-align: left; }
+  .tab small { display: block; color: var(--muted); font-size: .9rem; }
+  .tab b { font-size: 1.15rem; font-weight: 600; }
+  .tab.on { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.3); }
+  .dots { display: flex; gap: .25rem; } .dots i { width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); }
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.25fr; gap: 2rem; }
+  .col { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: .7rem; overflow-y: auto; align-content: flex-start; }
+  .chip { font-size: 1.1rem; padding: .7rem 1.3rem; border-radius: 999px; }
+  .chip.on { background: var(--cpu); color: #0a0a10; border-color: transparent; font-weight: 700; }
+  .sw { display: grid; grid-template-columns: repeat(9, 1fr); gap: .7rem; }
+  .sw button { aspect-ratio: 1.5; padding: 0; border-radius: 1rem; border: 2px solid rgba(255,255,255,.12); }
+  .sw button.on { border-color: #fff; box-shadow: 0 0 0 .25rem rgba(255,255,255,.18); }
+  .row { display: flex; align-items: center; gap: 1.2rem; font-size: 1.1rem; }
+  .row span { width: 7rem; color: var(--muted); }
+  input[type=range] { flex: 1; height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 1.2rem; border-radius: 1rem; background: rgba(255,255,255,.12); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.4rem; height: 2.4rem; margin-top: -.6rem; border-radius: 50%; background: #fff; border: 0; }
+  #hue::-webkit-slider-runnable-track { background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  input:disabled { opacity: .3; }
+  .bottom { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+  .bottom .muted { font-size: 1rem; margin-right: .4rem; }
+  .note { font-size: 1.05rem; color: var(--muted); min-height: 1.3rem; }
+  .off { margin-left: auto; }
+  [hidden] { display: none !important; }
+  .setup { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+  .setup h2 { font-size: 2rem; margin-bottom: .8rem; }
+  .setup p, .setup li { font-size: 1.2rem; color: var(--muted); line-height: 1.5; }
+  .setup ol { padding-left: 1.6rem; display: flex; flex-direction: column; gap: .5rem; }
+  .setup b { color: var(--text); font-weight: 600; }
+  .setup .go { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; }
+  .setup .go button { font-size: 1.4rem; padding: 1.1rem 2rem; }
+</style>
+</head>
+<body>
+<h1>Lighting</h1>
+<div id="setup" class="setup" hidden>
+  <div>
+    <h2>Connect OpenRGB</h2>
+    <p>EdgeDeck changes your RGB through <b>OpenRGB</b>, the free program that knows motherboards (ASUS Aura, MSI, Gigabyte, ASRock),
+      RAM (Corsair, G.Skill, Kingston), coolers, fans and more. EdgeDeck only talks to it on this computer.</p>
+    <p id="why" style="margin-top:.8rem"></p>
+  </div>
+  <div class="go">
+    <ol id="steps"></ol>
+    <button id="start" class="primary" hidden>Start OpenRGB</button>
+    <div class="note" id="smsg"></div>
+  </div>
+</div>
+<div id="ui" hidden>
+  <div class="tabs" id="tabs"></div>
+  <div class="main">
+    <div class="col">
+      <div class="eyebrow">Effect</div>
+      <div class="chips" id="modes"></div>
+      <div class="eyebrow" id="zl">Part</div>
+      <div class="chips" id="zones"></div>
+    </div>
+    <div class="col">
+      <div class="eyebrow">Colour</div>
+      <div class="sw" id="sw"></div>
+      <div class="row"><span>Hue</span><input type="range" id="hue" min="0" max="359" value="200"></div>
+      <div class="row"><span>Brightness</span><input type="range" id="bright" min="0" max="100" value="100"></div>
+      <div class="row"><span>Speed</span><input type="range" id="speed" min="0" max="100" value="50"></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <span class="muted" id="pl">OpenRGB profiles</span><span id="profiles" class="chips" style="overflow:visible"></span>
+    <button id="save" class="chip" hidden>Keep after restart</button>
+    <button id="alloff" class="chip off">Lights off</button>
+  </div>
+  <div class="note" id="msg"></div>
+</div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const SW = ["#ffffff", "#ff2a2a", "#ff7a1a", "#ffd21a", "#3cff5a", "#1affd0", "#1aa3ff", "#3d3dff", "#b03dff", "#ff3dc8", "#ff9ec4", "#ffe8b0", "#7dff9e", "#8fd8ff", "#a68cff", "#ff6b6b", "#ffb347", "#000000"];
+  let st = null, sel = "all", zone = null, color = null, busy = false, pending = null;
+
+  const hex = (h) => { const f = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)))); };
+    return "#" + [f(5), f(3), f(1)].map((v) => v.toString(16).padStart(2, "0")).join(""); };
+  const targets = () => sel === "all" ? st.devices.map((d) => d.i) : [sel];
+  const dev = () => sel === "all" ? null : st.devices.find((d) => d.i === sel);
+
+  // One change at a time; while one is on its way, only the newest next one is kept (slider drags).
+  async function send(p) {
+    if (busy) { pending = p; return; }
+    busy = true; $("msg").textContent = "";
+    try { const r = await edgedeck.call("set", { devices: targets(), ...p }); st = r; if (r.note) $("msg").textContent = r.note; draw(); }
+    catch (e) { $("msg").textContent = e.message; }
+    busy = false;
+    if (pending) { const n = pending; pending = null; send(n); }
+  }
+
+  function draw() {
+    if (!st) return;
+    $("setup").hidden = st.online; $("ui").hidden = !st.online;
+    if (!st.online) {
+      $("why").textContent = st.why ? "Right now: " + st.why + "." : "";
+      $("steps").innerHTML = (st.openrgb ? "" : `<li>Install <b>OpenRGB</b> (Discover, or Flathub: org.openrgb.OpenRGB).</li>`) +
+        `<li>Start it with its SDK server on: in OpenRGB, <b>SDK Server → Start Server</b>, or tap the button below.</li>` +
+        `<li>To have it ready after every restart, turn on <b>Settings → Start at login</b>, <b>Start minimized</b> and <b>Start server</b> in OpenRGB.</li>` +
+        `<li>A device missing? OpenRGB needs its udev rules for it (see OpenRGB's “Supported devices” and Linux setup pages).</li>`;
+      $("start").hidden = !st.openrgb;
+      return;
+    }
+    if (sel !== "all" && !st.devices.some((d) => d.i === sel)) sel = "all";
+    const dots = (cs) => `<span class="dots">${(cs || []).slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</span>`;
+    $("tabs").innerHTML = `<button class="tab ${sel === "all" ? "on" : ""}" data-d="all"><span><b>All devices</b><small>${st.devices.length} found</small></span></button>` +
+      st.devices.map((d) => `<button class="tab ${sel === d.i ? "on" : ""}" data-d="${d.i}">${dots(d.colors)}<span><b>${esc(d.name)}</b><small>${esc(d.kind)}${d.vendor ? " · " + esc(d.vendor) : ""}</small></span></button>`).join("");
+    $("tabs").querySelectorAll(".tab").forEach((b) => b.onclick = () => { sel = b.dataset.d === "all" ? "all" : +b.dataset.d; zone = null; draw(); });
+    const d = dev();
+    // effects: the device's own list, or for all devices the ones most of them share
+    let modes;
+    if (d) modes = d.modes.map((m) => ({ ...m, on: m.i === d.active }));
+    else {
+      const count = {};
+      st.devices.forEach((x) => new Set(x.modes.map((m) => m.name)).forEach((n) => count[n] = (count[n] || 0) + 1));
+      modes = Object.keys(count).filter((n) => count[n] > st.devices.length / 2 || st.devices.length === 1).map((n) => ({ name: n, byName: true }));
+    }
+    $("modes").innerHTML = modes.map((m, k) => `<button class="chip ${m.on ? "on" : ""}" data-k="${k}">${esc(m.name)}</button>`).join("") ||
+      `<span class="muted">No shared effects: pick a device above.</span>`;
+    $("modes").querySelectorAll(".chip").forEach((b) => b.onclick = () => {
+      const m = modes[+b.dataset.k];
+      if (m.byName) setByName(m.name); else send({ mode: m.i });
+    });
+    const zs = d && d.zones.length > 1 ? d.zones : [];
+    $("zl").hidden = !zs.length;
+    $("zones").innerHTML = zs.length ? `<button class="chip ${zone === null ? "on" : ""}" data-z="">Whole device</button>` +
+      zs.map((z) => `<button class="chip ${zone === z.i ? "on" : ""}" data-z="${z.i}">${esc(z.name)}</button>`).join("") : "";
+    $("zones").querySelectorAll(".chip").forEach((b) => b.onclick = () => { zone = b.dataset.z === "" ? null : +b.dataset.z; draw(); });
+    const am = d ? d.modes[d.active] : null;
+    $("speed").disabled = !!d && !(am && am.speed);
+    $("bright").disabled = !!d && !(am && am.bright);
+    if (d && d.speed != null) $("speed").value = d.speed;
+    if (d && d.bright != null) $("bright").value = d.bright;
+    $("save").hidden = !(am && am.saves);
+    $("profiles").innerHTML = (st.profiles || []).map((p) => `<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join("");
+    $("pl").hidden = !(st.profiles || []).length;
+    $("profiles").querySelectorAll(".chip").forEach((b) => b.onclick = async () => {
+      try { st = await edgedeck.call("profile", { name: b.dataset.p }); draw(); } catch (e) { $("msg").textContent = e.message; } });
+    $("sw").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.c === color));
+  }
+
+  // "Rainbow" on all devices: each device's own effect of that name
+  async function setByName(name) {
+    $("msg").textContent = "";
+    const errs = [];
+    for (const d of st.devices) {
+      const m = d.modes.find((x) => x.name === name);
+      if (!m) continue;
+      try { st = await edgedeck.call("set", { devices: [d.i], mode: m.i }); } catch (e) { errs.push(d.name + ": " + e.message); }
+    }
+    $("msg").textContent = errs.slice(0, 2).join("; ");
+    draw();
+  }
+
+  $("sw").innerHTML = SW.map((c) => `<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("");
+  $("sw").querySelectorAll("button").forEach((b) => b.onclick = () => { color = b.dataset.c; send({ color, zone }); draw(); });
+  $("hue").oninput = () => { color = hex(+$("hue").value); send({ color, zone }); };
+  $("bright").oninput = () => send({ bright: +$("bright").value });
+  $("speed").oninput = () => send({ speed: +$("speed").value });
+  $("alloff").onclick = async () => { try { st = await edgedeck.call("off"); draw(); } catch (e) { $("msg").textContent = e.message; } };
+  $("save").onclick = async () => { try { st = await edgedeck.call("save", { device: sel }); $("msg").textContent = "Stored in the device."; draw(); } catch (e) { $("msg").textContent = e.message; } };
+  $("start").onclick = async () => {
+    $("start").disabled = true; $("smsg").textContent = "Starting OpenRGB… it looks for your devices first, this takes a few seconds.";
+    try { st = await edgedeck.call("start"); $("smsg").textContent = st.online ? "" : "OpenRGB started, but its SDK server isn't on yet: turn it on in OpenRGB."; draw(); }
+    catch (e) { $("smsg").textContent = e.message; }
+    $("start").disabled = false;
+  };
+  async function load() { if (busy) return; try { st = await edgedeck.call("state"); draw(); } catch (e) { $("msg").textContent = e.message; } }
+  load(); setInterval(load, 15000);
+</script>
+</body>
+</html>

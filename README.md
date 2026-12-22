@@ -47,7 +47,7 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
   (Steam, Finance, Leagues…) and it takes the system monitor's place.
 - **Popups:** low batteries, reminders, calendar events, your desktop notifications and Claude's
   permission questions slide down from the top like a phone notification, with buttons to answer them.
-  Swipe one up to close it.
+  Swipe one up to close it. A short, soft chime plays with each (or your own sound, or none).
 
 ### Plugins
 
@@ -57,17 +57,22 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 | **AWS** | A live diagram of your VPCs, subnets and EC2 instances, and who can reach whom. Read-only by default. |
 | **Calendar** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
 | **Claude Code** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
+| **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; quiet to performance curves and your own picture or GIF on the pump screen of an AIO cooler like NZXT Kraken (with liquidctl). |
+| **Discord** | Discord's own web app over the panel: servers, channels, chats and DMs. |
 | **DNS leak test** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
 | **Finance** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
 | **Leagues** | Football, NBA, NFL and NHL tables, this week's matches with live scores, your teams' next and last games. |
+| **Lighting** | RGB on your motherboard, RAM, cooler and more (ASUS Aura, Corsair, NZXT, MSI, ...): colours, effects and profiles, through OpenRGB. |
 | **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
 | **OBS** | Record, go live, switch scenes with a live preview, mute audio sources. |
 | **Pi-hole** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
 | **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year, with an optional warning before. |
 | **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
 | **Speed test** | Ping, download and upload with ratings and a history. |
+| **Spotify** | Playlists, followed podcasts, albums, liked songs, search, the queue and devices, with your own free Spotify app. |
 | **Steam** | Your games as big covers, most recent first, with search. Tap one to play. |
 | **Water reminder** | A gentle popup to drink some water every couple of hours, and a glass counter. |
+| **YouTube** | YouTube's own site over the panel, signed in with your Google account if you like. |
 
 Writing your own plugin: [docs/PLUGINS.md](docs/PLUGINS.md).
 

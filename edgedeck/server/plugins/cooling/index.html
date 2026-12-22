@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.4rem; padding: 1.6rem 2.4rem 2rem 6.4rem; }
+  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; align-content: start; overflow-y: auto; min-height: 0; }
+  .g { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 1.4rem; padding: 1rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; }
+  .g h2 { font-size: .9rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .s { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.1rem; }
+  .s span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s b { font-size: 1.7rem; font-weight: 600; white-space: nowrap; } .s b small { font-size: 1rem; color: var(--muted); font-weight: 500; margin-left: .2rem; }
+  .s b.warm { color: var(--warn); } .s b.hot { color: var(--hot); }
+  .ctl { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: .7rem; }
+  .chip { font-size: 1.2rem; padding: .8rem 1.4rem; border-radius: 999px; }
+  .chip.on { background: var(--cpu); color: #0a0a10; border-color: transparent; font-weight: 700; }
+  .row { display: flex; align-items: center; gap: 1rem; font-size: 1.15rem; }
+  .row span { width: 4.5rem; color: var(--muted); } .row output { width: 4rem; text-align: right; }
+  input[type=range] { flex: 1; height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 1.2rem; border-radius: 1rem; background: rgba(255,255,255,.12); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.4rem; height: 2.4rem; margin-top: -.6rem; border-radius: 50%; background: #fff; border: 0; }
+  [hidden] { display: none !important; }
+  .note { font-size: 1.05rem; color: var(--muted); line-height: 1.45; }
+  .note b { color: var(--text); font-weight: 600; }
+  select { font: inherit; font-size: 1.1rem; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 1rem; padding: .6rem 1rem; }
+</style>
+</head>
+<body>
+<h1>Cooling</h1>
+<div class="groups" id="groups"></div>
+<div class="ctl">
+  <div class="eyebrow">Cooler speed</div>
+  <div id="ctl"></div>
+  <div class="note" id="msg"></div>
+  <div id="lcd" hidden>
+    <div class="eyebrow" style="margin-top:.6rem">Pump screen</div>
+    <div class="chips" style="margin:.7rem 0">
+      <button class="chip" id="lcd-liquid">Liquid temperature</button>
+      <button class="chip" id="lcd-pic">Picture or GIF…</button>
+      <button class="chip" id="lcd-turn">Turn ⟳</button>
+    </div>
+    <div class="row"><span>Light</span><input type="range" id="lcd-bright" min="0" max="100" step="10" value="80"><output id="lbv"></output></div>
+    <input type="file" id="lcd-file" accept="image/gif,image/png,image/jpeg" hidden>
+  </div>
+</div>
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let st = null, dev = null, fixed = false, busy = false;
+  const warm = (g, v) => g === "CPU" ? (v >= 90 ? "hot" : v >= 80 ? "warm" : "") : g === "NZXT Kraken" || /coolant|liquid/i.test(g) ? (v >= 45 ? "hot" : v >= 40 ? "warm" : "")
+    : (v >= 80 ? "hot" : v >= 65 ? "warm" : "");
+
+  function drawSensors() {
+    const groups = {};
+    st.sensors.forEach((x) => (groups[x.group] = groups[x.group] || []).push(x));
+    const order = ["CPU", "NZXT Kraken", "Motherboard", "RAM", "Drives"];
+    const names = Object.keys(groups).sort((a, b) => ((order.indexOf(a) + 1) || 9) - ((order.indexOf(b) + 1) || 9));
+    $("groups").innerHTML = names.map((g) => `<div class="g"><h2>${esc(g)}</h2>` + groups[g].map((x) => {
+      const v = x.value == null ? "–" : x.kind === "fan" ? Math.round(x.value).toLocaleString("en-GB") : x.value.toFixed(1);
+      const cls = x.kind === "temp" && x.value != null ? warm(g, x.value) : "";
+      return `<div class="s"><span>${esc(x.name)}</span><b class="${cls}">${v}<small>${esc(x.unit)}</small></b></div>`;
+    }).join("") + `</div>`).join("") || `<div class="note">No sensors found.</div>`;
+  }
+
+  function drawControls() {
+    const c = $("ctl");
+    if (!st.liquidctl) {
+      c.innerHTML = `<div class="note">To change the pump and fan speeds of an AIO cooler (NZXT Kraken, Corsair iCUE H… and others), install <b>liquidctl</b>
+        and its udev rules; on Fedora / Bazzite: <b>liquidctl</b> package, or <b>pipx install liquidctl</b>. EdgeDeck then offers Silent, Balanced and Performance curves here, and on a Kraken with a screen, your own picture or GIF on the pump.<br><br>
+        The motherboard's own fan headers stay with the BIOS, or with a fan tool like CoolerControl.</div>`;
+      return;
+    }
+    if (!st.coolers.length) {
+      c.innerHTML = `<div class="note">liquidctl is installed but doesn't see a cooler it can control. If one is connected, it may need liquidctl's udev rules.</div>`;
+      return;
+    }
+    if (!dev || !st.coolers.some((x) => x.match === dev)) dev = st.coolers[0].match;
+    const d = st.coolers.find((x) => x.match === dev), ch = st.choices[dev] || {};
+    if (ch.pump != null || ch.fan != null) fixed = true;
+    c.innerHTML = (st.coolers.length > 1 ? `<select id="dev">${st.coolers.map((x) => `<option ${x.match === dev ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` :
+      `<div class="note"><b>${esc(d.name)}</b></div>`) +
+      `<div class="chips" style="margin:.8rem 0">${st.profiles.map((p) => `<button class="chip ${!fixed && ch.profile === p.id ? "on" : ""}" data-p="${p.id}">${esc(p.name)}</button>`).join("")}` +
+      `<button class="chip ${fixed ? "on" : ""}" data-p="">Fixed</button></div>` +
+      (fixed ? (d.pump ? `<div class="row"><span>Pump</span><input type="range" id="pump" min="${st.fixed_min.pump}" max="100" step="5" value="${ch.pump ?? 70}"><output id="pv"></output></div>` : "") +
+        (d.fan ? `<div class="row"><span>Fans</span><input type="range" id="fan" min="${st.fixed_min.fan}" max="100" step="5" value="${ch.fan ?? 40}"><output id="fv"></output></div>` : "") +
+        `<button class="primary" id="apply" style="align-self:flex-start;margin-top:.6rem">Apply</button>` :
+        `<div class="note">The cooler follows the curve by itself, by its liquid temperature. EdgeDeck sets it again after a restart.</div>`);
+    if ($("dev")) $("dev").onchange = () => { dev = st.coolers[$("dev").selectedIndex].match; fixed = false; drawControls(); drawLcd(); };
+    c.querySelectorAll(".chip").forEach((b) => b.onclick = () => { if (!b.dataset.p) { fixed = true; drawControls(); } else { fixed = false; set({ profile: b.dataset.p }); } });
+    const out = () => { if ($("pump")) $("pv").textContent = $("pump").value + "%"; if ($("fan")) $("fv").textContent = $("fan").value + "%"; };
+    ["pump", "fan"].forEach((k) => $(k) && ($(k).oninput = out)); out();
+    if ($("apply")) $("apply").onclick = () => set({ pump: $("pump") ? +$("pump").value : null, fan: $("fan") ? +$("fan").value : null });
+  }
+
+  function drawLcd() {
+    const d = st.coolers.find((x) => x.match === dev);
+    $("lcd").hidden = !(d && d.lcd);
+    if (!d || !d.lcd) return;
+    const sc = st.screens[dev] || {};
+    $("lcd-liquid").classList.toggle("on", sc.show === "liquid");
+    $("lcd-pic").classList.toggle("on", sc.show === "picture");
+    if (document.activeElement !== $("lcd-bright")) $("lcd-bright").value = sc.brightness ?? 80;
+    $("lbv").textContent = $("lcd-bright").value + "%";
+  }
+  async function lcd(p, note) {
+    if (busy) return;
+    busy = true; $("msg").textContent = note || "Setting…";
+    try { st = await edgedeck.call("screen", { device: dev, ...p }); $("msg").textContent = "Done."; drawLcd(); }
+    catch (e) { $("msg").textContent = e.message; }
+    busy = false;
+  }
+  $("lcd-liquid").onclick = () => lcd({ show: "liquid" });
+  $("lcd-turn").onclick = () => lcd({ turn: (((st.screens[dev] || {}).turn || 0) + 90) % 360 });
+  $("lcd-bright").oninput = () => { $("lbv").textContent = $("lcd-bright").value + "%"; };
+  $("lcd-bright").onchange = () => lcd({ brightness: +$("lcd-bright").value });
+  $("lcd-pic").onclick = () => $("lcd-file").click();
+  $("lcd-file").onchange = () => {
+    const f = $("lcd-file").files[0];
+    $("lcd-file").value = "";
+    if (!f) return;
+    if (f.size > 6 << 20) { $("msg").textContent = "Pick a picture or GIF under 6 MB."; return; }
+    const r = new FileReader();
+    r.onload = () => lcd({ picture: String(r.result).split(",")[1] }, "Sending it to the cooler… a GIF can take up to a minute.");
+    r.readAsDataURL(f);
+  };
+
+  async function set(p) {
+    if (busy) return;
+    busy = true; $("msg").textContent = "Setting…";
+    try { st = await edgedeck.call("set", { device: dev, ...p }); $("msg").textContent = "Done."; drawSensors(); drawControls(); }
+    catch (e) { $("msg").textContent = e.message; }
+    busy = false;
+  }
+  async function load() {
+    try { const s = await edgedeck.call("state"); const first = !st; st = s; drawSensors(); if (first || !busy && !$("apply")) drawControls(); if (!busy) drawLcd(); }
+    catch (e) { $("msg").textContent = e.message; }
+  }
+  load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
