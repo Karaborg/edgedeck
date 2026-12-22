@@ -381,22 +381,49 @@ def _gpu_temp():
     return None
 
 
+def _cpu_load(prev={}):
+    """% of the CPU busy since the last call, from /proc/stat."""
+    try:
+        with open("/proc/stat") as f:
+            v = [int(x) for x in f.readline().split()[1:]]
+    except (OSError, ValueError):
+        return None
+    idle, total = v[3] + (v[4] if len(v) > 4 else 0), sum(v)
+    last = prev.get("v")
+    prev["v"] = (idle, total)
+    if not last or total == last[1]:
+        return None
+    return max(0.0, min(100.0, 100 * (1 - (idle - last[0]) / (total - last[1]))))
+
+
+def _gpu_load():
+    try:
+        import nvml
+        g = nvml.gpu()
+        return g["util"] if g else None
+    except Exception:
+        return None
+
+
 def _gauge_loop():
-    """While the dial is chosen: new temperatures every 2 seconds; the screen is redrawn when one moves by a degree."""
+    """While the dial is chosen: temperatures and loads every second, to the helper, which glides the dial to them."""
+    last = None
     while _gauge["dev"]:
         dev = _gauge["dev"]
         sens = sensors()
-        cpu = next((x["value"] for x in sens if x["group"] == "CPU"), None)
-        liq = next((x["value"] for x in sens if x["kind"] == "temp" and re.search(r"coolant|liquid", x["name"], re.I)), None)
-        vals = (cpu, _gpu_temp(), liq)
-        key = tuple(None if v is None else round(v) for v in vals)
-        if key != _gauge["last"] or time.time() - _gauge["at"] > 30:
+        vals = {"cpu": next((x["value"] for x in sens if x["group"] == "CPU"), None), "gpu": _gpu_temp(),
+                "liquid": next((x["value"] for x in sens if x["kind"] == "temp" and re.search(r"coolant|liquid", x["name"], re.I)), None),
+                "cpu_load": _cpu_load(), "gpu_load": _gpu_load()}
+        key = tuple(None if v is None else round(v * (10 if k == "liquid" else 1) / (2 if "load" in k else 1)) for k, v in vals.items())
+        if key != last or time.time() - _gauge["at"] > 30 or _gauge["last"] is None:
+            if _gauge["dev"] != dev:  # the screen was switched to something else meanwhile
+                break
             try:
-                _helper_call(dev, {"cmd": "gauge", "cpu": vals[0], "gpu": vals[1], "liquid": vals[2]}, timeout=20)
-                _gauge.update(last=key, at=time.time())
+                _helper_call(dev, dict(vals, cmd="gauge"), timeout=20)
+                last, _gauge["last"], _gauge["at"] = key, key, time.time()
             except Exception:
                 time.sleep(5)
-        time.sleep(2)
+        time.sleep(1)
 
 
 def _start_gauge(dev):
@@ -411,8 +438,9 @@ def screen(dev, choice):
     d = {x["match"]: x for x in coolers()}.get(dev)
     if not d or not d.get("lcd"):
         raise ValueError("this cooler has no screen liquidctl can set")
-    if choice.get("show") and choice["show"] != "gauge":
+    if choice.get("show") and choice["show"] != "gauge" and _gauge["dev"]:
         _gauge["dev"] = None
+        time.sleep(1.2)  # let the dial's last update finish
     use_helper = bool(_lc_python())
     if use_helper:
         for k, cmd in (("brightness", "brightness"), ("turn", "orientation")):
@@ -458,7 +486,14 @@ def preview(ctx, dev):
     sc = _load(ctx).get("screens", {}).get(dev, {})
     path = None
     if sc.get("show") == "gauge":
-        path = os.path.join(tempfile.gettempdir(), f"edgedeck-lcd-{os.getuid()}", "frame.png")
+        folder = os.path.join(tempfile.gettempdir(), f"edgedeck-lcd-{os.getuid()}")
+        try:
+            st = os.lstat(folder)
+            path = os.path.join(folder, "frame.png") if st.st_uid == os.getuid() and not os.path.islink(folder) else None
+        except OSError:
+            path = None
+        if path and os.path.islink(path):
+            path = None
     elif sc.get("show") == "picture":
         path = sc.get("path")
     if not path or not os.path.isfile(path) or os.path.getsize(path) > 6 << 20:

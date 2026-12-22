@@ -495,6 +495,12 @@ def handle(action, payload, ctx):
             p = player(ctx)
             dev = None if p.get("active") else _device(ctx)
             api(ctx, "PUT", "/me/player/pause" if p.get("playing") else "/me/player/play", None, {"device_id": dev} if dev else None)
+        elif cmd == "pause":  # the panel's ✕: stop, wherever it plays
+            try:
+                api(ctx, "PUT", "/me/player/pause")
+            except ValueError:
+                pass
+            return {"ok": True}
         elif cmd in ("next", "previous"):
             api(ctx, "POST", f"/me/player/{cmd}")
         elif cmd == "seek" and isinstance(v, (int, float)) and v >= 0:

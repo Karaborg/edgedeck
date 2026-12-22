@@ -75,7 +75,8 @@ b { font-weight: 600; }
 .grid {
   height: 100%;
   display: grid;
-  grid-template-columns: 22fr 53fr 25fr;
+  /* the middle is 16:9 (a video fills it), at most about half the width; the sides share the rest */
+  grid-template-columns: minmax(0, 22fr) min(calc((100vh - 2.8rem) * 16 / 9), 53vw) minmax(0, 25fr);
   gap: 1.4rem;
   padding: 1.4rem;
 }
@@ -560,6 +561,11 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
   border: 1px solid var(--line); background: rgba(var(--card-rgb), .7); display: grid; place-items: center; padding: 0; transition: background .2s, border-color .2s; }
 .plug-pin svg { width: 2rem; height: 2rem; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s, fill .2s, rotate .25s; rotate: 35deg; }
 .plug-pin:active { transform: scale(.92); }
+.plug-x { position: absolute; top: 11.6rem; left: 1.2rem; z-index: 2; width: 4.4rem; height: 4.4rem; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; background: rgba(var(--card-rgb), .8); border: 1px solid var(--line); }
+.plug-x[hidden] { display: none; }
+.plug-x svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: var(--hot); stroke-width: 2.4; stroke-linecap: round; }
+.plug-x:active { transform: scale(.92); }
 .pinned .plug-pin { border-color: color-mix(in srgb, var(--cpu) 70%, transparent); background: color-mix(in srgb, var(--cpu) 18%, rgba(var(--card-rgb), .8)); }
 .pinned .plug-pin svg { stroke: var(--cpu); fill: color-mix(in srgb, var(--cpu) 35%, transparent); rotate: 0deg; }
 @property --pin-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }

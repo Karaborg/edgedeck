@@ -2,7 +2,7 @@
 
 Turn a touch screen into a control panel for your Linux desktop.
 
-![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Claude Code, Calendar, Reminders and the themes](docs/images/demo.webp)
+![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Claude Code, Spotify with lyrics, Cooling, YouTube with comments and the themes](docs/images/demo.webp)
 
 **[Try the live demo in your browser](https://karaborg.github.io/edgedeck/)**: the real panel with sample data, nothing to install.
 
@@ -10,7 +10,7 @@ EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen:
 display, a portable monitor, or an ordinary second monitor you want to keep stats on. The layout follows
 the screen's shape:
 
-- **Wide strips** (Xeneon Edge, 32:9): three columns, as above.
+- **Wide strips** (Xeneon Edge, 32:9): three columns, as above; the middle one is 16:9, so a video fills it.
 - **Usual monitors** (16:9, 16:10, 4:3, 5:4): clock and the system monitor on top, media and buttons below.
 - **Upright monitors:** clock and media on top, the system monitor below with CPU, GPU and memory stacked.
 - **Very tall strips** (an upright Xeneon Edge): everything in one column.
@@ -23,6 +23,8 @@ the screen's shape:
 | **Apps page:** your plugins, favourites first, in your own order | **Finance:** currencies, gold, crypto and stocks |
 | ![Leagues plugin](docs/images/plugins/leagues.webp) | ![Claude Code plugin](docs/images/plugins/claude.webp) |
 | **Leagues:** tables, live scores and your teams | **Claude Code:** sessions, usage limits and permission requests |
+| ![Spotify plugin with lyrics beside the player](docs/images/plugins/spotify.webp) | ![YouTube on the panel with the video's comments](docs/images/plugins/youtube.webp) |
+| **Spotify:** your library, with the song's lyrics beside the player | **YouTube:** the real site on the panel, the video's comments beside it |
 
 All screenshots use sample data. Every plugin, with pictures and how to set it up:
 **[Plugin guide](docs/PLUGIN-GUIDE.md)**. Every setting explained: **[Settings guide](docs/SETTINGS.md)**.

@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.19.0" date="2026-12-23">
+      <description><p>The middle of the panel is 16:9 on wide strips, so a video fills it. A ✕ stops Spotify, YouTube or Kick and closes them; back from a plugin returns to the Apps page; YouTube, Kick and Discord stay up while you watch. The lyrics, comments or chat page beside the player only shows while its plugin is open. The Kraken's CPU + GPU dial updates every second, glides between values and shows each one's load, using little CPU. The browser demo shows Spotify with lyrics, Lighting, Cooling and YouTube with sample data.</p></description>
+    </release>
     <release version="0.18.0" date="2026-12-23">
       <description><p>Cooling: a CPU + GPU dial on the Kraken's screen like NZXT's, GIFs that play on Kraken 2023 firmware 2.x (frame by frame), a round preview of what the pump shows, and links that show their progress (with Paste and Enter). Lighting: a preview of each device in its colours, and both colours of two-colour effects like Rain. Tapping a running app that's already in front minimizes it. Comments and chat beside the player go away when you leave YouTube or Kick.</p></description>
     </release>

@@ -10,6 +10,9 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
 - **Your own order:** hold a tile until the tiles start to wiggle, then drag it to its new place. The
   others slide out of the way. Press **Done** when you're finished. While the tiles wiggle, you can
   pick up any of them without holding first.
+- **Back and ✕:** the back button returns to the Apps page. Spotify has a **✕** under the pin, and YouTube
+  and Kick one next to their **‹ Back**: it stops the music or video and closes it, so nothing goes on
+  playing in the background.
 - **Pin:** the 📌 button under the back button keeps the open plugin on the panel. Normally the panel goes
   back to its main view after a while without a touch (Settings → Behaviour); while a plugin is pinned it
   stays, with a glowing ring around it, until you tap the pin again or go back.
@@ -26,11 +29,11 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   middle panel (on usual and upright monitors, over the top of the screen). Answer it with its buttons, or
   close it with ✕ or by swiping it back up. A short chime plays when one comes down: change its volume,
   pick your own sound (MP3, Ogg, WAV, FLAC), or turn it off in Settings → Behaviour.
-- **Beside the player:** the card above the quick actions gets an extra page by itself when there's
-  something to show, and loses it when there isn't: the **comments** of the YouTube video open on the panel
-  (it opens by itself with a new video), the **live chat** of the Kick stream open on the panel, or the
-  **lyrics** of the song playing (in time with the song when the lyrics have timings; from
-  [LRCLIB](https://lrclib.net), a free and open lyrics library). Swipe sideways to get back to the player.
+- **Beside the player:** while YouTube, Kick or Spotify is open, the card above the quick actions gets an
+  extra page: the **comments** of the YouTube video (it opens by itself with a new video), the Kick stream's
+  **live chat**, or the playing song's **lyrics** (in time with the song when the lyrics have timings; from
+  [LRCLIB](https://lrclib.net), a free and open lyrics library). Swipe sideways to get back to the player; leaving
+  the plugin takes the page away and the card goes back to the player.
   Turn it off in Settings → *Card above the quick actions*. Comments and chat are read from the page you have
   open, the way the page reads them itself; EdgeDeck never posts, likes or writes anything.
 - **Websites on the panel:** Claude Code, YouTube and Discord show the real website over the middle of the
@@ -107,6 +110,8 @@ open ones) to see them. **Disconnect** takes it all out again.
 
 ## Cooling
 
+![Cooling plugin](images/plugins/cooling.webp)
+
 Temperatures and fan speeds, read straight from the kernel's sensors, no setup needed: the CPU, an AIO
 cooler's coolant, pump and fan (NZXT Kraken, Corsair and others), the motherboard's fan headers, each RAM
 stick and each drive. Colours turn yellow, then red, as something gets hot.
@@ -121,7 +126,8 @@ what the pump shows now.
 
 - **Liquid temperature:** the cooler's own screen.
 - **CPU + GPU:** a dial like NZXT's: the left half fills with the CPU's temperature, the right half with the
-  GPU's, the liquid temperature under them. Redrawn when a temperature moves by a degree.
+  GPU's, thin inner rings show how busy each is, the liquid temperature under them. Read every second; when a
+  number moves, the dial glides to it over a few frames (and draws nothing while nothing changes).
 - **Picture or GIF…:** your own picture, animated GIF or short MP4 / WebM video. **From a link…**: paste
   its link (or tap **Paste** for the link you copied on your computer), then **Send** or Enter. Links must be
   https, up to 15 MB. A video becomes a 10-second looping GIF (with ffmpeg). **Find GIFs ↗** opens a gallery
@@ -189,6 +195,8 @@ to follow teams. When a followed team's match starts, a popup tells you. Data co
 scoreboards, no account needed.
 
 ## Lighting
+
+![Lighting plugin](images/plugins/lighting.webp)
 
 RGB through [OpenRGB](https://openrgb.org) (free), which knows motherboards (ASUS Aura, MSI Mystic Light,
 Gigabyte RGB Fusion, ASRock), RAM (Corsair, G.Skill, Kingston…), coolers, fans, keyboards, mice and more.
@@ -274,6 +282,8 @@ for each and a history. No account needed.
 
 ## Spotify
 
+![Spotify plugin](images/plugins/spotify.webp)
+
 A Spotify screen for the panel: what's playing with its cover, seek bar, shuffle, repeat, volume and the
 device it plays on, and next to it your **Playlists**, followed **Podcasts**, saved **Albums**, **Liked**
 songs, **Recent** plays, the **Queue** and **Search** with an on-screen keyboard. Tap a song to play it in
@@ -313,7 +323,9 @@ up, it doesn't ask straight away: it starts counting from then.
 
 ## YouTube
 
+![YouTube plugin](images/plugins/youtube.webp)
+
 YouTube's own site over the middle of the panel: search, your subscriptions and playlists once you sign in
-with Google on YouTube's page. **‹ Back** goes straight to the panel's main view. The video keeps its place
+with Google on YouTube's page. **‹ Back** goes to the Apps page; **✕** next to it closes YouTube for good. The video keeps its place
 and goes on playing (stop it from the media card), or pauses: Settings → Behaviour → *When you leave YouTube
 or another website on the panel*. While a site is open, the panel doesn't go back to its main view by itself.

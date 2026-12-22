@@ -32,8 +32,12 @@
                  ["Spotify", "com.spotify.Client", "Now playing", "Night Drive by Sample Artist", 1500]];
   let water = D.plugin["water/status"], stats = 0;
 
+  window.demoMedia = media;  // demo-extra.js: Spotify's sample player follows the same song
+  window.demoToggle = (pauseOnly) => { if (song.playing) song.pausedAt = Date.now(); else if (!pauseOnly) song.start += Date.now() - song.pausedAt; else return; song.playing = !song.playing; };
   function plugin(pid, action, p) {
     const k = `${pid}/${action}`;
+    const ex = window.DEMO_EXTRA && window.DEMO_EXTRA.call(pid, action, p);
+    if (ex !== undefined) return ex;
     if (pid === "leagues" && (action === "league" || action === "teams")) return D.plugin[`leagues/${action}:${p.league}`] || { table: [], matches: [], teams: [] };
     if (pid === "leagues" && action === "logo") return { data: p.url };
     if (pid === "finance" && (action === "set" || action === "add_custom")) return D.plugin["finance/quotes"];
@@ -59,9 +63,10 @@
     if (path === "/api/media") return json(media());
     if (path.startsWith("/api/media/")) { if (song.playing) song.pausedAt = Date.now(); else song.start += Date.now() - song.pausedAt; song.playing = !song.playing; return json({ ok: true }); }
     if (path === "/api/alerts") return json(alerts());
-    if (path === "/api/lyrics") return json({ none: true });  // no real lyrics in the demo
+    if (path === "/api/lyrics") return json(window.DEMO_EXTRA ? window.DEMO_EXTRA.lyrics() : { none: true });  // our own sample lyrics
     if (path === "/api/chime") { const a = new Audio("sounds/chime.wav"); a.volume = 0.6; a.play().catch(() => {}); return json({ ok: true }); }
-    if (path === "/api/plugins") return json(D.get["/api/plugins"].filter((p) => p.id !== "steam").map((p) => ({ ...p, icon_desktop: null })));
+    if (path === "/api/plugins") return json(D.get["/api/plugins"].filter((p) => p.id !== "steam").map((p) => ({ ...p, icon_desktop: null }))
+      .concat(window.DEMO_EXTRA ? window.DEMO_EXTRA.plugins : []).sort((a, b) => a.name.localeCompare(b.name)));
     if (path === "/api/config") return json(cfg);
     if (D.get[path]) return json(D.get[path]);
     const m = path.match(/^\/api\/plugin\/([^/]+)\/([^/]+)$/);

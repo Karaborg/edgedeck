@@ -367,11 +367,14 @@ class EdgeDeck(Gtk.Application):
             bar.add_css_class("bar")
             back = Gtk.Button(label="‹  Back")
             back.connect("clicked", lambda *a: self.close_site())
+            stop = Gtk.Button(label="✕")
+            stop.set_tooltip_text("Close it: stops the video or stream")
+            stop.connect("clicked", lambda *a: self.stop_site())
             reload_ = Gtk.Button(label="Reload")
             reload_.connect("clicked", lambda *a: self.site_views[self.site_name].reload() if self.site_name else None)
             self.site_title = Gtk.Label(hexpand=True)
             self.site_title.add_css_class("title")
-            bar.append(back); bar.append(self.site_title); bar.append(reload_)
+            bar.append(back); bar.append(stop); bar.append(self.site_title); bar.append(reload_)
             self.site_stack = Gtk.Stack(vexpand=True)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.add_css_class("edgedeck-site")
@@ -487,6 +490,16 @@ class EdgeDeck(Gtk.Application):
         popup.connect("ready-to-show", show)
         popup.connect("close", done)  # the sign-in finished and closed itself
         return popup
+
+    def stop_site(self):
+        """✕: throw the site's page away, so nothing keeps playing; it starts fresh next time."""
+        name = getattr(self, "site_name", None)
+        view = self.site_views.pop(name, None) if name else None
+        self.close_site()
+        if view:
+            self.site_stack.remove(view)
+            view.try_close()
+        self.site_name = None
 
     def close_site(self):
         if getattr(self, "site_box", None) and self.site_box.get_visible():

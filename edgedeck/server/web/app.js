@@ -609,7 +609,7 @@ const SITE_NAMES = { youtube: "YouTube", kick: "Kick" };
 function extraKind() {
   if (CFG.side_extra === false) return null;
   if (extra.site) return extra.site.kind;
-  return extra.lyr && !extra.lyr.none ? "lyrics" : null;
+  return extra.lyr && !extra.lyr.none && openPlugin === "spotify" ? "lyrics" : null;  // lyrics while Spotify is open
 }
 function syncExtraPage(jump) {
   const want = !!extraKind(), has = PAGES.includes("extra"), cur = PAGES[sidePage];
@@ -619,7 +619,7 @@ function syncExtraPage(jump) {
   const i = PAGES.indexOf(jump && want ? "extra" : cur);
   showSidePage(i < 0 ? 0 : i);
 }
-const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
+const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") || (window.DEMO_OK_URL && window.DEMO_OK_URL(u)) ? u : "";
 const okColor = (c) => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "";
 function kickText(t) {
   return esc(t).replace(/\[emote:(\d{1,12}):([^\]]{0,40})\]/g, (m, id, name) => `<img src="https://files.kick.com/emotes/${id}/fullsize" alt="${name}" loading="lazy">`);
@@ -927,7 +927,7 @@ let siteOpen = null;  // while a site is up, the panel doesn't go back home by i
 // The app's own ‹ Back closed the site. Plugins that are only a website (YouTube, Discord) go straight home
 // instead of showing their "Open" screen again.
 const SITE_ONLY = ["youtube", "discord", "kick"];
-window.siteClosed = () => { const was = siteOpen; siteOpen = null; dropSiteFeed(); if (was && SITE_ONLY.includes(openPlugin)) goHome(); };
+window.siteClosed = () => { const was = siteOpen; siteOpen = null; dropSiteFeed(); if (was && SITE_ONLY.includes(openPlugin)) closePluginView(); };
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
   siteOpen = site;
@@ -1071,6 +1071,8 @@ async function setupPlugins() {
 }
 function openPluginView(id, extra) {
   openPlugin = id;
+  setTimeout(() => { syncExtraPage(false); renderExtra(); }, 0);
+  $("plug-x").hidden = !STOPPABLE.includes(id);
   $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html` + (extra ? "#" + encodeURIComponent(extra) : "");
   $("plug-home").hidden = true; $("plug-view").hidden = false;
 }
@@ -1084,11 +1086,20 @@ document.querySelectorAll("[data-pin]").forEach((b) => b.addEventListener("click
 function closePluginView() {
   setPinned(false);
   openPlugin = null;
+  $("plug-x").hidden = true;
+  if (extra.site || PAGES.includes("extra")) { extra.site = null; syncExtraPage(false); }  // back to the player
   $("plug-frame").src = "about:blank";
   $("plug-view").hidden = true; $("plug-home").hidden = false;
   pollReminders();  // a reminder may have been added or removed
 }
 $("plug-back").addEventListener("click", closePluginView);
+// ✕: stop it and leave (Spotify pauses; YouTube and Kick have their own ✕ on the site's bar, see app.py)
+const STOPPABLE = ["spotify"];
+$("plug-x").addEventListener("click", async () => {
+  const id = openPlugin;
+  closePluginView();
+  if (id === "spotify") post("/api/plugin/spotify/control", { cmd: "pause" }).catch(() => {});
+});
 // Calls from the open plugin's frame. The plugin id comes from which frame is open, not from the message.
 window.addEventListener("message", async (e) => {
   if (!e.data) return;
@@ -1135,7 +1146,7 @@ setInterval(() => {
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
   if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
   if (sidePage !== 0 && PAGES[sidePage] !== "extra") showSidePage(0);  // lyrics, comments and chat stay
-  if (pinned || siteOpen) return;  // pinned, or a website open over the middle: it stays as it is
+  if (pinned || siteOpen || SITE_ONLY.includes(openPlugin)) return;  // pinned, or a website (YouTube, Kick, Discord): it stays
   if (openPlugin || cPage !== 0 || !$("sys-slot").hidden) goHome();
 }, 2000);
 
