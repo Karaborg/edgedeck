@@ -321,6 +321,7 @@ class EdgeDeck(Gtk.Application):
             card = str(msg.get("card") or "10,12,18")
             if not all(p.strip().isdigit() for p in card.split(",")) or card.count(",") != 2:
                 card = "10,12,18"
+            self.site_pause = bool(msg.get("pause"))  # Settings: pause a video or song when you leave the site
             self.open_site(msg["site"], *(int(max(0, float(r.get(k, 0)))) for k in ("x", "y", "w", "h")),
                            radius=int(min(60, max(0, float(msg.get("radius") or 24)))), card=card)
         elif msg.get("type") == "site_close":
@@ -383,7 +384,10 @@ class EdgeDeck(Gtk.Application):
             view = WebKit.WebView(network_session=self.site_session)
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
             view.get_settings().set_media_playback_requires_user_gesture(True)
-            view._hosts = hosts
+            view._hosts, view._name = hosts, name
+            if name in self.VOICE_SITES:  # voice chat: WebRTC and the microphone (asked for by the site, audio only)
+                view.get_settings().set_enable_media_stream(True)
+                view.get_settings().set_enable_webrtc(True)
             view.connect("decide-policy", self.on_site_policy)
             log = lambda *a: print("site:", *a, flush=True)
             view.connect("load-changed", lambda v, e: log(e.value_nick, v.get_uri()))
@@ -404,8 +408,20 @@ class EdgeDeck(Gtk.Application):
         self.site_box.set_visible(True)
         self.site_views[name].grab_focus()
 
+    VOICE_SITES = ("discord",)
+
     def on_site_permission(self, view, request):
-        """Websites over the panel get no camera, microphone, location or notifications: deny them all."""
+        """Websites over the panel get no camera, location or notifications. Only Discord (voice channels) may use
+        the microphone, and the list of audio devices to pick it from; never the camera."""
+        if getattr(view, "_name", "") in self.VOICE_SITES:
+            if isinstance(request, WebKit.UserMediaPermissionRequest) and \
+                    WebKit.user_media_permission_is_for_audio_device(request) and \
+                    not WebKit.user_media_permission_is_for_video_device(request):
+                request.allow()
+                return True
+            if isinstance(request, WebKit.DeviceInfoPermissionRequest):
+                request.allow()
+                return True
         request.deny()
         return True
 
@@ -415,7 +431,7 @@ class EdgeDeck(Gtk.Application):
             self.open_in_browser(uri)  # a popup to another site: your normal browser, not the panel
             return None
         popup = WebKit.WebView(related_view=view)
-        popup._hosts = view._hosts
+        popup._hosts, popup._name = view._hosts, ""
         popup.connect("decide-policy", self.on_site_policy)
         popup.connect("permission-request", self.on_site_permission)
 
@@ -449,6 +465,10 @@ class EdgeDeck(Gtk.Application):
     def close_site(self):
         if getattr(self, "site_box", None) and self.site_box.get_visible():
             self.site_box.set_visible(False)
+            if getattr(self, "site_pause", False):  # Settings → "When you leave a website": pause
+                for v in self.site_views.values():
+                    v.evaluate_javascript("document.querySelectorAll('video, audio').forEach((m) => m.pause())",
+                                          -1, None, None, None, None, None)
             # tell the panel (its own Back button doesn't go through the page)
             self.panel_web.evaluate_javascript("window.siteClosed && siteClosed()", -1, None, None, None, None, None)
 

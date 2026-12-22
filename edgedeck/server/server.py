@@ -69,7 +69,8 @@ DEFAULT_CONFIG = {
     "autostart": True,
     "alert_sound": True,          # a short chime when a popup comes down
     "alert_volume": 60,           # 0-100
-    "alert_sound_file": "",       # the user's own sound (in the config folder's sounds/); "" = the built-in chime
+    "alert_sound_file": "",
+    "site_leave": "keep",         # a video or song on a website over the panel (YouTube) when you go back: "keep" playing or "pause"       # the user's own sound (in the config folder's sounds/); "" = the built-in chime
 }
 
 STATE = {"config_path": None, "token": "", "port": 0, "config": dict(DEFAULT_CONFIG), "mtime": 0, "apps": [],

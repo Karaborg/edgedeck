@@ -162,7 +162,11 @@
     $("pmsg").textContent = "";
     try { setP((await edgedeck.call("control", { cmd, value })).player); } catch (e) { $("pmsg").textContent = e.message; }
   }
-  $("pp").onclick = () => { p.playing = !p.playing; drawPlayer(); ctl("toggle"); };
+  $("pp").onclick = () => {
+    p.playing = !p.playing; drawPlayer();
+    const slow = setTimeout(() => { $("pmsg").textContent = "Starting Spotify on this computer…"; }, 2500);
+    ctl("toggle").finally(() => clearTimeout(slow));
+  };
   $("next").onclick = () => ctl("next");
   $("prev").onclick = () => ctl("previous");
   $("shuf").onclick = () => ctl("shuffle", !p.shuffle);
@@ -174,11 +178,20 @@
     $("pane").innerHTML = `<div class="empty">Looking for devices…</div>`;
     try {
       const d = await edgedeck.call("devices");
-      $("pane").innerHTML = `<div class="sec">Play on</div>` + (d.devices.map((x) => `<button class="tr" data-dev="${esc(x.id)}"><span class="n">${x.active ? "▶" : ""}</span><span class="c" style="display:grid;place-items:center;font-size:1.4rem">${{ Computer: "💻", Smartphone: "📱", Speaker: "🔊", TV: "📺" }[x.type] || "🎵"}</span><span><b>${esc(x.name)}</b><small>${esc(x.type)}</small></span></button>`).join("") ||
-        `<div class="empty">No devices. Open Spotify on this computer, your phone or a speaker.</div>`);
-      $("pane").querySelectorAll("[data-dev]").forEach((b) => b.onclick = () => ctl("transfer", b.dataset.dev));
+      drawDevices(d);
     } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   };
+
+  function drawDevices(d) {
+    $("pane").innerHTML = `<div class="sec">Play on</div>` + (d.devices.map((x) => `<button class="tr" data-dev="${esc(x.id)}"><span class="n">${x.active ? "▶" : ""}</span><span class="c" style="display:grid;place-items:center;font-size:1.4rem">${{ Computer: "💻", Smartphone: "📱", Speaker: "🔊", TV: "📺" }[x.type] || "🎵"}</span><span><b>${esc(x.name)}</b><small>${esc(x.type)}</small></span></button>`).join("") ||
+      `<div class="empty">No Spotify open anywhere. Start it on this computer, or open it on your phone or a speaker.</div>`) +
+      `<button class="chip more" id="launch">Start Spotify on this computer</button>`;
+    $("pane").querySelectorAll("[data-dev]").forEach((b) => b.onclick = () => ctl("transfer", b.dataset.dev));
+    $("launch").onclick = async () => {
+      $("launch").disabled = true; $("launch").textContent = "Starting Spotify…";
+      try { drawDevices(await edgedeck.call("launch")); } catch (e) { flash(e.message); $("launch").disabled = false; $("launch").textContent = "Start Spotify on this computer"; }
+    };
+  }
 
   /* ---------- library ---------- */
   function drawTabs() { $("tabs").querySelectorAll(".chip").forEach((b) => b.classList.toggle("on", b.dataset.t === tab && !view)); }
@@ -195,7 +208,9 @@
   function bindTiles(list) { $("pane").querySelectorAll(".tile").forEach((b) => b.onclick = () => open(list[+b.dataset.i])); }
   const flash = (m) => { $("pmsg").textContent = m; setTimeout(() => { if ($("pmsg").textContent === m) $("pmsg").textContent = ""; }, 3000); };
   async function play(body) {
-    try { setP((await edgedeck.call("play", body)).player); } catch (e) { flash(e.message); }
+    const slow = setTimeout(() => { $("pmsg").textContent = "Starting Spotify on this computer…"; }, 2500);  // when no device was open
+    try { setP((await edgedeck.call("play", body)).player); $("pmsg").textContent = ""; } catch (e) { flash(e.message); }
+    clearTimeout(slow);
   }
 
   let listData = null;

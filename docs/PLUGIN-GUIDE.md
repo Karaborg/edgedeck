@@ -28,7 +28,8 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   pick your own sound (MP3, Ogg, WAV, FLAC), or turn it off in Settings → Behaviour.
 - **Websites on the panel:** Claude Code, YouTube and Discord show the real website over the middle of the
   panel, drawn by the app. Each site may only open its own pages (and its sign-in page); other links go to
-  your normal browser. They get sound, but no camera, microphone, location or notifications. Sign-ins stay
+  your normal browser. They get sound, but no camera, location or notifications, and only Discord may use
+  the microphone (for voice channels). Sign-ins stay
   between restarts. While one is open, the panel doesn't go back to its main view by itself.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under
@@ -119,7 +120,8 @@ needs root, which EdgeDeck never asks for.
 
 Discord's own web app over the middle of the panel: your servers, channels, chats and DMs. Sign in on
 Discord's page, most easily with the QR code and the Discord app on your phone; EdgeDeck never sees your
-password. Voice calls stay in the Discord app: the panel's web view has no microphone or camera.
+password. Voice channels work too: Discord may use the microphone (it asks first), never the camera.
+**‹ Back** goes straight to the panel's main view.
 EdgeDeck doesn't use a "self-bot" or any unofficial API, which Discord's rules forbid.
 
 ## DNS leak test
@@ -256,7 +258,9 @@ It uses Spotify's own Web API with **your own free Spotify app**, so nobody else
    browser. EdgeDeck never sees your password and has no client secret (it signs in with PKCE).
 
 The sign-in stays in the plugin's folder (0600). Controlling playback needs Spotify **Premium** (Spotify's
-rule) and Spotify open on some device: this computer, your phone or a speaker.
+rule). Spotify plays on one of your Spotify apps: if none is open, EdgeDeck starts the Spotify app on this
+computer in the background (minimized, on KDE Plasma) and plays there. Tap the device line under the player
+to move the music to your phone or a speaker, or to start Spotify on this computer yourself.
 
 ## Steam
 
@@ -280,5 +284,6 @@ up, it doesn't ask straight away: it starts counting from then.
 ## YouTube
 
 YouTube's own site over the middle of the panel: search, your subscriptions and playlists once you sign in
-with Google on YouTube's page. Tap **‹ Back** to return to the panel; the video keeps its place, and goes on
-playing, until you come back to it.
+with Google on YouTube's page. **‹ Back** goes straight to the panel's main view. The video keeps its place
+and goes on playing (stop it from the media card), or pauses: Settings → Behaviour → *When you leave YouTube
+or another website on the panel*. While a site is open, the panel doesn't go back to its main view by itself.

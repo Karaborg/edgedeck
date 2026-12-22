@@ -245,7 +245,7 @@ def _summary(i, d):
     return {"i": i, "name": d["name"], "vendor": d.get("vendor", ""),
             "kind": DEVICE_TYPES[d["type"]] if 0 <= d["type"] < len(DEVICE_TYPES) else "Device",
             "active": d["active"], "modes": [_public_mode(j, m) for j, m in enumerate(d["modes"])],
-            "zones": [{"i": j, "name": z["name"], "leds": z["leds"]} for j, z in enumerate(d["zones"])],
+            "zones": [{"i": j, "name": z["name"], "leds": z["leds"]} for j, z in enumerate(d["zones"]) if z["leds"]],  # empty headers hidden
             "leds": len(d["colors"]), "colors": list(dict.fromkeys(_color(c) for c in shown))[:8],
             "speed": sp, "bright": bright}
 
@@ -259,7 +259,12 @@ def state():
         profiles = _talk(_profiles)
     except Offline:
         profiles = []
-    return {"online": True, "devices": [_summary(i, d) for i, d in enumerate(devs)], "profiles": profiles}
+    out = [_summary(i, d) for i, d in enumerate(devs)]
+    names = [x["name"] for x in out]
+    for x in out:  # two RAM sticks of the same kind: "… 1" and "… 2"
+        if names.count(x["name"]) > 1:
+            x["name"] += f" {sum(1 for y in out[:out.index(x) + 1] if y['name'].startswith(x['name']))}"
+    return {"online": True, "devices": out, "profiles": profiles}
 
 
 def _profiles(s, proto):

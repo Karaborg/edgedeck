@@ -55,6 +55,8 @@ panel shows them in pages; nearly full disks always come first. **Order:** as li
 - **Back to the main view when not touched for:** after this long without a touch, the panel closes what
   you opened and goes back to the main view (or never). To keep a plugin open while you follow something,
   tap its pin button on the panel: it stays until you unpin it or go back.
+- **When you leave YouTube or another website on the panel:** keep the video or song playing (the default;
+  the media card can stop it) or pause it.
 - **Play a sound when a popup comes down:** a short, soft chime, with its volume. **Choose sound…** takes
   your own MP3, Ogg, WAV, FLAC or Opus file (up to 3 MB; long ones are cut off after 8 seconds), **Use the
   chime** goes back to the built-in one, and **▶ Test** plays it. EdgeDeck's service plays it with PipeWire

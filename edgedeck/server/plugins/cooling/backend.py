@@ -136,7 +136,8 @@ def coolers():
             fan = pump or any(k in low for k in ("smart device", "commander", "rgb & fan", "grid+"))
             # the pump's own screen: Kraken Z3, 2023 and Elite (liquidctl "set lcd screen ...")
             lcd = "kraken" in low and any(k in low for k in ("z53", "z63", "z73", "z3", "2023", "2024", "elite", "plus"))
-            devs.append({"match": desc, "name": desc, "pump": pump, "fan": fan, "lcd": lcd})
+            if pump or fan or lcd:  # liquidctl also lists RGB-only devices (e.g. ASUS Aura): those belong to Lighting
+                devs.append({"match": desc, "name": desc, "pump": pump, "fan": fan, "lcd": lcd})
     except (LookupError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired, OSError):
         pass
     _list_cache.update(at=time.time(), devs=devs)

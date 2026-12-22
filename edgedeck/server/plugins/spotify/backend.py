@@ -12,6 +12,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import subprocess
 import threading
 import time
@@ -343,16 +344,76 @@ def search(ctx, q):
     return {"tracks": [t for t in (_track(x) for x in (d.get("tracks") or {}).get("items") or []) if t], "tiles": [t for t in tiles if t]}
 
 
+def _launch_local():
+    """Start the Spotify app on this computer (Flatpak or a system install). True if one was started."""
+    import shutil
+    for base in ("/var/lib/flatpak", os.path.expanduser("~/.local/share/flatpak")):
+        if os.path.isdir(os.path.join(base, "app", "com.spotify.Client")):
+            cmd = ["flatpak", "run", "com.spotify.Client"]
+            break
+    else:
+        exe = shutil.which("spotify") or shutil.which("spotify-launcher")
+        if not exe:
+            return False
+        cmd = [exe]
+    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    threading.Thread(target=_minimize_soon, daemon=True).start()
+    return True
+
+
+MINIMIZE_JS = """for (const w of workspace.windowList()) {
+  if (/spotify/i.test(String(w.resourceClass)) || /spotify/i.test(String(w.desktopFileName))) w.minimized = true;
+}"""
+
+
+def _minimize_soon():
+    """Spotify for Linux can't start minimized: once its window is up, have KWin (KDE Plasma) minimize it,
+    so it waits in the background (on the taskbar). Elsewhere this does nothing and the window stays open."""
+    import tempfile
+    bus = ["busctl", "--user", "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"]
+    fd, path = tempfile.mkstemp(prefix="edgedeck-spotify-", suffix=".js")
+    with os.fdopen(fd, "w") as f:
+        f.write(MINIMIZE_JS)
+    try:
+        for wait in (1.5, 1.5, 2, 3, 4):  # the window shows up some seconds after the start
+            time.sleep(wait)
+            name = f"edgedeck-spotify-{secrets.token_hex(4)}"
+            try:
+                subprocess.run(bus + ["loadScript", "ss", path, name], capture_output=True, timeout=3)
+                subprocess.run(bus + ["start"], capture_output=True, timeout=3)
+                time.sleep(0.3)
+                subprocess.run(bus + ["unloadScript", "s", name], capture_output=True, timeout=3)
+            except (OSError, subprocess.SubprocessError):
+                return
+    finally:
+        os.remove(path)
+
+
+def _devices(ctx):
+    return api(ctx, "GET", "/me/player/devices").get("devices") or []
+
+
 def _device(ctx, want=None):
-    """The device to play on: the one asked for, the active one, or else the first one Spotify lists."""
+    """The device to play on: the one asked for, the active one, any one Spotify lists, or else the Spotify
+    app on this computer, started for it (it shows up as a device a few seconds after it opens)."""
     if want:
         return want
-    devs = api(ctx, "GET", "/me/player/devices").get("devices") or []
+    devs = _devices(ctx)
     if any(d.get("is_active") for d in devs):
         return None
-    if devs:
-        return devs[0].get("id")
-    raise ValueError("open Spotify on a device (this computer, your phone, a speaker) first")
+    if not devs:
+        if not _launch_local():
+            raise ValueError("open Spotify on a device (this computer, your phone, a speaker) first")
+        for _ in range(30):
+            time.sleep(1)
+            devs = _devices(ctx)
+            if devs:
+                break
+        else:
+            raise ValueError("Spotify is starting on this computer; sign in there if it asks, then try again")
+    local = socket.gethostname().lower()
+    mine = [d for d in devs if d.get("type") == "Computer" and (d.get("name") or "").lower() == local]
+    return (mine or [d for d in devs if d.get("type") == "Computer"] or devs)[0].get("id")
 
 
 def handle(action, payload, ctx):
@@ -392,6 +453,14 @@ def handle(action, payload, ctx):
     if action == "queue":
         d = api(ctx, "GET", "/me/player/queue")
         return {"now": _track(d.get("currently_playing")), "tracks": [t for t in (_track(x) for x in (d.get("queue") or [])[:30]) if t]}
+    if action == "launch":
+        if not _launch_local():
+            raise ValueError("the Spotify app isn't installed on this computer (Flathub: com.spotify.Client)")
+        for _ in range(25):
+            time.sleep(1)
+            if _devices(ctx):
+                break
+        return handle("devices", {}, ctx)
     if action == "devices":
         return {"devices": [{"id": d.get("id"), "name": d.get("name"), "type": d.get("type"), "active": bool(d.get("is_active"))}
                             for d in api(ctx, "GET", "/me/player/devices").get("devices") or []]}
