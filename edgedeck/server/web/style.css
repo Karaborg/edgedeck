@@ -379,6 +379,24 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 #pager-dots { position: absolute; left: 0; right: 0; bottom: .45rem; z-index: 3; }
 #pager-dots:empty { display: none; }
 
+/* the extra page beside the player: lyrics, a video's comments, a stream's chat */
+.extra-card { display: flex; flex-direction: column; padding: 1.6rem 1.8rem 2.4rem; min-height: 0; }
+.x-title { font-size: 1.35rem; font-weight: 600; margin: .3rem 0 .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 .8rem, #000 calc(100% - 1.2rem), transparent 100%); }
+.x-list::-webkit-scrollbar { display: none; }
+.x-list .muted { color: var(--muted); font-size: 1.25rem; padding: .6rem 0; }
+.x-c { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: .8rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.x-c img { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: rgba(255,255,255,.08); }
+.x-c b { font-size: 1.05rem; font-weight: 600; } .x-c small { color: var(--muted); font-size: .95rem; margin-left: .5rem; }
+.x-c p { font-size: 1.2rem; line-height: 1.35; margin-top: .15rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.x-c .meta { color: var(--muted); font-size: .95rem; margin-top: .25rem; }
+.x-m { font-size: 1.2rem; line-height: 1.35; padding: .2rem 0; overflow-wrap: anywhere; }
+.x-m b { font-weight: 700; margin-right: .35rem; }
+.x-m img { height: 1.6em; vertical-align: middle; }
+.x-l { font-size: 1.45rem; line-height: 1.4; padding: .35rem 0; color: var(--muted); transition: color .3s, transform .3s; transform-origin: left center; }
+.x-l.on { color: var(--text); font-weight: 600; transform: scale(1.04); }
+.x-plain { white-space: pre-wrap; font-size: 1.3rem; line-height: 1.5; color: var(--text); }
 .devices-card { display: flex; flex-direction: column; padding: 1.8rem 2rem 2.6rem; transition: border-color .4s, box-shadow .4s; }
 .devlist { list-style: none; display: grid; gap: 1rem; margin-top: 1.2rem; }
 .devlist li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 7rem minmax(4.6rem, max-content); align-items: center; gap: 1.1rem; font-size: 1.4rem; }

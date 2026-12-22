@@ -271,7 +271,7 @@ function bindSound() {
 
 /* ---------- simple fields ---------- */
 const FIELDS = ["locale", "accent_cpu", "accent_gpu"];
-const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur", "alert_sound"];
+const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur", "alert_sound", "side_extra"];
 function bindFields() {
   FIELDS.forEach((k) => { $(k).value = cfg[k] || ""; $(k).addEventListener("input", () => { cfg[k] = $(k).value.trim(); markDirty(); }); });
   CHECKS.forEach((k) => { $(k).checked = !!cfg[k]; $(k).addEventListener("change", () => { cfg[k] = $(k).checked; markDirty(); }); });

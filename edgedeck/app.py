@@ -382,7 +382,15 @@ class EdgeDeck(Gtk.Application):
             self.site_box, self.site_views, self.site_name = box, {}, None
             self.overlay.add_overlay(box)
         if name not in self.site_views:  # each site keeps its own page, so a video goes on where you left it
-            view = WebKit.WebView(network_session=self.site_session)
+            ucm = WebKit.UserContentManager()
+            feed = os.path.join(SERVER_SRC, "sites", name + ".js")  # comments / chat for the player card
+            if name in self.FEEDS and os.path.isfile(feed):
+                with open(feed) as f:
+                    ucm.add_script(WebKit.UserScript.new(f.read(), WebKit.UserContentInjectedFrames.TOP_FRAME,
+                                                         WebKit.UserScriptInjectionTime.END, None, None))
+                ucm.register_script_message_handler("edgedeckSite", None)
+                ucm.connect("script-message-received::edgedeckSite", lambda m, v, n=name: self.on_site_feed(n, v))
+            view = WebKit.WebView(network_session=self.site_session, user_content_manager=ucm)
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
             view.get_settings().set_media_playback_requires_user_gesture(True)
             view._hosts, view._name = hosts, name
@@ -397,6 +405,10 @@ class EdgeDeck(Gtk.Application):
             view.set_overflow(Gtk.Overflow.HIDDEN)
             self.site_stack.add_named(view, name)
             self.site_views[name] = view
+            # developer aid for tests and screenshots: EDGEDECK_SITE_START="youtube=https://www.youtube.com/watch?v=..."
+            start = os.environ.get("EDGEDECK_SITE_START", "")
+            if start.startswith(name + "=") and self.allowed_host(start.split("=", 1)[1], hosts):
+                url = start.split("=", 1)[1]
             view.load_uri(url)
         self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
         self.site_box.set_size_request(w, h)
@@ -405,6 +417,31 @@ class EdgeDeck(Gtk.Application):
         self.site_name = name
         self.site_box.set_visible(True)
         self.site_views[name].grab_focus()
+
+    # what each site's page script may hand to the panel's player card
+    FEEDS = {"youtube": ("comments", "none"), "kick": ("chat", "none")}
+
+    def on_site_feed(self, name, value):
+        """A site's page script found comments or chat: check its shape, then pass it to the panel."""
+        try:
+            raw = value.to_string()
+            if len(raw) > 400_000:
+                return
+            msg = json.loads(raw)
+        except Exception:
+            return
+        if not isinstance(msg, dict) or msg.get("kind") not in self.FEEDS.get(name, ()):
+            return
+        clip = lambda v, n: str(v if isinstance(v, (str, int, float)) else "")[:n]
+        out = {"kind": msg["kind"], "id": clip(msg.get("id"), 60), "title": clip(msg.get("title"), 200),
+               "count": clip(msg.get("count"), 40), "viewers": clip(msg.get("viewers"), 12),
+               "loading": bool(msg.get("loading")), "error": bool(msg.get("error")), "off": bool(msg.get("off")), "items": []}
+        for it in (msg.get("items") if isinstance(msg.get("items"), list) else [])[:60]:
+            if isinstance(it, dict):
+                out["items"].append({k: clip(it.get(k), 2000 if k == "t" else 300) for k in ("a", "av", "t", "when", "likes", "replies", "u", "c", "id")})
+        if getattr(self, "panel_web", None):
+            self.panel_web.evaluate_javascript(f"window.siteFeed && siteFeed({json.dumps(name)}, {json.dumps(out)})",
+                                               -1, None, None, None, None, None)
 
     def on_site_permission(self, view, request):
         """Websites over the panel get no camera, microphone, location or notifications: deny them all.

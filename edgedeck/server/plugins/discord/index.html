@@ -16,7 +16,7 @@
 <div class="box">
   <img src="icon.svg" alt="">
   <h1>Discord</h1>
-  <p>Discord's own web app: servers, channels, chats and DMs. Sign in on Discord's page (EdgeDeck never sees your password). Voice calls stay in the Discord app; microphone and camera are off here.</p>
+  <p>Discord's own web app: servers, channels, chats and DMs. Sign in on Discord's page (EdgeDeck never sees your password). Voice channels run in the Discord app, which EdgeDeck starts in the background for you.</p>
   <button class="go" id="go">Open Discord</button>
   <p id="note" style="font-size:1rem"></p>
 </div>
@@ -25,6 +25,10 @@
   // The page itself is drawn by EdgeDeck's app over the middle of the panel; this screen only opens it.
   const open = () => edgedeck.openSite("discord");
   document.getElementById("go").onclick = open;
+  // the Discord app in the background, for voice channels (the panel's web view can't do voice)
+  edgedeck.call("app").then((r) => {
+    if (r.app === "started") document.getElementById("note").textContent = "Discord's app is starting in the background, for voice channels.";
+  }).catch(() => {});
   setTimeout(open, 250);
 </script>
 </body>

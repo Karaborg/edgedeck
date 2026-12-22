@@ -70,6 +70,7 @@ DEFAULT_CONFIG = {
     "alert_sound": True,          # a short chime when a popup comes down
     "alert_volume": 60,           # 0-100
     "alert_sound_file": "",
+    "side_extra": True,           # lyrics, video comments and stream chat as an extra page beside the player
     "site_leave": "keep",         # a video or song on a website over the panel (YouTube) when you go back: "keep" playing or "pause"       # the user's own sound (in the config folder's sounds/); "" = the built-in chime
 }
 
@@ -324,6 +325,64 @@ def media_state():
             "length": (g("mpris:length", 0) or 0) / 1e6, "position": (pos or 0) / 1e6}
 
 
+# ---------- lyrics for what's playing (LRCLIB: free, open, no key) ----------
+_lyrics = {}  # (title, artist) -> (time, answer)
+LYRICS_TTL, LYRICS_MISS_TTL = 6 * 3600, 600
+
+
+def _lrc(text):
+    """"[01:02.34] line" -> [[62.34, "line"], ...]"""
+    out = []
+    for line in (text or "").splitlines():
+        m = re.match(r"^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$", line.strip())
+        if m:
+            out.append([int(m.group(1)) * 60 + float(m.group(2)), m.group(3)])
+    return out
+
+
+def lyrics_now():
+    """Lyrics of the song playing now: {"title", "artist", "synced": [[s, line]] or None, "plain"} or {"none": True}."""
+    if not load_config().get("side_extra", True):
+        return {"none": True}
+    st = media_state()
+    title, artist = (st.get("title") or "").strip(), (st.get("artist") or "").strip()
+    if not st.get("active") or not title or not artist or st.get("app") in ("firefox", "chromium", "chrome", "brave", "edgedeck"):
+        return {"none": True}
+    key = (title.lower(), artist.lower())
+    hit = _lyrics.get(key)
+    if hit and time.time() - hit[0] < (LYRICS_TTL if not hit[1].get("none") else LYRICS_MISS_TTL):
+        return hit[1]
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+    ua = {"User-Agent": f"EdgeDeck/{VERSION} (https://github.com/Karaborg/edgedeck)"}
+    ans = {"none": True}
+    try:
+        q = {"track_name": title, "artist_name": artist.split(",")[0].strip()}
+        if st.get("album"):
+            q["album_name"] = st["album"]
+        if st.get("length"):
+            q["duration"] = int(round(st["length"]))
+        try:
+            d = json.loads(urlopen(Request("https://lrclib.net/api/get?" + urlencode(q), headers=ua), timeout=6).read())
+        except Exception:  # no exact match: search, and take the closest length
+            res = json.loads(urlopen(Request("https://lrclib.net/api/search?" + urlencode({"q": f"{title} {q['artist_name']}"}),
+                                             headers=ua), timeout=6).read()) or []
+            res = [r for r in res if r.get("plainLyrics") or r.get("syncedLyrics")]
+            ln = st.get("length") or 0
+            d = min(res, key=lambda r: abs((r.get("duration") or 0) - ln)) if res else None
+        if d and (d.get("syncedLyrics") or d.get("plainLyrics")) and not d.get("instrumental"):
+            ans = {"title": title, "artist": artist, "synced": _lrc(d.get("syncedLyrics")) or None,
+                   "plain": (d.get("plainLyrics") or "")[:20000]}
+        elif d and d.get("instrumental"):
+            ans = {"title": title, "artist": artist, "instrumental": True}
+    except Exception:
+        pass
+    if len(_lyrics) > 300:
+        _lyrics.clear()
+    _lyrics[key] = (time.time(), ans)
+    return ans
+
+
 def media_command(cmd):
     m = {"playpause": "PlayPause", "next": "Next", "previous": "Previous", "pause": "Pause"}.get(cmd)
     if not m or not _media["player"]:
@@ -494,6 +553,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(media_state())
             except Exception:
                 return self.send_json({"active": False})
+        if path == "/api/lyrics":
+            try:
+                return self.send_json(lyrics_now())
+            except Exception:
+                return self.send_json({"none": True})
         if path == "/api/config":
             return self.send_json(load_config())
         if path == "/api/layout":

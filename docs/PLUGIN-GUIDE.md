@@ -26,6 +26,13 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   middle panel (on usual and upright monitors, over the top of the screen). Answer it with its buttons, or
   close it with ✕ or by swiping it back up. A short chime plays when one comes down: change its volume,
   pick your own sound (MP3, Ogg, WAV, FLAC), or turn it off in Settings → Behaviour.
+- **Beside the player:** the card above the quick actions gets an extra page by itself when there's
+  something to show, and loses it when there isn't: the **comments** of the YouTube video open on the panel
+  (it opens by itself with a new video), the **live chat** of the Kick stream open on the panel, or the
+  **lyrics** of the song playing (in time with the song when the lyrics have timings; from
+  [LRCLIB](https://lrclib.net), a free and open lyrics library). Swipe sideways to get back to the player.
+  Turn it off in Settings → *Card above the quick actions*. Comments and chat are read from the page you have
+  open, the way the page reads them itself; EdgeDeck never posts, likes or writes anything.
 - **Websites on the panel:** Claude Code, YouTube and Discord show the real website over the middle of the
   panel, drawn by the app. Each site may only open its own pages (and its sign-in page); other links go to
   your normal browser. They get sound, but no camera, microphone, location or notifications. Sign-ins stay
@@ -127,7 +134,8 @@ needs root, which EdgeDeck never asks for.
 Discord's own web app over the middle of the panel: your servers, channels, chats and DMs. Sign in on
 Discord's page, most easily with the QR code and the Discord app on your phone; EdgeDeck never sees your
 password. **‹ Back** goes straight to the panel's main view.
-Voice channels stay in the Discord app: the web engine EdgeDeck runs in (WebKitGTK from the Flatpak runtime)
+Opening the plugin also starts the **Discord app** on this computer in the background (minimized), if it isn't
+running yet, because voice channels have to run there: the web engine EdgeDeck runs in (WebKitGTK from the Flatpak runtime)
 is built without WebRTC, which Discord's voice needs, so the panel has no microphone or speaker controls there.
 EdgeDeck doesn't use a "self-bot" or any unofficial API, which Discord's rules forbid.
 

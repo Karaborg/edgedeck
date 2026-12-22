@@ -59,6 +59,7 @@
     if (path === "/api/media") return json(media());
     if (path.startsWith("/api/media/")) { if (song.playing) song.pausedAt = Date.now(); else song.start += Date.now() - song.pausedAt; song.playing = !song.playing; return json({ ok: true }); }
     if (path === "/api/alerts") return json(alerts());
+    if (path === "/api/lyrics") return json({ none: true });  // no real lyrics in the demo
     if (path === "/api/chime") { const a = new Audio("sounds/chime.wav"); a.volume = 0.6; a.play().catch(() => {}); return json({ ok: true }); }
     if (path === "/api/plugins") return json(D.get["/api/plugins"].filter((p) => p.id !== "steam").map((p) => ({ ...p, icon_desktop: null })));
     if (path === "/api/config") return json(cfg);

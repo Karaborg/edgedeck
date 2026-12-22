@@ -73,7 +73,9 @@ headsets) or KDE Connect (your phone).
 ![The devices page on the panel](images/devices.webp)
 
 **Card above the quick actions.** The media player, devices and batteries, or both (swipe sideways on
-the panel to switch).
+the panel to switch). **Lyrics, video comments and stream chat** adds a page there by itself when there's
+something to show: the song's lyrics, the comments of the YouTube video open on the panel, or the chat of the
+Kick stream open on the panel.
 
 ## Plugins
 

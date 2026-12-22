@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.17.0" date="2026-12-23">
+      <description><p>A page beside the player that comes and goes by itself: the lyrics of the song playing, in time with the music (from LRCLIB), the comments of the YouTube video open on the panel, or the live chat of the Kick stream open on the panel. The Discord plugin starts the Discord app in the background for voice channels.</p></description>
+    </release>
     <release version="0.16.3" date="2026-12-23">
       <description><p>New Kick plugin. Lighting effects with their own colours (Rain, Color Shift, Color Wave…) no longer start black, and a colour recolours the running effect. The Kraken's screen takes a picture, GIF or short video from a link too (a video becomes a GIF), with a gallery to find one; on firmware 2.x it shows a GIF's first frame. Discord no longer asks for the microphone: its voice needs WebRTC, which the panel's web engine lacks.</p></description>
     </release>

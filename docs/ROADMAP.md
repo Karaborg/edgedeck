@@ -15,6 +15,7 @@ Ideas for future versions. Nothing here is promised yet.
 | 0.13 – 0.14 | Reminders every week, month or year, with a warning before; a much lighter panel (about a third of the GPU and half the CPU) |
 | 0.15 | Popups as notifications that slide down from the top and close with a swipe |
 | 0.16 | Lighting (OpenRGB), Cooling (sensors, liquidctl curves, a picture or GIF on the Kraken's screen), Spotify, YouTube, Discord and Kick; a popup sound |
+| 0.17 | Lyrics, video comments and stream chat beside the player |
 
 How plugins work and how to write one: [PLUGINS.md](PLUGINS.md). What each one does: [PLUGIN-GUIDE.md](PLUGIN-GUIDE.md).
 

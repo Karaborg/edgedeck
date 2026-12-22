@@ -48,6 +48,8 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 - **Popups:** low batteries, reminders, calendar events, your desktop notifications and Claude's
   permission questions slide down from the top like a phone notification, with buttons to answer them.
   Swipe one up to close it. A short, soft chime plays with each (or your own sound, or none).
+- **Beside the player:** the song's lyrics in time with the music, the comments of the YouTube video you're
+  watching on the panel, or a Kick stream's live chat, on a page that comes and goes by itself.
 
 ### Plugins
 
@@ -58,7 +60,7 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 | **Calendar** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
 | **Claude Code** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
 | **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; quiet to performance curves and your own picture, GIF or short video on the pump screen of an AIO cooler like NZXT Kraken (with liquidctl). |
-| **Discord** | Discord's own web app over the panel: servers, channels, chats and DMs. |
+| **Discord** | Discord's own web app over the panel: servers, channels, chats and DMs; starts the Discord app in the background for voice. |
 | **DNS leak test** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
 | **Finance** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
 | **Kick** | Kick's own site over the panel: live streams, followed channels and chat. |
@@ -70,7 +72,7 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 | **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year, with an optional warning before. |
 | **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
 | **Speed test** | Ping, download and upload with ratings and a history. |
-| **Spotify** | Playlists, followed podcasts, albums, liked songs, search, the queue and devices, with your own free Spotify app. |
+| **Spotify** | Playlists, followed podcasts, albums, liked songs, search, the queue and devices, with your own free Spotify app; starts Spotify in the background when nothing is open. |
 | **Steam** | Your games as big covers, most recent first, with search. Tap one to play. |
 | **Water reminder** | A gentle popup to drink some water every couple of hours, and a glass counter. |
 | **YouTube** | YouTube's own site over the panel, signed in with your Google account if you like. |

@@ -213,6 +213,7 @@ async function pollMedia() {
     media = await r.json();
     mediaAt = performance.now();
     renderMedia();
+    updateLyrics();
   } catch {}
 }
 
@@ -600,6 +601,102 @@ function showSidePage(i) {
   dots($("pager-dots"), PAGES.length, sidePage);
   updateLowBadge();
 }
+/* ───────── the extra page beside the player: a video's comments, a stream's chat, or the song's lyrics ───────── */
+// Comments and chat come from the YouTube / Kick page open on the panel (see server/sites/), lyrics from the
+// service (/api/lyrics, LRCLIB). The page shows up by itself and goes away when there's nothing to show.
+const extra = { site: null, lyr: null, lyrKey: "", line: -1 };
+const SITE_NAMES = { youtube: "YouTube", kick: "Kick" };
+function extraKind() {
+  if (CFG.side_extra === false) return null;
+  if (extra.site) return extra.site.kind;
+  return extra.lyr && !extra.lyr.none ? "lyrics" : null;
+}
+function syncExtraPage(jump) {
+  const want = !!extraKind(), has = PAGES.includes("extra"), cur = PAGES[sidePage];
+  if (want && !has) PAGES.splice(PAGES.includes("media") ? PAGES.indexOf("media") + 1 : 0, 0, "extra");
+  if (!want && has) PAGES.splice(PAGES.indexOf("extra"), 1);
+  $("extra").hidden = !want;
+  const i = PAGES.indexOf(jump && want ? "extra" : cur);
+  showSidePage(i < 0 ? 0 : i);
+}
+const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
+const okColor = (c) => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "";
+function kickText(t) {
+  return esc(t).replace(/\[emote:(\d{1,12}):([^\]]{0,40})\]/g, (m, id, name) => `<img src="https://files.kick.com/emotes/${id}/fullsize" alt="${name}" loading="lazy">`);
+}
+function renderExtra() {
+  const k = extraKind(), list = $("x-list");
+  if (!k) return;
+  if (k === "comments") {
+    const d = extra.site;
+    set("x-head", `YouTube · Comments${d.count ? " · " + d.count.replace(/\s*\D*$/, "") : ""}`);
+    set("x-title", d.title || "");
+    list.innerHTML = d.loading ? `<div class="muted">Loading comments…</div>` : d.off ? `<div class="muted">Comments are turned off for this video.</div>` :
+      d.error ? `<div class="muted">Couldn't load the comments.</div>` : !d.items.length ? `<div class="muted">No comments yet.</div>` :
+      d.items.map((c) => `<div class="x-c"><img src="${esc(okUrl(c.av))}" alt="" loading="lazy"><div><b>${esc(c.a)}</b><small>${esc(c.when)}</small>` +
+        `<p>${esc(c.t)}</p><div class="meta">${c.likes ? "♥ " + esc(c.likes) : ""}${c.replies ? " · " + esc(c.replies) + " replies" : ""}</div></div></div>`).join("");
+    if (extra.shownId !== d.id + (d.loading ? "l" : "")) { list.scrollTop = 0; extra.shownId = d.id + (d.loading ? "l" : ""); }
+  } else if (k === "chat") {
+    const d = extra.site, near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+    set("x-head", `Kick · Live chat${d.viewers ? " · 👁 " + Number(d.viewers).toLocaleString(LOCALE()) : ""}`);
+    set("x-title", d.title || "");
+    list.innerHTML = d.items.length ? d.items.map((m) => `<div class="x-m"><b style="color:${okColor(m.c) || "var(--cpu)"}">${esc(m.u)}</b>${kickText(m.t)}</div>`).join("")
+      : `<div class="muted">Waiting for messages…</div>`;
+    if (near || extra.shownId !== d.id) { list.scrollTop = list.scrollHeight; extra.shownId = d.id; }
+  } else {
+    const L = extra.lyr;
+    set("x-head", "Lyrics");
+    set("x-title", [L.title, L.artist].filter(Boolean).join(" — "));
+    list.innerHTML = L.instrumental ? `<div class="muted">Instrumental</div>` :
+      L.synced ? L.synced.map((l, i) => `<div class="x-l" data-i="${i}">${esc(l[1]) || "♪"}</div>`).join("") : `<div class="x-plain">${esc(L.plain)}</div>`;
+    extra.line = -1; list.scrollTop = 0; tickLyrics();
+  }
+}
+function tickLyrics() {
+  const L = extra.lyr;
+  if (extraKind() !== "lyrics" || !L || !L.synced || !media || !media.active) return;
+  const pos = media.position + (media.status === "Playing" ? (performance.now() - mediaAt) / 1000 : 0) + 0.25;
+  let i = -1;
+  for (let j = 0; j < L.synced.length && L.synced[j][0] <= pos; j++) i = j;
+  if (i === extra.line) return;
+  const list = $("x-list");
+  list.querySelector(".x-l.on")?.classList.remove("on");
+  const el = i >= 0 ? list.querySelector(`.x-l[data-i="${i}"]`) : null;
+  extra.line = i;
+  if (!el) return;
+  el.classList.add("on");
+  if (Date.now() - lastTouch > 4000 && PAGES[sidePage] === "extra")  // don't move it while you scroll
+    list.scrollTo({ top: el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
+}
+setInterval(tickLyrics, 400);
+window.siteFeed = (name, d) => {
+  if (!d || typeof d !== "object") return;
+  if (d.kind === "none") {
+    if (extra.site && extra.site.name === name) { extra.site = null; syncExtraPage(false); renderExtra(); }
+    return;
+  }
+  const fresh = !extra.site || extra.site.name !== name || extra.site.id !== d.id;
+  extra.site = { ...d, name };
+  if (fresh) syncExtraPage(true);  // a new video or stream: show its page
+  renderExtra();
+};
+async function updateLyrics() {
+  if (CFG.side_extra === false || !media || !media.active || !media.title) {
+    if (extra.lyr) { extra.lyr = null; extra.lyrKey = ""; syncExtraPage(false); }
+    return;
+  }
+  const key = media.title + "|" + media.artist;
+  if (key === extra.lyrKey) return;
+  extra.lyrKey = key;
+  try {
+    const L = await fetch("/api/lyrics", { cache: "no-store" }).then((r) => r.json());
+    if (extra.lyrKey !== key) return;
+    extra.lyr = L && !L.none && (Array.isArray(L.synced) || typeof L.plain === "string" || L.instrumental) ? L : null;
+  } catch { extra.lyr = null; }
+  syncExtraPage(false);
+  if (!extra.site) renderExtra();
+}
+
 /* ───────── popups as banners (see style.css): slide down, swipe up to close ───────── */
 function placeBanners() {  // over the top of the middle panel on a wide strip, else across the top of the screen
   // A little below the panel's top edge, not on it: a banner lined up with the edge looks stuck to it.
@@ -1034,7 +1131,7 @@ setInterval(() => {
   const secs = CFG.idle_home ?? 60;
   if (!secs || Date.now() - lastTouch < secs * 1000) return;
   if (!$("alert").hidden || !$("notify").hidden || !$("power").hidden) return;  // leave popups alone
-  if (sidePage !== 0) showSidePage(0);
+  if (sidePage !== 0 && PAGES[sidePage] !== "extra") showSidePage(0);  // lyrics, comments and chat stay
   if (pinned || siteOpen) return;  // pinned, or a website open over the middle: it stays as it is
   if (openPlugin || cPage !== 0 || !$("sys-slot").hidden) goHome();
 }, 2000);
