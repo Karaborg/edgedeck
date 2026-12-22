@@ -57,10 +57,11 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 | **AWS** | A live diagram of your VPCs, subnets and EC2 instances, and who can reach whom. Read-only by default. |
 | **Calendar** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
 | **Claude Code** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
-| **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; quiet to performance curves and your own picture or GIF on the pump screen of an AIO cooler like NZXT Kraken (with liquidctl). |
+| **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; quiet to performance curves and your own picture, GIF or short video on the pump screen of an AIO cooler like NZXT Kraken (with liquidctl). |
 | **Discord** | Discord's own web app over the panel: servers, channels, chats and DMs. |
 | **DNS leak test** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
 | **Finance** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
+| **Kick** | Kick's own site over the panel: live streams, followed channels and chat. |
 | **Leagues** | Football, NBA, NFL and NHL tables, this week's matches with live scores, your teams' next and last games. |
 | **Lighting** | RGB on your motherboard, RAM, cooler and more (ASUS Aura, Corsair, NZXT, MSI, ...): colours, effects and profiles, through OpenRGB. |
 | **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
@@ -155,6 +156,7 @@ says on its screen what's missing:
 | **OBS** | OBS Studio with its WebSocket server on (Tools → WebSocket Server Settings) | Flathub `com.obsproject.Studio` |
 | **Steam** | Steam | Flathub `com.valvesoftware.Steam` or your distro's package |
 | **Servers** | SSH access, or `node_exporter` on the server | On the server |
+| **Cooling** (a video on the pump screen) | `ffmpeg`, to turn it into a GIF | Most systems have it; else your distro's `ffmpeg` package |
 | **Popup sound** | `pw-play` or `paplay` (PipeWire / PulseAudio), which desktops have | Already there |
 
 If a device is missing in Lighting, check that no empty `60-openrgb.rules` file in `/etc/udev/rules.d/`

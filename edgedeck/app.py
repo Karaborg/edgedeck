@@ -309,6 +309,7 @@ class EdgeDeck(Gtk.Application):
         "youtube": ("https://www.youtube.com/", "YouTube",
                     ("youtube.com", "youtu.be", "youtube-nocookie.com") + GOOGLE_SIGNIN),
         "discord": ("https://discord.com/app", "Discord", ("discord.com", "discordapp.com", "discord.gg")),
+        "kick": ("https://kick.com/", "Kick", ("kick.com",) + GOOGLE_SIGNIN),
     }
 
     def on_panel_message(self, ucm, value):
@@ -385,9 +386,6 @@ class EdgeDeck(Gtk.Application):
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
             view.get_settings().set_media_playback_requires_user_gesture(True)
             view._hosts, view._name = hosts, name
-            if name in self.VOICE_SITES:  # voice chat: WebRTC and the microphone (asked for by the site, audio only)
-                view.get_settings().set_enable_media_stream(True)
-                view.get_settings().set_enable_webrtc(True)
             view.connect("decide-policy", self.on_site_policy)
             log = lambda *a: print("site:", *a, flush=True)
             view.connect("load-changed", lambda v, e: log(e.value_nick, v.get_uri()))
@@ -408,20 +406,9 @@ class EdgeDeck(Gtk.Application):
         self.site_box.set_visible(True)
         self.site_views[name].grab_focus()
 
-    VOICE_SITES = ("discord",)
-
     def on_site_permission(self, view, request):
-        """Websites over the panel get no camera, location or notifications. Only Discord (voice channels) may use
-        the microphone, and the list of audio devices to pick it from; never the camera."""
-        if getattr(view, "_name", "") in self.VOICE_SITES:
-            if isinstance(request, WebKit.UserMediaPermissionRequest) and \
-                    WebKit.user_media_permission_is_for_audio_device(request) and \
-                    not WebKit.user_media_permission_is_for_video_device(request):
-                request.allow()
-                return True
-            if isinstance(request, WebKit.DeviceInfoPermissionRequest):
-                request.allow()
-                return True
+        """Websites over the panel get no camera, microphone, location or notifications: deny them all.
+        (Voice chat couldn't work anyway: the runtime's WebKit is built without WebRTC.)"""
         request.deny()
         return True
 

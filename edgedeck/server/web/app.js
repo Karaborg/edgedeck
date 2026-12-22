@@ -822,11 +822,11 @@ $("sys-back").addEventListener("click", closeSystemView);
 $("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCenterPage(cPage === 0 ? 1 : 0); });
 // A real website over the middle of the panel, drawn by the app (not in the page): only sites the app
 // knows, and only for the plugin they belong to.
-const SITE_OF = { claude: "claude", youtube: "youtube", discord: "discord" };
+const SITE_OF = { claude: "claude", youtube: "youtube", discord: "discord", kick: "kick" };
 let siteOpen = null;  // while a site is up, the panel doesn't go back home by itself (a video, a chat)
 // The app's own ‹ Back closed the site. Plugins that are only a website (YouTube, Discord) go straight home
 // instead of showing their "Open" screen again.
-const SITE_ONLY = ["youtube", "discord"];
+const SITE_ONLY = ["youtube", "discord", "kick"];
 window.siteClosed = () => { const was = siteOpen; siteOpen = null; if (was && SITE_ONLY.includes(openPlugin)) goHome(); };
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;

@@ -1,0 +1,9 @@
+{
+  "id": "kick",
+  "name": "Kick",
+  "description": "Kick's own site over the middle of the panel: live streams, the channels you follow and their chat. Sign in on Kick's page if you like.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network", "accounts"],
+  "default_on": false
+}

@@ -40,10 +40,15 @@
     <div class="chips" style="margin:.7rem 0">
       <button class="chip" id="lcd-liquid">Liquid temperature</button>
       <button class="chip" id="lcd-pic">Picture or GIF…</button>
+      <button class="chip" id="lcd-link">From a link…</button>
+      <button class="chip" id="lcd-gallery">Find GIFs ↗</button>
       <button class="chip" id="lcd-turn">Turn ⟳</button>
     </div>
+    <div class="row" id="link-row" hidden><input id="lcd-url" placeholder="https://… a GIF, picture, or short MP4 / WebM" data-noswipe
+      style="flex:1;font:inherit;font-size:1.05rem;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:1rem;padding:.7rem 1rem;min-width:0">
+      <button class="primary" id="lcd-send">Send</button></div>
     <div class="row"><span>Light</span><input type="range" id="lcd-bright" min="0" max="100" step="10" value="80"><output id="lbv"></output></div>
-    <input type="file" id="lcd-file" accept="image/gif,image/png,image/jpeg" hidden>
+    <input type="file" id="lcd-file" accept="image/gif,image/png,image/jpeg,video/mp4,video/webm" hidden>
   </div>
 </div>
 <script src="/plugin-sdk.js"></script>
@@ -109,7 +114,7 @@
   async function lcd(p, note) {
     if (busy) return;
     busy = true; $("msg").textContent = note || "Setting…";
-    try { st = await edgedeck.call("screen", { device: dev, ...p }); $("msg").textContent = "Done."; drawLcd(); }
+    try { st = await edgedeck.call("screen", { device: dev, ...p }); $("msg").textContent = st.note || "Done."; drawLcd(); }
     catch (e) { $("msg").textContent = e.message; }
     busy = false;
   }
@@ -118,11 +123,14 @@
   $("lcd-bright").oninput = () => { $("lbv").textContent = $("lcd-bright").value + "%"; };
   $("lcd-bright").onchange = () => lcd({ brightness: +$("lcd-bright").value });
   $("lcd-pic").onclick = () => $("lcd-file").click();
+  $("lcd-link").onclick = () => { $("link-row").hidden = !$("link-row").hidden; if (!$("link-row").hidden) $("lcd-url").focus(); };
+  $("lcd-send").onclick = () => { const u = $("lcd-url").value.trim(); if (u) lcd({ url: u }, "Downloading it and sending it to the cooler… this can take a minute."); };
+  $("lcd-gallery").onclick = () => edgedeck.call("gallery").then(() => { $("msg").textContent = "A GIF gallery opened in your browser. Copy a GIF's or video's link (right-click → Copy link), then tap From a link…"; }).catch((e) => { $("msg").textContent = e.message; });
   $("lcd-file").onchange = () => {
     const f = $("lcd-file").files[0];
     $("lcd-file").value = "";
     if (!f) return;
-    if (f.size > 6 << 20) { $("msg").textContent = "Pick a picture or GIF under 6 MB."; return; }
+    if (f.size > 15 << 20) { $("msg").textContent = "Pick a file under 15 MB."; return; }
     const r = new FileReader();
     r.onload = () => lcd({ picture: String(r.result).split(",")[1] }, "Sending it to the cooler… a GIF can take up to a minute.");
     r.readAsDataURL(f);

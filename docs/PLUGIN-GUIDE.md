@@ -28,8 +28,7 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   pick your own sound (MP3, Ogg, WAV, FLAC), or turn it off in Settings → Behaviour.
 - **Websites on the panel:** Claude Code, YouTube and Discord show the real website over the middle of the
   panel, drawn by the app. Each site may only open its own pages (and its sign-in page); other links go to
-  your normal browser. They get sound, but no camera, location or notifications, and only Discord may use
-  the microphone (for voice channels). Sign-ins stay
+  your normal browser. They get sound, but no camera, microphone, location or notifications. Sign-ins stay
   between restarts. While one is open, the panel doesn't go back to its main view by itself.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under
@@ -111,7 +110,14 @@ follows by itself, by its liquid temperature) or **Fixed** pump and fan speeds. 
 half speed. EdgeDeck sets your choice again after each restart, as coolers forget it when the power goes off.
 
 **Pump screen:** on a Kraken with a screen (Z3, 2023, Elite), show the liquid temperature, or your own
-picture or animated GIF (up to 6 MB), set its brightness and turn it. A GIF takes up to a minute to send.
+picture or animated GIF, set its brightness and turn it. Pick a file, or **From a link…**: paste the link of
+a GIF, a picture or a short MP4 / WebM video (https, up to 15 MB). A video becomes a 10-second looping GIF
+(with ffmpeg, which most systems have). **Find GIFs ↗** opens a gallery of Kraken designs in your browser to
+copy a link from; only use pictures you may use. A GIF takes up to a minute to send.
+
+On a Kraken 2023 with firmware 2.x, liquidctl can't send animations yet
+([liquidctl issue #631](https://github.com/liquidctl/liquidctl/issues/631)): EdgeDeck then shows the GIF's first
+frame and says so.
 
 The motherboard's own fan headers stay with the BIOS, or with a fan tool like CoolerControl: changing them
 needs root, which EdgeDeck never asks for.
@@ -120,8 +126,9 @@ needs root, which EdgeDeck never asks for.
 
 Discord's own web app over the middle of the panel: your servers, channels, chats and DMs. Sign in on
 Discord's page, most easily with the QR code and the Discord app on your phone; EdgeDeck never sees your
-password. Voice channels work too: Discord may use the microphone (it asks first), never the camera.
-**‹ Back** goes straight to the panel's main view.
+password. **‹ Back** goes straight to the panel's main view.
+Voice channels stay in the Discord app: the web engine EdgeDeck runs in (WebKitGTK from the Flatpak runtime)
+is built without WebRTC, which Discord's voice needs, so the panel has no microphone or speaker controls there.
 EdgeDeck doesn't use a "self-bot" or any unofficial API, which Discord's rules forbid.
 
 ## DNS leak test
@@ -148,6 +155,12 @@ Prices with how they moved, each with a small chart. **Edit** to pick what to fo
 No account needed. Prices can be a few minutes late. When a source has a bad moment, the card keeps the
 last price (marked "as of …") and says why. Not investment advice.
 
+## Kick
+
+Kick's own site over the middle of the panel: live streams, the channels you follow and their chat once you
+sign in on Kick's page. **‹ Back** goes straight to the main view; the stream goes on playing, or pauses, as
+Settings → Behaviour → *When you leave YouTube or another website on the panel* says.
+
 ## Leagues
 
 ![Leagues plugin](images/plugins/leagues.webp)
@@ -167,8 +180,8 @@ Gigabyte RGB Fusion, ASRock), RAM (Corsair, G.Skill, Kingston…), coolers, fans
 EdgeDeck talks to OpenRGB's SDK server on this computer and never touches the hardware itself.
 
 - **All devices** or one at a time, from the tabs at the top.
-- **Effects** from each device (Static, Breathing, Rainbow…), a **colour** from the swatches or the hue
-  slider, **brightness** and **speed** when the effect has them, and a **part** of the device (a zone).
+- **Effects** from each device (Static, Breathing, Rainbow, Rain…), a **colour** from the swatches or the hue
+  slider (while an effect with its own colours runs, the colour recolours that effect), **brightness** and **speed** when the effect has them, and a **part** of the device (a zone).
 - **OpenRGB profiles** you saved in OpenRGB, one tap each. **Lights off** turns everything off.
 - **Keep after restart** stores the effect in the device itself, on devices that can.
 

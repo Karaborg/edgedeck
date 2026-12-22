@@ -14,7 +14,7 @@ Ideas for future versions. Nothing here is promised yet.
 | 0.12 | Themes, Claude Code (sessions, permission requests, claude.ai/code on the panel), Notifications, favourite plugins and your own order, pinning a plugin |
 | 0.13 – 0.14 | Reminders every week, month or year, with a warning before; a much lighter panel (about a third of the GPU and half the CPU) |
 | 0.15 | Popups as notifications that slide down from the top and close with a swipe |
-| 0.16 | Lighting (OpenRGB), Cooling (sensors, liquidctl curves, a picture or GIF on the Kraken's screen), Spotify, YouTube and Discord; a popup sound |
+| 0.16 | Lighting (OpenRGB), Cooling (sensors, liquidctl curves, a picture or GIF on the Kraken's screen), Spotify, YouTube, Discord and Kick; a popup sound |
 
 How plugins work and how to write one: [PLUGINS.md](PLUGINS.md). What each one does: [PLUGIN-GUIDE.md](PLUGIN-GUIDE.md).
 

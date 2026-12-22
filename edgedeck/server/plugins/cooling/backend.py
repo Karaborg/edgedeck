@@ -185,7 +185,7 @@ def apply(dev, choice):
 
 
 # ---------- the pump's screen ----------
-MAX_PICTURE = 6 << 20
+MAX_PICTURE = 6 << 20  # what goes to the pump
 
 
 def _picture_ext(data):
@@ -198,17 +198,98 @@ def _picture_ext(data):
     return None
 
 
-def save_picture(ctx, b64):
-    import base64
+MAX_DOWNLOAD = 15 << 20
+
+
+def _video_ext(data):
+    if data[4:8] == b"ftyp":
+        return ".mp4"
+    if data[:4] == b"\x1a\x45\xdf\xa3":
+        return ".webm"
+    return None
+
+
+def _public_host(host):
+    """True when every address the name points to is on the internet (not this computer or your network)."""
+    import ipaddress
+    import socket
     try:
-        data = base64.b64decode(str(b64 or ""), validate=True)
+        infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if not ip.is_global:
+            return False
+    return bool(infos)
+
+
+def download(url):
+    """A picture or video from a link (https only, internet addresses only, up to 15 MB)."""
+    import urllib.parse
+    import urllib.request
+    u = urllib.parse.urlparse(str(url or "").strip())
+    if u.scheme != "https" or not u.hostname or len(url) > 2000:
+        raise ValueError("paste a link that starts with https://")
+    if not _public_host(u.hostname):
+        raise ValueError("that link doesn't point to the internet")
+
+    class NoLocalRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            n = urllib.parse.urlparse(newurl)
+            if n.scheme != "https" or not n.hostname or not _public_host(n.hostname):
+                raise ValueError("that link redirects somewhere EdgeDeck won't follow")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+    opener = urllib.request.build_opener(NoLocalRedirect)
+    try:
+        with opener.open(urllib.request.Request(url, headers={"User-Agent": "EdgeDeck-cooling"}), timeout=20) as r:
+            data = r.read(MAX_DOWNLOAD + 1)
     except ValueError:
-        raise ValueError("couldn't read that picture")
+        raise
+    except Exception as ex:
+        raise ValueError(f"couldn't download it ({getattr(ex, 'code', None) or 'no answer'})")
+    if len(data) > MAX_DOWNLOAD:
+        raise ValueError("that file is over 15 MB")
+    return data
+
+
+def _to_gif(ctx, data, ext):
+    """A short video (MP4, WebM) as a looping GIF for the pump screen: 10 seconds at most, 240 px, 15 frames a second."""
+    ffmpeg = shutil.which("ffmpeg") or shutil.which("ffmpeg", path=os.pathsep.join(LC_PLACES))
+    if not ffmpeg:
+        raise ValueError("a video needs ffmpeg to become a GIF; install ffmpeg, or pick a GIF")
+    os.makedirs(ctx["data_dir"], exist_ok=True)
+    src = os.path.join(ctx["data_dir"], "source" + ext)
+    out = os.path.join(ctx["data_dir"], "converted.gif")
+    with open(src, "wb") as f:
+        f.write(data)
+    vf = ("fps=15,scale=240:240:force_original_aspect_ratio=increase,crop=240:240,"
+          "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer")
+    try:
+        r = subprocess.run([ffmpeg, "-v", "error", "-y", "-t", "10", "-i", src, "-vf", vf, "-loop", "0", out],
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+        if r.returncode or not os.path.isfile(out):
+            raise ValueError("couldn't turn that video into a GIF")
+        with open(out, "rb") as f:
+            return f.read()
+    finally:
+        for p in (src, out):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+
+def save_bytes(ctx, data):
+    """Store a picture for the screen; a video is turned into a GIF first."""
+    vext = _video_ext(data)
+    if vext:
+        data = _to_gif(ctx, data, vext)
     if not 0 < len(data) <= MAX_PICTURE:
-        raise ValueError("pick a picture or GIF under 6 MB")
+        raise ValueError("that picture is over 6 MB; pick a smaller one")
     ext = _picture_ext(data)
     if not ext:
-        raise ValueError("pick a GIF, PNG or JPEG")
+        raise ValueError("pick a GIF, PNG, JPEG or a short MP4 / WebM video")
     os.makedirs(ctx["data_dir"], exist_ok=True)
     for old in glob.glob(os.path.join(ctx["data_dir"], "screen.*")):
         os.remove(old)
@@ -216,6 +297,17 @@ def save_picture(ctx, b64):
     with open(path, "wb") as f:
         f.write(data)
     return path
+
+
+def save_picture(ctx, b64):
+    import base64
+    try:
+        data = base64.b64decode(str(b64 or ""), validate=True)
+    except ValueError:
+        raise ValueError("couldn't read that file")
+    if len(data) > MAX_DOWNLOAD:
+        raise ValueError("that file is over 15 MB")
+    return save_bytes(ctx, data)
 
 
 def screen(dev, choice):
@@ -236,8 +328,19 @@ def screen(dev, choice):
         if choice.get("show") == "liquid":
             _lc(*base, "set", "lcd", "screen", "liquid")
         elif choice.get("show") == "picture" and choice.get("path") and os.path.isfile(choice["path"]):
-            kind = "gif" if choice["path"].endswith(".gif") else "static"
-            _lc(*base, "set", "lcd", "screen", kind, choice["path"], timeout=90)  # a GIF upload takes a while
+            if choice["path"].endswith(".gif"):
+                try:
+                    _lc(*base, "set", "lcd", "screen", "gif", choice["path"], timeout=90)  # a GIF upload takes a while
+                except ValueError as ex:
+                    if "firmware" not in str(ex):
+                        raise
+                    # liquidctl can't send animations to Kraken 2023 firmware 2.x (liquidctl issue #631): the first frame
+                    _lc(*base, "set", "lcd", "screen", "static", choice["path"], timeout=60)
+                    return ("Your Kraken's firmware (2.x) doesn't take animated GIFs from liquidctl yet, so it shows the "
+                            "first frame. See liquidctl issue #631.")
+            else:
+                _lc(*base, "set", "lcd", "screen", "static", choice["path"], timeout=60)
+    return ""
 
 
 # ---------- saved choice ----------
@@ -316,6 +419,10 @@ def handle(action, payload, ctx):
         data.setdefault("choices", {})[dev] = choice
         _save(ctx, data)
         return state(ctx)
+    if action == "gallery":  # open a GIF gallery in your normal browser, to copy a link from
+        subprocess.Popen(["xdg-open", "https://nzxt-esc.com/gallery/gif/"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return {"ok": True}
     if action == "screen":
         dev = payload.get("device")
         if not isinstance(dev, str):
@@ -329,15 +436,16 @@ def handle(action, payload, ctx):
                     raise ValueError(f"bad {k}")
                 cur[k] = int(v)
         change = {k: cur[k] for k in ("brightness", "turn") if payload.get(k) is not None}
-        if payload.get("picture"):
-            cur.update(show="picture", path=save_picture(ctx, payload["picture"]))
+        if payload.get("picture") or payload.get("url"):
+            path = save_picture(ctx, payload["picture"]) if payload.get("picture") else save_bytes(ctx, download(payload["url"]))
+            cur.update(show="picture", path=path)
             change.update(show="picture", path=cur["path"])
         elif payload.get("show") == "liquid":
             cur["show"] = "liquid"
             cur.pop("path", None)
             change["show"] = "liquid"
-        screen(dev, change)
+        note = screen(dev, change)
         data.setdefault("screens", {})[dev] = cur
         _save(ctx, data)
-        return state(ctx)
+        return dict(state(ctx), note=note)
     raise ValueError("unknown action")

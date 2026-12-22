@@ -302,41 +302,82 @@ def _scale(pct, lo, hi):
     return round(lo + (hi - lo) * pct / 100)
 
 
+_last_color = {"c": None}  # the colour picked last: an effect with its own colours starts from it
+
+
+def _hue_shift(c, deg):
+    import colorsys
+    r, g, b = c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
+    h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+    r, g, b = colorsys.hls_to_rgb((h + deg / 360) % 1, l, s)
+    return round(r * 255) | (round(g * 255) << 8) | (round(b * 255) << 16)
+
+
+def _effect_colors(m, c=None):
+    """Colours for an effect that takes its own (Color Shift, Rain, Visor...): the one picked, plus a second
+    one for effects that move between two. OpenRGB often keeps them black, which looks like the light is off."""
+    n = max(1, m["colors_min"] or len(m["colors"]) or 1)
+    if m["colors_max"]:
+        n = min(n, m["colors_max"])
+    base = c if c is not None else _last_color["c"]
+    if base is None:
+        if any(m["colors"]):
+            return m["colors"]
+        base = 0x2A2AFF  # a red (stored as 0xBBGGRR) to start from
+    return [base if i == 0 else _hue_shift(base, 150 * i) for i in range(n)]
+
+
 def apply(dev_i, mode_i=None, color=None, zone=None, speed=None, bright=None, devs=None):
     devs = devs or _devices(force=True)
     if not 0 <= dev_i < len(devs):
         raise ValueError("that device isn't there any more")
     d = devs[dev_i]
-    mi = _pick_mode(d, mode_i) if color is not None and mode_i is None else (mode_i if mode_i is not None else d["active"])
+    c = _rgb(color) if color is not None else None
+    act = d["modes"][d["active"]] if 0 <= d["active"] < len(d["modes"]) else None
+    if mode_i is not None:
+        mi = mode_i
+    elif c is not None:
+        # a colour while an effect with its own colours runs recolours that effect; otherwise a plain colour
+        keep = act and act["flags"] & HAS_MODE_COLOR and not act["flags"] & HAS_PER_LED and act["name"].lower() not in ("static", "direct")
+        mi = d["active"] if keep else _pick_mode(d, None)
+    else:
+        mi = d["active"]
     if not 0 <= mi < len(d["modes"]):
         raise ValueError("that effect isn't there any more")
     m = dict(d["modes"][mi])
-    c = _rgb(color) if color is not None else None
-    if speed is not None and m["flags"] & HAS_SPEED:
-        lo, hi = sorted((m["speed_min"], m["speed_max"]))
-        m["speed"] = _scale(speed, m["speed_min"], m["speed_max"]) if lo != hi else m["speed"]
-    if bright is not None and m["flags"] & HAS_BRIGHTNESS and m.get("bright_min", 0) != m.get("bright_max", 0):
-        m["bright"] = _scale(bright, m["bright_min"], m["bright_max"])
+    if speed is not None and m["flags"] & HAS_SPEED and m["speed_min"] != m["speed_max"]:
+        m["speed"] = _scale(speed, m["speed_min"], m["speed_max"])
+    if m["flags"] & HAS_BRIGHTNESS and m.get("bright_min", 0) != m.get("bright_max", 0):
+        if bright is not None:
+            m["bright"] = _scale(bright, m["bright_min"], m["bright_max"])
+        elif mi != d["active"] and m.get("bright", 0) == m["bright_min"]:
+            m["bright"] = m["bright_max"]  # a new effect stored at zero brightness: full
+    if mi != d["active"] and m["flags"] & HAS_SPEED and m["speed_min"] != m["speed_max"] and speed is None:
+        m["speed"] = (m["speed_min"] + m["speed_max"]) // 2  # a new effect: medium speed
     if c is not None:
-        if m["flags"] & HAS_PER_LED:
-            m["color_mode"] = CM_PER_LED
-        elif m["flags"] & HAS_MODE_COLOR:
-            m["color_mode"] = CM_MODE
-            m["colors"] = [c] * max(1, m["colors_min"] or len(m["colors"]) or 1)
+        _last_color["c"] = c
+    if c is not None and m["flags"] & HAS_PER_LED:
+        m["color_mode"] = CM_PER_LED
+    elif m["flags"] & HAS_MODE_COLOR and (c is not None or mi != d["active"] or not any(m["colors"])):
+        m["color_mode"] = CM_MODE
+        m["colors"] = _effect_colors(m, c)
     elif mode_i is not None and m["color_mode"] == CM_NONE and m["flags"] & HAS_RANDOM:
         m["color_mode"] = CM_RANDOM
+    per_led = c if c is not None and m["color_mode"] == CM_PER_LED else None
+    if per_led is None and mi != d["active"] and m["color_mode"] == CM_PER_LED and m["flags"] & HAS_PER_LED and not any(d["colors"]):
+        per_led = _last_color["c"] if _last_color["c"] is not None else 0xFFFFFF  # Static/Direct with every LED black
 
     def go(s, proto):
         body = struct.pack("<i", mi) + _pack_mode(m, proto)
         _send(s, dev_i, UPDATE_MODE, struct.pack("<I", len(body) + 4) + body)
-        if c is not None and m["color_mode"] == CM_PER_LED:
+        if per_led is not None:
             if zone is not None and 0 <= zone < len(d["zones"]):
                 n = d["zones"][zone]["leds"]
-                body = struct.pack("<IH", zone, n) + struct.pack(f"<{n}I", *([c] * n))
+                body = struct.pack("<IH", zone, n) + struct.pack(f"<{n}I", *([per_led] * n))
                 _send(s, dev_i, UPDATE_ZONE_LEDS, struct.pack("<I", len(body) + 4) + body)
             else:
                 n = len(d["colors"])
-                body = struct.pack("<H", n) + struct.pack(f"<{n}I", *([c] * n))
+                body = struct.pack("<H", n) + struct.pack(f"<{n}I", *([per_led] * n))
                 _send(s, dev_i, UPDATE_LEDS, struct.pack("<I", len(body) + 4) + body)
     _talk(go)
     _cache["at"] = 0

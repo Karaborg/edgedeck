@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.16.3" date="2026-12-23">
+      <description><p>New Kick plugin. Lighting effects with their own colours (Rain, Color Shift, Color Wave…) no longer start black, and a colour recolours the running effect. The Kraken's screen takes a picture, GIF or short video from a link too (a video becomes a GIF), with a gallery to find one; on firmware 2.x it shows a GIF's first frame. Discord no longer asks for the microphone: its voice needs WebRTC, which the panel's web engine lacks.</p></description>
+    </release>
     <release version="0.16.2" date="2026-12-23">
       <description><p>Spotify starts the Spotify app on this computer in the background when nothing is open, and plays there; the device list can start it too. Discord's voice channels can use the microphone. Back from YouTube or Discord goes straight to the main view, and a new setting pauses a video when you leave the site. Lighting tells two identical RAM sticks apart and hides empty headers; Cooling leaves RGB-only devices to Lighting.</p></description>
     </release>
