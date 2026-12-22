@@ -5,6 +5,7 @@
 Then serve the folder (python3 -m http.server -d site) or publish it (GitHub Pages)."""
 import json
 import os
+import time
 import shutil
 import sys
 
@@ -93,7 +94,7 @@ def main(out):
             shutil.copy(os.path.join(HERE, f), out)
     with open(os.path.join(out, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                f"  <url><loc>{SITE}</loc></url>\n</urlset>\n")
+                f"  <url><loc>{SITE}</loc><lastmod>{time.strftime('%Y-%m-%d', time.gmtime())}</lastmod></url>\n</urlset>\n")
     open(os.path.join(out, ".nojekyll"), "w").close()
     print("demo site in", out)
 
