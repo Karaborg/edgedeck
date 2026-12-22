@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.16.1" date="2026-12-23">
+      <description><p>Cooling finds liquidctl installed with Homebrew (Bazzite) or pipx too. The README lists the free programs some plugins use and how to install them, and says openly that EdgeDeck is built with an AI (Claude Code).</p></description>
+    </release>
     <release version="0.16.0" date="2026-12-23">
       <description><p>New plugins: Lighting (RGB on your motherboard, RAM, cooler and more through OpenRGB), Cooling (temperatures and fan speeds, quiet to performance curves and your own picture or GIF on an NZXT Kraken's screen, with liquidctl), Spotify (playlists, podcasts, albums, liked songs, search and the queue), YouTube and Discord. Popups play a soft chime, or your own sound. Popups sit a little lower, Finance loads at once and copes with a slow source, and the browser demo fits every window.</p></description>
     </release>

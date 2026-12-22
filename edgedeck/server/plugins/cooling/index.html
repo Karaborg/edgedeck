@@ -70,7 +70,7 @@
     const c = $("ctl");
     if (!st.liquidctl) {
       c.innerHTML = `<div class="note">To change the pump and fan speeds of an AIO cooler (NZXT Kraken, Corsair iCUE H… and others), install <b>liquidctl</b>
-        and its udev rules; on Fedora / Bazzite: <b>liquidctl</b> package, or <b>pipx install liquidctl</b>. EdgeDeck then offers Silent, Balanced and Performance curves here, and on a Kraken with a screen, your own picture or GIF on the pump.<br><br>
+        and its udev rules; on Bazzite: <b>brew install liquidctl</b>; on Fedora, Ubuntu, Arch: the <b>liquidctl</b> package. EdgeDeck then offers Silent, Balanced and Performance curves here, and on a Kraken with a screen, your own picture or GIF on the pump.<br><br>
         The motherboard's own fan headers stay with the BIOS, or with a fan tool like CoolerControl.</div>`;
       return;
     }

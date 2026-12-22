@@ -142,6 +142,24 @@ restarts itself. Your settings stay.
   - [KDE Connect](https://kdeconnect.kde.org): your phone's or tablet's battery over Wi-Fi.
 - **Notifications plugin:** PyGObject (`python3-gobject`) on the system, which most desktops have.
 
+#### Extra programs some plugins use
+
+EdgeDeck itself needs nothing more. These plugins work with free programs you install yourself; each one
+says on its screen what's missing:
+
+| Plugin | Needs | Install (Bazzite / Fedora / Ubuntu, Debian / Arch) |
+| --- | --- | --- |
+| **Lighting** | [OpenRGB](https://openrgb.org) with its SDK server on, and its udev rules (and `i2c` access for RAM) | Flathub `org.openrgb.OpenRGB` or `ujust openrgb install` on Bazzite; the rules come with the `openrgb` / `openrgb-udev-rules` package, or from OpenRGB's site |
+| **Cooling** (speeds, pump screen) | [liquidctl](https://github.com/liquidctl/liquidctl) and its udev rules (`71-liquidctl.rules`), so it works without root. Reading temperatures and speeds needs nothing. | `brew install liquidctl` / `sudo dnf install liquidctl` / `sudo apt install liquidctl` / `sudo pacman -S liquidctl`; Homebrew puts the rules in `$(brew --prefix liquidctl)/lib/udev/rules.d/`: copy them to `/etc/udev/rules.d/` and run `sudo udevadm control --reload && sudo udevadm trigger` |
+| **Spotify** | Your own free app on [developer.spotify.com](https://developer.spotify.com/dashboard); Spotify Premium for playback control | Nothing to install |
+| **OBS** | OBS Studio with its WebSocket server on (Tools → WebSocket Server Settings) | Flathub `com.obsproject.Studio` |
+| **Steam** | Steam | Flathub `com.valvesoftware.Steam` or your distro's package |
+| **Servers** | SSH access, or `node_exporter` on the server | On the server |
+| **Popup sound** | `pw-play` or `paplay` (PipeWire / PulseAudio), which desktops have | Already there |
+
+If a device is missing in Lighting, check that no empty `60-openrgb.rules` file in `/etc/udev/rules.d/`
+is hiding the system's OpenRGB rules (an empty file there switches them off).
+
 ### Tested on
 
 - **Every change:** the background service starts and answers on the Pythons of Ubuntu 20.04 and 24.04,
@@ -237,6 +255,14 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Pl
 
 The easiest way to help: try EdgeDeck on your setup and [tell how it went](https://github.com/Karaborg/edgedeck/issues/new?template=setup-report.yml),
 especially on GNOME, X11, or with an AMD or Intel graphics card ([open testing issues](https://github.com/Karaborg/edgedeck/labels/needs%20testing)).
+
+## Made with AI
+
+EdgeDeck is built together with an AI: most of its code, tests and documentation were written by
+[Claude Code](https://claude.com/claude-code) (Anthropic's coding assistant), steered, tried on real
+hardware and reviewed by the maintainer, who decides what goes in. Commits made this way carry a
+`Co-Authored-By: Claude` line. Bug reports are just as welcome either way, and everything here is checked by
+the same tests and CI as any other code.
 
 ## License
 

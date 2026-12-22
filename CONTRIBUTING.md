@@ -15,6 +15,12 @@ are reports from setups other than mine, bug reports, and plugins.
 - **Suggest an idea** with the idea form. [The roadmap](docs/ROADMAP.md) lists what's already planned.
 - **Security problems:** please don't open a public issue. See [SECURITY.md](SECURITY.md).
 
+## About AI-written code
+
+Much of EdgeDeck is written with Claude Code (see [Made with AI](README.md#made-with-ai)). Pull requests written
+with AI help are welcome too: say so in the description, make sure you understand and have tried the change,
+and keep the rules below. They go through the same review.
+
 ## Before you send a pull request
 
 - Open an issue first for bigger changes, so we can agree on the idea before you spend time on it.

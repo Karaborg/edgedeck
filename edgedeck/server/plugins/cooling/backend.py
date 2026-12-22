@@ -95,15 +95,25 @@ def sensors():
 
 
 # ---------- liquidctl ----------
+# where liquidctl may be: the system, Homebrew (Bazzite, Silverblue) or pipx; the service's PATH may lack the last two
+LC_PLACES = ("/home/linuxbrew/.linuxbrew/bin", os.path.expanduser("~/.linuxbrew/bin"), os.path.expanduser("~/.local/bin"),
+             "/usr/local/bin")
+
+
+def _lc_exe():
+    return shutil.which("liquidctl") or shutil.which("liquidctl", path=os.pathsep.join(LC_PLACES))
+
+
 def _lc(*args, timeout=15):
-    exe = shutil.which("liquidctl")
+    exe = _lc_exe()
     if not exe:
         raise LookupError("liquidctl isn't installed")
-    r = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
+    env = dict(os.environ, PYTHONWARNINGS="ignore")  # some builds print SyntaxWarnings before the answer
+    r = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, env=env)
     if r.returncode:
         msg = (r.stderr or r.stdout).strip().splitlines()
         msg = msg[-1] if msg else "liquidctl failed"
-        if "ermission" in msg or "access" in msg.lower():
+        if "ermission" in msg or "access" in msg.lower() or "langid" in msg:
             msg = "liquidctl isn't allowed to use the cooler: install liquidctl's udev rules (71-liquidctl.rules)"
         raise ValueError(msg[:200])
     return r.stdout
@@ -258,7 +268,7 @@ def _boot_reapply(ctx):
     _applied_boot["done"] = True
     data = _load(ctx)
     saved, screens = data.get("choices", {}), data.get("screens", {})
-    if not (saved or screens) or not shutil.which("liquidctl"):
+    if not (saved or screens) or not _lc_exe():
         return
 
     def run():
@@ -279,7 +289,7 @@ def state(ctx):
     _boot_reapply(ctx)
     data = _load(ctx)
     saved = data.get("choices", {})
-    has_lc = bool(shutil.which("liquidctl"))
+    has_lc = bool(_lc_exe())
     screens = {k: {x: v[x] for x in ("show", "brightness", "turn") if x in v} for k, v in data.get("screens", {}).items()}
     return {"sensors": sensors(), "liquidctl": has_lc, "coolers": coolers() if has_lc else [],
             "choices": saved, "screens": screens, "profiles": [{"id": k, "name": v["name"]} for k, v in PROFILES.items()],
