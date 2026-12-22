@@ -439,7 +439,7 @@ def run_app(index, op):
         return None
     a = STATE["apps"][index]
     inst = appmod.flatpak_instances()
-    return a.open(inst) if op == "open" else a.focus() if op == "focus" else a.close(inst)
+    return a.open(inst) if op == "open" else a.toggle() if op == "focus" else a.close(inst)
 
 
 def run_action(index):

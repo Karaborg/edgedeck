@@ -116,15 +116,22 @@ it may use the cooler without root. Then pick **Silent**, **Balanced** or **Perf
 follows by itself, by its liquid temperature) or **Fixed** pump and fan speeds. The pump never goes below
 half speed. EdgeDeck sets your choice again after each restart, as coolers forget it when the power goes off.
 
-**Pump screen:** on a Kraken with a screen (Z3, 2023, Elite), show the liquid temperature, or your own
-picture or animated GIF, set its brightness and turn it. Pick a file, or **From a link…**: paste the link of
-a GIF, a picture or a short MP4 / WebM video (https, up to 15 MB). A video becomes a 10-second looping GIF
-(with ffmpeg, which most systems have). **Find GIFs ↗** opens a gallery of Kraken designs in your browser to
-copy a link from; only use pictures you may use. A GIF takes up to a minute to send.
+**Pump screen:** on a Kraken with a screen (Z3, 2023, Elite). A round **preview** beside the buttons shows
+what the pump shows now.
 
-On a Kraken 2023 with firmware 2.x, liquidctl can't send animations yet
-([liquidctl issue #631](https://github.com/liquidctl/liquidctl/issues/631)): EdgeDeck then shows the GIF's first
-frame and says so.
+- **Liquid temperature:** the cooler's own screen.
+- **CPU + GPU:** a dial like NZXT's: the left half fills with the CPU's temperature, the right half with the
+  GPU's, the liquid temperature under them. Redrawn when a temperature moves by a degree.
+- **Picture or GIF…:** your own picture, animated GIF or short MP4 / WebM video. **From a link…**: paste
+  its link (or tap **Paste** for the link you copied on your computer), then **Send** or Enter. Links must be
+  https, up to 15 MB. A video becomes a 10-second looping GIF (with ffmpeg). **Find GIFs ↗** opens a gallery
+  of Kraken designs in your browser to copy a link from; only use pictures you may use. The line under the
+  buttons says how far it got (downloading, converting, sending).
+- **Turn ⟳** and **Light** set the screen's orientation and brightness.
+
+The dial and GIFs are drawn by a small helper that runs with liquidctl's own Python (liquidctl installed
+with Homebrew, pipx or your distro has it). On a Kraken 2023 with firmware 2.x, which can't take a GIF in
+one go, it plays the GIF frame by frame, as NZXT CAM does; that uses a little CPU while it plays.
 
 The motherboard's own fan headers stay with the BIOS, or with a fan tool like CoolerControl: changing them
 needs root, which EdgeDeck never asks for.
@@ -187,9 +194,11 @@ RGB through [OpenRGB](https://openrgb.org) (free), which knows motherboards (ASU
 Gigabyte RGB Fusion, ASRock), RAM (Corsair, G.Skill, Kingston…), coolers, fans, keyboards, mice and more.
 EdgeDeck talks to OpenRGB's SDK server on this computer and never touches the hardware itself.
 
-- **All devices** or one at a time, from the tabs at the top.
+- **All devices** or one at a time, from the tabs at the top or the **preview**: each device as a simple
+  shape (RAM sticks, motherboard, mouse, mouse pad…) in its colours, moving like its effect.
 - **Effects** from each device (Static, Breathing, Rainbow, Rain…), a **colour** from the swatches or the hue
-  slider (while an effect with its own colours runs, the colour recolours that effect), **brightness** and **speed** when the effect has them, and a **part** of the device (a zone).
+  slider (while an effect with its own colours runs, the colour recolours that effect; effects with two
+  colours, like Rain, show **1** and **2** to pick which one you're setting), **brightness** and **speed** when the effect has them, and a **part** of the device (a zone).
 - **OpenRGB profiles** you saved in OpenRGB, one tap each. **Lights off** turns everything off.
 - **Keep after restart** stores the effect in the device itself, on devices that can.
 

@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 
@@ -310,17 +311,127 @@ def save_picture(ctx, b64):
     return save_bytes(ctx, data)
 
 
+# The screen goes through lcd_helper.py, run with liquidctl's own Python and kept open: it draws the CPU + GPU
+# dial and plays GIFs frame by frame (Kraken 2023 firmware 2.x can't take a GIF in one go). Without it (a
+# liquidctl that isn't a Python script), the liquidctl command line is used for what it can do.
+HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lcd_helper.py")
+_helper = {"proc": None, "dev": None, "lock": threading.Lock()}
+_gauge = {"dev": None, "last": None, "at": 0}
+_job = {"state": "", "msg": ""}  # a picture or video on its way to the cooler (download, convert, send)
+
+
+def _lc_python():
+    exe = _lc_exe()
+    try:
+        with open(os.path.realpath(exe), "rb") as f:
+            first = f.readline().decode(errors="ignore").strip()
+    except (OSError, TypeError):
+        return None
+    if first.startswith("#!") and "python" in first:
+        py = first[2:].strip().split()
+        return py if os.path.isfile(py[0]) or py[0] == "/usr/bin/env" else None
+    return None
+
+
+def _helper_call(dev, cmd, timeout=40):
+    """Send one command to the helper (starting it for this cooler if needed); its answer, or raise."""
+    import select
+    with _helper["lock"]:
+        p = _helper["proc"]
+        if not p or p.poll() is not None or _helper["dev"] != dev:
+            if p and p.poll() is None:
+                p.stdin.close()
+                p.wait(timeout=5)
+            py = _lc_python()
+            if not py:
+                raise LookupError("no liquidctl Python")
+            env = dict(os.environ, PYTHONWARNINGS="ignore")
+            p = subprocess.Popen(py + [HELPER, dev], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 text=True, bufsize=1, env=env, start_new_session=True)
+            _helper.update(proc=p, dev=dev)
+        p.stdin.write(json.dumps(cmd) + "\n")
+        p.stdin.flush()
+        ready, _, _ = select.select([p.stdout], [], [], timeout)
+        line = p.stdout.readline().strip() if ready else ""
+        if not line:
+            p.kill()
+            _helper["proc"] = None
+            raise ValueError("the cooler didn't answer")
+        if line.startswith("err"):
+            if "no cooler" in line:
+                p.kill()
+                _helper["proc"] = None
+            raise ValueError(line[4:] or "the cooler said no")
+        return line
+
+
+def _gpu_temp():
+    try:
+        import nvml  # the service's own NVIDIA reader (server/nvml.py)
+        g = nvml.gpu()
+        if g and g.get("temp") is not None:
+            return g["temp"]
+    except Exception:
+        pass
+    for h in glob.glob(os.path.join(HWMON, "hwmon*")):
+        if _read(os.path.join(h, "name")) in ("amdgpu", "nouveau", "i915", "xe"):
+            v = _num(os.path.join(h, "temp1_input"), 1000)
+            if v is not None:
+                return v
+    return None
+
+
+def _gauge_loop():
+    """While the dial is chosen: new temperatures every 2 seconds; the screen is redrawn when one moves by a degree."""
+    while _gauge["dev"]:
+        dev = _gauge["dev"]
+        sens = sensors()
+        cpu = next((x["value"] for x in sens if x["group"] == "CPU"), None)
+        liq = next((x["value"] for x in sens if x["kind"] == "temp" and re.search(r"coolant|liquid", x["name"], re.I)), None)
+        vals = (cpu, _gpu_temp(), liq)
+        key = tuple(None if v is None else round(v) for v in vals)
+        if key != _gauge["last"] or time.time() - _gauge["at"] > 30:
+            try:
+                _helper_call(dev, {"cmd": "gauge", "cpu": vals[0], "gpu": vals[1], "liquid": vals[2]}, timeout=20)
+                _gauge.update(last=key, at=time.time())
+            except Exception:
+                time.sleep(5)
+        time.sleep(2)
+
+
+def _start_gauge(dev):
+    first = not _gauge["dev"]
+    _gauge.update(dev=dev, last=None, at=0)
+    if first:
+        threading.Thread(target=_gauge_loop, daemon=True).start()
+
+
 def screen(dev, choice):
-    """choice: {"show": "liquid"} or {"show": "picture", "path": ...}, and "brightness" 0-100, "turn" 0/90/180/270."""
+    """choice: {"show": "liquid" | "gauge" | "picture", "path": ...}, and "brightness" 0-100, "turn" 0/90/180/270."""
     d = {x["match"]: x for x in coolers()}.get(dev)
     if not d or not d.get("lcd"):
         raise ValueError("this cooler has no screen liquidctl can set")
+    if choice.get("show") and choice["show"] != "gauge":
+        _gauge["dev"] = None
+    use_helper = bool(_lc_python())
+    if use_helper:
+        for k, cmd in (("brightness", "brightness"), ("turn", "orientation")):
+            if choice.get(k) is not None:
+                _helper_call(dev, {"cmd": cmd, "value": int(choice[k])})
+        show = choice.get("show")
+        if show == "gauge":
+            _start_gauge(dev)
+        elif show == "liquid":
+            _helper_call(dev, {"cmd": "liquid"})
+        elif show == "picture" and choice.get("path") and os.path.isfile(choice["path"]):
+            _helper_call(dev, {"cmd": "gif" if choice["path"].endswith(".gif") else "static", "path": choice["path"]}, timeout=120)
+        if choice.get("turn") is not None and _gauge["dev"]:
+            _gauge["last"] = None  # redraw the dial the new way round
+        return ""
+    if choice.get("show") == "gauge":
+        raise ValueError("the CPU + GPU dial needs liquidctl installed as a Python program (Homebrew, pipx or your distro's package)")
     base = ["--match", dev, "--direct-access"]
     with _lock:
-        try:
-            _lc(*base, "initialize", timeout=20)
-        except ValueError:
-            pass
         if choice.get("brightness") is not None:
             _lc(*base, "set", "lcd", "screen", "brightness", str(int(choice["brightness"])))
         if choice.get("turn") is not None:
@@ -330,17 +441,32 @@ def screen(dev, choice):
         elif choice.get("show") == "picture" and choice.get("path") and os.path.isfile(choice["path"]):
             if choice["path"].endswith(".gif"):
                 try:
-                    _lc(*base, "set", "lcd", "screen", "gif", choice["path"], timeout=90)  # a GIF upload takes a while
+                    _lc(*base, "set", "lcd", "screen", "gif", choice["path"], timeout=90)
                 except ValueError as ex:
                     if "firmware" not in str(ex):
                         raise
-                    # liquidctl can't send animations to Kraken 2023 firmware 2.x (liquidctl issue #631): the first frame
                     _lc(*base, "set", "lcd", "screen", "static", choice["path"], timeout=60)
-                    return ("Your Kraken's firmware (2.x) doesn't take animated GIFs from liquidctl yet, so it shows the "
-                            "first frame. See liquidctl issue #631.")
+                    return "This firmware can't take animated GIFs from the liquidctl command, so it shows the first frame."
             else:
                 _lc(*base, "set", "lcd", "screen", "static", choice["path"], timeout=60)
     return ""
+
+
+def preview(ctx, dev):
+    """What the pump shows, for the small preview: the dial's last frame or your picture, as a data URL."""
+    import base64
+    sc = _load(ctx).get("screens", {}).get(dev, {})
+    path = None
+    if sc.get("show") == "gauge":
+        path = os.path.join(tempfile.gettempdir(), f"edgedeck-lcd-{os.getuid()}", "frame.png")
+    elif sc.get("show") == "picture":
+        path = sc.get("path")
+    if not path or not os.path.isfile(path) or os.path.getsize(path) > 6 << 20:
+        return {"show": sc.get("show") or "", "img": None}
+    with open(path, "rb") as f:
+        data = f.read()
+    mime = "image/gif" if data[:3] == b"GIF" else "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
+    return {"show": sc["show"], "img": f"data:{mime};base64," + base64.b64encode(data).decode()}
 
 
 # ---------- saved choice ----------
@@ -395,8 +521,11 @@ def state(ctx):
     saved = data.get("choices", {})
     has_lc = bool(_lc_exe())
     screens = {k: {x: v[x] for x in ("show", "brightness", "turn") if x in v} for k, v in data.get("screens", {}).items()}
+    pv = {k: int(os.path.getmtime(v["path"])) if v.get("path") and os.path.isfile(v["path"]) else 0
+          for k, v in data.get("screens", {}).items()}
     return {"sensors": sensors(), "liquidctl": has_lc, "coolers": coolers() if has_lc else [],
-            "choices": saved, "screens": screens, "profiles": [{"id": k, "name": v["name"]} for k, v in PROFILES.items()],
+            "choices": saved, "screens": screens, "job": dict(_job), "preview_v": {k: f"{screens[k].get('show')}:{pv[k]}:{_gauge['at'] if screens[k].get('show') == 'gauge' else 0}" for k in screens},
+            "dial": bool(_lc_python()), "profiles": [{"id": k, "name": v["name"]} for k, v in PROFILES.items()],
             "fixed_min": FIXED_MIN}
 
 
@@ -423,10 +552,25 @@ def handle(action, payload, ctx):
         subprocess.Popen(["xdg-open", "https://nzxt-esc.com/gallery/gif/"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return {"ok": True}
+    if action == "clipboard":  # the link you copied on your computer, for the link field (only if it is a link)
+        for cmd in (["wl-paste", "--no-newline", "--type", "text/plain"], ["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"]):
+            if shutil.which(cmd[0]):
+                try:
+                    t = subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout.strip()
+                except (OSError, subprocess.SubprocessError):
+                    continue
+                if re.fullmatch(r"https://\S{4,2000}", t):
+                    return {"url": t}
+                return {"url": ""}
+        raise ValueError("can't read the clipboard here (needs wl-paste or xclip)")
+    if action == "preview":
+        return preview(ctx, str(payload.get("device") or ""))
     if action == "screen":
         dev = payload.get("device")
         if not isinstance(dev, str):
             raise ValueError("pick a cooler")
+        if _job["state"] == "working":
+            raise ValueError("still sending the last one; give it a moment")
         data = _load(ctx)
         cur = dict(data.get("screens", {}).get(dev, {}))
         for k, lo, hi in (("brightness", 0, 100), ("turn", 0, 270)):
@@ -436,16 +580,37 @@ def handle(action, payload, ctx):
                     raise ValueError(f"bad {k}")
                 cur[k] = int(v)
         change = {k: cur[k] for k in ("brightness", "turn") if payload.get(k) is not None}
-        if payload.get("picture") or payload.get("url"):
-            path = save_picture(ctx, payload["picture"]) if payload.get("picture") else save_bytes(ctx, download(payload["url"]))
-            cur.update(show="picture", path=path)
-            change.update(show="picture", path=cur["path"])
-        elif payload.get("show") == "liquid":
-            cur["show"] = "liquid"
+        if payload.get("show") in ("liquid", "gauge"):
+            cur["show"] = change["show"] = payload["show"]
             cur.pop("path", None)
-            change["show"] = "liquid"
+
+        def finish(note=""):
+            data = _load(ctx)
+            data.setdefault("screens", {})[dev] = cur
+            _save(ctx, data)
+            _job.update(state="done", msg=note or "Done.")
+
+        if payload.get("picture") or payload.get("url"):
+            # download, convert and send take a while: in the background, the screen follows its progress
+            pic, url = payload.get("picture"), payload.get("url")
+            _job.update(state="working", msg="Downloading it…" if url else "Reading the file…")
+
+            def work():
+                try:
+                    if url:
+                        raw = download(url)
+                        _job["msg"] = "Turning the video into a GIF…" if _video_ext(raw) else "Sending it to the cooler…"
+                        path = save_bytes(ctx, raw)
+                    else:
+                        path = save_picture(ctx, pic)
+                    _job["msg"] = "Sending it to the cooler… a GIF can take a minute."
+                    cur.update(show="picture", path=path)
+                    finish(screen(dev, dict(change, show="picture", path=path)))
+                except Exception as ex:
+                    _job.update(state="error", msg=str(ex) if isinstance(ex, (ValueError, LookupError)) else "couldn't send it")
+            threading.Thread(target=work, daemon=True).start()
+            return state(ctx)
         note = screen(dev, change)
-        data.setdefault("screens", {})[dev] = cur
-        _save(ctx, data)
+        finish(note)
         return dict(state(ctx), note=note)
     raise ValueError("unknown action")

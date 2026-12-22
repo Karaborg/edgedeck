@@ -13,7 +13,7 @@
   .s span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s b { font-size: 1.7rem; font-weight: 600; white-space: nowrap; } .s b small { font-size: 1rem; color: var(--muted); font-weight: 500; margin-left: .2rem; }
   .s b.warm { color: var(--warn); } .s b.hot { color: var(--hot); }
-  .ctl { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+  .ctl { display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
   .chips { display: flex; flex-wrap: wrap; gap: .7rem; }
   .chip { font-size: 1.2rem; padding: .8rem 1.4rem; border-radius: 999px; }
   .chip.on { background: var(--cpu); color: #0a0a10; border-color: transparent; font-weight: 700; }
@@ -23,6 +23,12 @@
   input[type=range]::-webkit-slider-runnable-track { height: 1.2rem; border-radius: 1rem; background: rgba(255,255,255,.12); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.4rem; height: 2.4rem; margin-top: -.6rem; border-radius: 50%; background: #fff; border: 0; }
   [hidden] { display: none !important; }
+  .lcdrow { display: flex; gap: 1.2rem; align-items: flex-start; }
+  .pv { flex: none; width: 9rem; height: 9rem; border-radius: 50%; overflow: hidden; background: #000; border: .35rem solid #23262f;
+        box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 .6rem 1.6rem rgba(0,0,0,.5); display: grid; place-items: center; margin-top: .3rem; }
+  .pv img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  #pv-liq { display: flex; flex-direction: column; align-items: center; color: #78beff; }
+  #pv-liq b { font-size: 2.6rem; font-weight: 700; color: #f0f3fa; } #pv-liq small { font-size: .75rem; letter-spacing: .15em; }
   .note { font-size: 1.05rem; color: var(--muted); line-height: 1.45; }
   .note b { color: var(--text); font-weight: 600; }
   select { font: inherit; font-size: 1.1rem; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 1rem; padding: .6rem 1rem; }
@@ -37,8 +43,12 @@
   <div class="note" id="msg"></div>
   <div id="lcd" hidden>
     <div class="eyebrow" style="margin-top:.6rem">Pump screen</div>
-    <div class="chips" style="margin:.7rem 0">
+    <div class="lcdrow">
+    <div class="pv" id="pv" title="What the pump shows"><img id="pv-img" alt="" hidden><div id="pv-liq"><b id="pv-t">–</b><small>LIQUID</small></div></div>
+    <div style="flex:1;min-width:0">
+    <div class="chips" style="margin:.2rem 0 .7rem">
       <button class="chip" id="lcd-liquid">Liquid temperature</button>
+      <button class="chip" id="lcd-gauge" hidden>CPU + GPU</button>
       <button class="chip" id="lcd-pic">Picture or GIF…</button>
       <button class="chip" id="lcd-link">From a link…</button>
       <button class="chip" id="lcd-gallery">Find GIFs ↗</button>
@@ -46,8 +56,10 @@
     </div>
     <div class="row" id="link-row" hidden><input id="lcd-url" placeholder="https://… a GIF, picture, or short MP4 / WebM" data-noswipe
       style="flex:1;font:inherit;font-size:1.05rem;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:1rem;padding:.7rem 1rem;min-width:0">
-      <button class="primary" id="lcd-send">Send</button></div>
+      <button class="chip" id="lcd-paste">Paste</button><button class="primary" id="lcd-send">Send</button></div>
     <div class="row"><span>Light</span><input type="range" id="lcd-bright" min="0" max="100" step="10" value="80"><output id="lbv"></output></div>
+    <div class="note" id="job"></div>
+    </div></div>
     <input type="file" id="lcd-file" accept="image/gif,image/png,image/jpeg,video/mp4,video/webm" hidden>
   </div>
 </div>
@@ -107,10 +119,27 @@
     if (!d || !d.lcd) return;
     const sc = st.screens[dev] || {};
     $("lcd-liquid").classList.toggle("on", sc.show === "liquid");
+    $("lcd-gauge").hidden = !st.dial;
+    $("lcd-gauge").classList.toggle("on", sc.show === "gauge");
     $("lcd-pic").classList.toggle("on", sc.show === "picture");
+    // the preview: a picture (the dial's last frame, or yours), or the liquid temperature as the pump draws it
+    const liq = st.sensors.find((x) => x.kind === "temp" && /coolant|liquid/i.test(x.name));
+    $("pv-t").textContent = liq ? Math.round(liq.value) + "°" : "–";
+    const v = (st.preview_v || {})[dev] || "";
+    const img = sc.show === "gauge" || sc.show === "picture";
+    $("pv-img").hidden = !img; $("pv-liq").hidden = img;
+    $("pv-img").style.transform = `rotate(${sc.turn || 0}deg)`;
+    if (img && v !== pvShown) {
+      pvShown = v;
+      edgedeck.call("preview", { device: dev }).then((r) => { if (r.img) $("pv-img").src = r.img; }).catch(() => {});
+    }
+    // a picture or video on its way: say where it is
+    const j = st.job || {};
+    $("job").textContent = j.state === "working" ? "⏳ " + j.msg : j.state === "error" ? "⚠ " + j.msg : "";
     if (document.activeElement !== $("lcd-bright")) $("lcd-bright").value = sc.brightness ?? 80;
     $("lbv").textContent = $("lcd-bright").value + "%";
   }
+  let pvShown = "";
   async function lcd(p, note) {
     if (busy) return;
     busy = true; $("msg").textContent = note || "Setting…";
@@ -119,12 +148,17 @@
     busy = false;
   }
   $("lcd-liquid").onclick = () => lcd({ show: "liquid" });
+  $("lcd-gauge").onclick = () => lcd({ show: "gauge" });
   $("lcd-turn").onclick = () => lcd({ turn: (((st.screens[dev] || {}).turn || 0) + 90) % 360 });
   $("lcd-bright").oninput = () => { $("lbv").textContent = $("lcd-bright").value + "%"; };
   $("lcd-bright").onchange = () => lcd({ brightness: +$("lcd-bright").value });
   $("lcd-pic").onclick = () => $("lcd-file").click();
   $("lcd-link").onclick = () => { $("link-row").hidden = !$("link-row").hidden; if (!$("link-row").hidden) $("lcd-url").focus(); };
-  $("lcd-send").onclick = () => { const u = $("lcd-url").value.trim(); if (u) lcd({ url: u }, "Downloading it and sending it to the cooler… this can take a minute."); };
+  const sendLink = () => { const u = $("lcd-url").value.trim(); if (!u) { $("job").textContent = "Paste a link first."; return; }
+    lcd({ url: u }, "Working on it…").then(() => { $("lcd-url").value = ""; $("link-row").hidden = true; }); };
+  $("lcd-send").onclick = sendLink;
+  $("lcd-url").addEventListener("keydown", (e) => { if (e.key === "Enter") sendLink(); });
+  $("lcd-paste").onclick = () => edgedeck.call("clipboard").then((r) => { if (r.url) { $("lcd-url").value = r.url; } else $("job").textContent = "There's no link on the clipboard."; }).catch((e) => { $("job").textContent = e.message; });
   $("lcd-gallery").onclick = () => edgedeck.call("gallery").then(() => { $("msg").textContent = "A GIF gallery opened in your browser. Copy a GIF's or video's link (right-click → Copy link), then tap From a link…"; }).catch((e) => { $("msg").textContent = e.message; });
   $("lcd-file").onchange = () => {
     const f = $("lcd-file").files[0];
@@ -147,7 +181,7 @@
     try { const s = await edgedeck.call("state"); const first = !st; st = s; drawSensors(); if (first || !busy && !$("apply")) drawControls(); if (!busy) drawLcd(); }
     catch (e) { $("msg").textContent = e.message; }
   }
-  load(); setInterval(load, 3000);
+  load(); setInterval(load, 2000);
 </script>
 </body>
 </html>

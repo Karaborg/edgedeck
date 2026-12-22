@@ -20,7 +20,8 @@ EdgeDeck rotates the screen, and the panel stacks vertically. If it comes out th
 the other Portrait. **Automatic** keeps the rotation System Settings uses.
 
 **App buttons.** Up to 8 apps from your app menu, shown under the weather. Tap a button on the panel to
-open the app (or bring it to the front if it's open), and hold it to close the app. A green dot shows
+open the app, bring it to the front if it's open, or minimize it if it's already in front (KDE Plasma),
+and hold it to close the app. A green dot shows
 which apps are running. Use the arrows to change the order and ✕ to remove one.
 
 **Quick actions.** Up to 8 buttons at the bottom right: mute the mic, switch the audio output, take a

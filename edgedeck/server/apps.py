@@ -186,6 +186,17 @@ class App:
                     pass
         return self.launch()
 
+    def toggle(self):
+        """Tapping a running app: to the front, or, when it's already in front, out of the way (minimized).
+        KDE Plasma only (a one-off KWin script); elsewhere the same as focus()."""
+        wins = [w for w in kwin_windows() if self.wm & set(w[2].lower().split()) and "EdgeDeck Panel" not in w[1]]
+        if not wins:
+            return self.focus()
+        js = TOGGLE_JS.replace("__TOKENS__", json.dumps(sorted(self.wm)))
+        if not run_kwin_once(js):
+            return self.focus()
+        return "toggled"
+
     def focus(self):
         wins = [w for w in kwin_windows() if self.wm & set(w[2].lower().split()) and "EdgeDeck Panel" not in w[1]]
         if wins:
@@ -269,6 +280,55 @@ def flatpak_instances():
         if len(p) == 2 and p[1].isdigit():
             inst.setdefault(p[0], []).append(p[1])
     return inst
+
+
+# In front = the top normal window on its screen (not focus: tapping the panel can take that). Then minimize
+# all of the app's windows; otherwise bring its newest one forward.
+TOGGLE_JS = """
+const want = __TOKENS__;
+const mine = (w) => {
+  if (!w.normalWindow || /EdgeDeck Panel/.test(String(w.caption))) return false;
+  const t = [w.resourceClass, w.resourceName, w.desktopFileName].map((x) => String(x || "").toLowerCase());
+  return t.some((x) => x && want.some((k) => x === k || x.split(/[ .]/).includes(k) || x.endsWith("." + k)));
+};
+const order = workspace.stackingOrder;
+const wins = order.filter(mine);
+const shown = wins.filter((w) => !w.minimized);
+const onTop = shown.some((w) => {
+  const above = order.slice(order.indexOf(w) + 1).filter((o) => o.normalWindow && !o.minimized && o.output === w.output &&
+    !/EdgeDeck Panel/.test(String(o.caption)) && !o.skipTaskbar);
+  return above.length === 0;
+});
+if (onTop) { for (const w of shown) w.minimized = true; }
+else if (wins.length) { const w = wins[wins.length - 1]; w.minimized = false; workspace.activeWindow = w; }
+"""
+
+
+def run_kwin_once(js):
+    """Run a short KWin script once (KDE Plasma). False when KWin isn't there."""
+    import secrets
+    import tempfile
+    bus = ["busctl", "--user", "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"]
+    fd, path = tempfile.mkstemp(prefix="edgedeck-kwin-", suffix=".js")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(js)
+        name = f"edgedeck-once-{secrets.token_hex(4)}"
+        r = subprocess.run(bus + ["loadScript", "ss", path, name], capture_output=True, timeout=3)
+        if r.returncode:
+            return False
+        subprocess.run(bus + ["start"], capture_output=True, timeout=3)
+        import time
+        time.sleep(0.3)
+        subprocess.run(bus + ["unloadScript", "s", name], capture_output=True, timeout=3)
+        return True
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
 
 
 def kwin_windows():

@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.18.0" date="2026-12-23">
+      <description><p>Cooling: a CPU + GPU dial on the Kraken's screen like NZXT's, GIFs that play on Kraken 2023 firmware 2.x (frame by frame), a round preview of what the pump shows, and links that show their progress (with Paste and Enter). Lighting: a preview of each device in its colours, and both colours of two-colour effects like Rain. Tapping a running app that's already in front minimizes it. Comments and chat beside the player go away when you leave YouTube or Kick.</p></description>
+    </release>
     <release version="0.17.0" date="2026-12-23">
       <description><p>A page beside the player that comes and goes by itself: the lyrics of the song playing, in time with the music (from LRCLIB), the comments of the YouTube video open on the panel, or the live chat of the Kick stream open on the panel. The Discord plugin starts the Discord app in the background for voice channels.</p></description>
     </release>

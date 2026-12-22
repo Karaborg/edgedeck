@@ -21,6 +21,10 @@
   .sw { display: grid; grid-template-columns: repeat(9, 1fr); gap: .7rem; }
   .sw button { aspect-ratio: 1.5; padding: 0; border-radius: 1rem; border: 2px solid rgba(255,255,255,.12); }
   .sw button.on { border-color: #fff; box-shadow: 0 0 0 .25rem rgba(255,255,255,.18); }
+  .slots { display: inline-flex; gap: .5rem; margin-left: 1rem; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+  .slots button { font-size: .95rem; padding: .3rem .9rem .3rem .4rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .5rem; }
+  .slots button i { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); }
+  .slots button.on { background: rgba(255,255,255,.2); border-color: #fff; color: var(--text); }
   .row { display: flex; align-items: center; gap: 1.2rem; font-size: 1.1rem; }
   .row span { width: 7rem; color: var(--muted); }
   input[type=range] { flex: 1; height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; }
@@ -33,6 +37,29 @@
   .note { font-size: 1.05rem; color: var(--muted); min-height: 1.3rem; }
   .off { margin-left: auto; }
   [hidden] { display: none !important; }
+  /* symbolic preview: each device as a simple shape with its LEDs' colours and the effect's movement */
+  .pvw { display: flex; gap: 1.4rem; align-items: flex-end; min-height: 7.4rem; padding: .4rem .2rem .2rem; overflow-x: auto; scrollbar-width: none; flex: none; }
+  .pd { display: flex; flex-direction: column; align-items: center; gap: .35rem; background: none; border: 0; padding: .2rem; border-radius: 1rem; flex: none; }
+  .pd.on { background: rgba(255,255,255,.08); }
+  .pd small { font-size: .8rem; color: var(--muted); max-width: 6.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh { position: relative; border: 2px solid rgba(255,255,255,.22); background: #12141b; display: flex; gap: .18rem; padding: .3rem; justify-content: center; align-items: center; }
+  .sh i { display: block; border-radius: 50%; width: .55rem; height: .55rem; box-shadow: 0 0 .5rem currentColor; background: currentColor; }
+  .sh.RAM { width: 1.9rem; height: 6rem; border-radius: .35rem; flex-direction: column; }
+  .sh.RAM i { width: 1rem; height: .3rem; border-radius: .2rem; }
+  .sh.Motherboard { width: 5.4rem; height: 5.4rem; border-radius: .5rem; flex-wrap: wrap; align-content: center; }
+  .sh.Motherboard i { width: .9rem; height: .9rem; }
+  .sh.Mouse { width: 3rem; height: 4.6rem; border-radius: 1.5rem 1.5rem 1.4rem 1.4rem; flex-direction: column; }
+  .sh.Mousepad, .sh.Mouse-pad { width: 6.4rem; height: 4rem; border-radius: .6rem; }
+  .sh.Cooler, .sh.other { width: 4.4rem; height: 4.4rem; border-radius: 50%; flex-wrap: wrap; align-content: center; }
+  .sh.Keyboard { width: 7.4rem; height: 3rem; border-radius: .5rem; flex-wrap: wrap; align-content: center; }
+  .sh.off i { background: #2a2d36 !important; box-shadow: none; }
+  .sh.fx-rainbow i { animation: fx-hue 3s linear infinite; }
+  .sh.fx-breath i { animation: fx-breath 2.4s ease-in-out infinite; }
+  .sh.fx-move i { animation: fx-move 1.4s ease-in-out infinite; }
+  .sh.fx-move i:nth-child(2n) { animation-delay: -.7s; }
+  @keyframes fx-hue { to { filter: hue-rotate(360deg); } }
+  @keyframes fx-breath { 50% { opacity: .15; } }
+  @keyframes fx-move { 50% { opacity: .25; transform: scale(.7); } }
   .setup { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
   .setup h2 { font-size: 2rem; margin-bottom: .8rem; }
   .setup p, .setup li { font-size: 1.2rem; color: var(--muted); line-height: 1.5; }
@@ -61,13 +88,14 @@
   <div class="tabs" id="tabs"></div>
   <div class="main">
     <div class="col">
+      <div class="pvw" id="pvw"></div>
       <div class="eyebrow">Effect</div>
       <div class="chips" id="modes"></div>
       <div class="eyebrow" id="zl">Part</div>
       <div class="chips" id="zones"></div>
     </div>
     <div class="col">
-      <div class="eyebrow">Colour</div>
+      <div class="eyebrow">Colour <span id="slots" class="slots"></span></div>
       <div class="sw" id="sw"></div>
       <div class="row"><span>Hue</span><input type="range" id="hue" min="0" max="359" value="200"></div>
       <div class="row"><span>Brightness</span><input type="range" id="bright" min="0" max="100" value="100"></div>
@@ -86,7 +114,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const SW = ["#ffffff", "#ff2a2a", "#ff7a1a", "#ffd21a", "#3cff5a", "#1affd0", "#1aa3ff", "#3d3dff", "#b03dff", "#ff3dc8", "#ff9ec4", "#ffe8b0", "#7dff9e", "#8fd8ff", "#a68cff", "#ff6b6b", "#ffb347", "#000000"];
-  let st = null, sel = "all", zone = null, color = null, busy = false, pending = null;
+  let st = null, sel = "all", zone = null, color = null, busy = false, pending = null, slot = 0;
 
   const hex = (h) => { const f = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)))); };
     return "#" + [f(5), f(3), f(1)].map((v) => v.toString(16).padStart(2, "0")).join(""); };
@@ -119,7 +147,20 @@
     const dots = (cs) => `<span class="dots">${(cs || []).slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</span>`;
     $("tabs").innerHTML = `<button class="tab ${sel === "all" ? "on" : ""}" data-d="all"><span><b>All devices</b><small>${st.devices.length} found</small></span></button>` +
       st.devices.map((d) => `<button class="tab ${sel === d.i ? "on" : ""}" data-d="${d.i}">${dots(d.colors)}<span><b>${esc(d.name)}</b><small>${esc(d.kind)}${d.vendor ? " · " + esc(d.vendor) : ""}</small></span></button>`).join("");
-    $("tabs").querySelectorAll(".tab").forEach((b) => b.onclick = () => { sel = b.dataset.d === "all" ? "all" : +b.dataset.d; zone = null; draw(); });
+    $("tabs").querySelectorAll(".tab").forEach((b) => b.onclick = () => { sel = b.dataset.d === "all" ? "all" : +b.dataset.d; zone = null; slot = 0; draw(); });
+    // the preview row: tap a device to pick it
+    const fx = (e) => /off/i.test(e) ? "off" : /rainbow|spectrum|cycle|colou?r wave|wave/i.test(e) ? "fx-rainbow" : /breath|pulse|flash/i.test(e) ? "fx-breath" :
+      /rain|visor|marquee|sequential|shift|comet|star|strobe/i.test(e) ? "fx-move" : "";
+    const shape = (k) => ({ RAM: "RAM", Motherboard: "Motherboard", Mouse: "Mouse", "Mouse pad": "Mousepad", Cooler: "Cooler", Keyboard: "Keyboard" }[k] || "other");
+    const nLeds = (k) => ({ RAM: 6, Motherboard: 4, Mouse: 2, "Mouse pad": 4, Keyboard: 10 }[k] || 4);
+    $("pvw").innerHTML = st.devices.map((x) => {
+      const n = nLeds(x.kind), cols = x.preview && x.preview.length ? x.preview : ["#000000"];
+      const dark = cols.every((c) => c === "#000000");
+      return `<button class="pd ${sel === x.i ? "on" : ""}" data-d="${x.i}"><span class="sh ${shape(x.kind)} ${dark ? "off" : fx(x.effect)}">` +
+        Array.from({ length: n }, (_, j) => `<i style="color:${esc(cols[Math.floor(j * cols.length / n)])}"></i>`).join("") +
+        `</span><small>${esc(x.effect || x.kind)}</small></button>`;
+    }).join("");
+    $("pvw").querySelectorAll(".pd").forEach((b) => b.onclick = () => { sel = +b.dataset.d; zone = null; slot = 0; draw(); });
     const d = dev();
     // effects: the device's own list, or for all devices the ones most of them share
     let modes;
@@ -150,6 +191,11 @@
     $("pl").hidden = !(st.profiles || []).length;
     $("profiles").querySelectorAll(".chip").forEach((b) => b.onclick = async () => {
       try { st = await edgedeck.call("profile", { name: b.dataset.p }); draw(); } catch (e) { $("msg").textContent = e.message; } });
+    // two-colour effects (Rain, Color Shift...): pick which colour the swatches set
+    const slots = d && d.slots && d.slots.length > 1 ? d.slots : [];
+    if (slot >= slots.length) slot = 0;
+    $("slots").innerHTML = slots.map((c, i) => `<button class="${i === slot ? "on" : ""}" data-s="${i}"><i style="background:${esc(c)}"></i>${i + 1}</button>`).join("");
+    $("slots").querySelectorAll("button").forEach((b) => b.onclick = () => { slot = +b.dataset.s; draw(); });
     $("sw").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.c === color));
   }
 
@@ -167,8 +213,9 @@
   }
 
   $("sw").innerHTML = SW.map((c) => `<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("");
-  $("sw").querySelectorAll("button").forEach((b) => b.onclick = () => { color = b.dataset.c; send({ color, zone }); draw(); });
-  $("hue").oninput = () => { color = hex(+$("hue").value); send({ color, zone }); };
+  const slotNow = () => { const d = dev(); return d && d.slots && d.slots.length > 1 ? slot : undefined; };
+  $("sw").querySelectorAll("button").forEach((b) => b.onclick = () => { color = b.dataset.c; send({ color, zone, slot: slotNow() }); draw(); });
+  $("hue").oninput = () => { color = hex(+$("hue").value); send({ color, zone, slot: slotNow() }); };
   $("bright").oninput = () => send({ bright: +$("bright").value });
   $("speed").oninput = () => send({ speed: +$("speed").value });
   $("alloff").onclick = async () => { try { st = await edgedeck.call("off"); draw(); } catch (e) { $("msg").textContent = e.message; } };

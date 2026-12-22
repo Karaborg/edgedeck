@@ -416,6 +416,8 @@ class EdgeDeck(Gtk.Application):
         self.site_stack.set_visible_child_name(name)
         self.site_name = name
         self.site_box.set_visible(True)
+        # its comments or chat for the player card again (the panel dropped them when you left)
+        self.site_views[name].evaluate_javascript("window.__edgedeckResend && __edgedeckResend()", -1, None, None, None, None, None)
         self.site_views[name].grab_focus()
 
     # what each site's page script may hand to the panel's player card

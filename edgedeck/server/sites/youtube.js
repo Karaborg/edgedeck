@@ -42,6 +42,7 @@
     post({ kind: "comments", id: v, title: document.title.replace(/ - YouTube$/, ""), items: [], loading: true });
     setTimeout(() => { if (cur === v) load(v).catch(() => post({ kind: "comments", id: v, items: [], error: true })); }, 1200);
   }
+  window.__edgedeckResend = () => { cur = undefined; check(); };  // the site came back on the panel
   setInterval(check, 1500);
   check();
 })();

@@ -247,7 +247,12 @@ def _summary(i, d):
             "active": d["active"], "modes": [_public_mode(j, m) for j, m in enumerate(d["modes"])],
             "zones": [{"i": j, "name": z["name"], "leds": z["leds"]} for j, z in enumerate(d["zones"]) if z["leds"]],  # empty headers hidden
             "leds": len(d["colors"]), "colors": list(dict.fromkeys(_color(c) for c in shown))[:8],
-            "speed": sp, "bright": bright}
+            "speed": sp, "bright": bright,
+            # for the preview: the LEDs' colours in order (a few), and the effect's name
+            "preview": [_color(c) for c in (shown if shown else [0])][:16], "effect": mode["name"] if mode else "",
+            # an effect with its own colours (Rain, Color Shift...): how many, and which, so each can be picked
+            "slots": [_color(c) for c in (mode["colors"] if mode else [])] if mode and mode["flags"] & HAS_MODE_COLOR
+            and not mode["flags"] & HAS_PER_LED and mode["color_mode"] == CM_MODE and len(mode["colors"]) > 1 else []}
 
 
 def state():
@@ -327,7 +332,7 @@ def _effect_colors(m, c=None):
     return [base if i == 0 else _hue_shift(base, 150 * i) for i in range(n)]
 
 
-def apply(dev_i, mode_i=None, color=None, zone=None, speed=None, bright=None, devs=None):
+def apply(dev_i, mode_i=None, color=None, zone=None, speed=None, bright=None, devs=None, slot=None):
     devs = devs or _devices(force=True)
     if not 0 <= dev_i < len(devs):
         raise ValueError("that device isn't there any more")
@@ -358,6 +363,13 @@ def apply(dev_i, mode_i=None, color=None, zone=None, speed=None, bright=None, de
         _last_color["c"] = c
     if c is not None and m["flags"] & HAS_PER_LED:
         m["color_mode"] = CM_PER_LED
+    elif m["flags"] & HAS_MODE_COLOR and slot is not None and c is not None and 0 <= slot < max(len(m["colors"]), m["colors_min"]):
+        m["color_mode"] = CM_MODE  # one of an effect's colours (the first or the second of Rain...)
+        cols = list(m["colors"]) if any(m["colors"]) else _effect_colors(m)
+        while len(cols) < m["colors_min"]:
+            cols.append(cols[-1] if cols else c)
+        cols[slot] = c
+        m["colors"] = cols
     elif m["flags"] & HAS_MODE_COLOR and (c is not None or mi != d["active"] or not any(m["colors"])):
         m["color_mode"] = CM_MODE
         m["colors"] = _effect_colors(m, c)
@@ -459,7 +471,7 @@ def handle(action, payload, ctx):
             try:
                 apply(dev_i, _int(payload.get("mode"), "effect", 0, 255), payload.get("color"),
                       _int(payload.get("zone"), "zone", 0, 255), _int(payload.get("speed"), "speed"),
-                      _int(payload.get("bright"), "brightness"), devs=devs)
+                      _int(payload.get("bright"), "brightness"), devs=devs, slot=_int(payload.get("slot"), "colour", 0, 15))
             except ValueError as ex:
                 if len(targets) == 1:
                     raise

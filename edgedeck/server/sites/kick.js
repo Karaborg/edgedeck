@@ -33,6 +33,7 @@
       tick(); timer = setInterval(tick, 2000);
     } catch (e) { post({ kind: "none" }); }
   }
+  window.__edgedeckResend = () => { slug = undefined; check(); };  // the site came back on the panel
   setInterval(check, 1500);
   check();
 })();

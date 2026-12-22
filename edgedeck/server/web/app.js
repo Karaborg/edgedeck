@@ -669,8 +669,11 @@ function tickLyrics() {
     list.scrollTo({ top: el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
 }
 setInterval(tickLyrics, 400);
+// Comments and chat only while their site is up on the panel: leaving it takes them away (lyrics come back).
+function dropSiteFeed() { if (extra.site) { extra.site = null; syncExtraPage(false); renderExtra(); } }
 window.siteFeed = (name, d) => {
   if (!d || typeof d !== "object") return;
+  if (siteOpen !== name) return;
   if (d.kind === "none") {
     if (extra.site && extra.site.name === name) { extra.site = null; syncExtraPage(false); renderExtra(); }
     return;
@@ -924,7 +927,7 @@ let siteOpen = null;  // while a site is up, the panel doesn't go back home by i
 // The app's own ‹ Back closed the site. Plugins that are only a website (YouTube, Discord) go straight home
 // instead of showing their "Open" screen again.
 const SITE_ONLY = ["youtube", "discord", "kick"];
-window.siteClosed = () => { const was = siteOpen; siteOpen = null; if (was && SITE_ONLY.includes(openPlugin)) goHome(); };
+window.siteClosed = () => { const was = siteOpen; siteOpen = null; dropSiteFeed(); if (was && SITE_ONLY.includes(openPlugin)) goHome(); };
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
   siteOpen = site;
@@ -932,7 +935,7 @@ function openSite(pid, site) {
   window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, pause: CFG.site_leave === "pause", rect: { x: r.left, y: r.top, w: r.width, h: r.height },
     radius: parseFloat(css.borderTopLeftRadius) || 24, card: getComputedStyle(document.documentElement).getPropertyValue("--card-rgb").trim().replace(/\s/g, "") }));
 }
-function closeSite() { siteOpen = null; window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
+function closeSite() { siteOpen = null; dropSiteFeed(); window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
   closeSite();
   if (gridEditing) setGridEditing(false);
