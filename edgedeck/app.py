@@ -309,7 +309,9 @@ class EdgeDeck(Gtk.Application):
         "youtube": ("https://www.youtube.com/", "YouTube",
                     ("youtube.com", "youtu.be", "youtube-nocookie.com") + GOOGLE_SIGNIN),
         "discord": ("https://discord.com/app", "Discord", ("discord.com", "discordapp.com", "discord.gg")),
-        "kick": ("https://kick.com/", "Kick", ("kick.com",) + GOOGLE_SIGNIN),
+        # Following first: Kick's signed-in home page is a ~1 MB stream its servers sometimes take a minute or two to
+        # send; the Following page is half that and opens in seconds (and is what you came for)
+        "kick": ("https://kick.com/following", "Kick", ("kick.com",) + GOOGLE_SIGNIN),
     }
 
     def on_panel_message(self, ucm, value):
@@ -399,8 +401,26 @@ class EdgeDeck(Gtk.Application):
                                                          WebKit.UserScriptInjectionTime.END, None, None))
                 ucm.register_script_message_handler("edgedeckSite", None)
                 ucm.connect("script-message-received::edgedeckSite", lambda m, v, n=name: self.on_site_feed(n, v))
+            if os.environ.get("EDGEDECK_DEBUG_SITES"):  # (tests) every fetch/XHR with its time, in the log
+                ucm.add_script(WebKit.UserScript.new("""(() => { const t0 = performance.now(); const f = window.fetch;
+                  window.fetch = function (u, o) { const url = String(u && u.url || u).slice(0, 140), s = performance.now();
+                    console.log('FETCH start ' + url); return f.apply(this, arguments).then((r) => { console.log('FETCH ' + r.status + ' ' + Math.round(performance.now() - s) + 'ms ' + url); return r; },
+                    (e) => { console.log('FETCH FAIL ' + url + ' ' + e); throw e; }); };
+                  const o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { const url = String(u).slice(0, 140), s = performance.now();
+                    this.addEventListener('loadend', () => console.log('XHR ' + this.status + ' ' + Math.round(performance.now() - s) + 'ms ' + url)); return o.apply(this, arguments); };
+                  window.addEventListener('error', (e) => console.log('ERR ' + e.message));
+                  window.__parse = []; new MutationObserver((ms) => { const t = Math.round(performance.now());
+                    for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && window.__parse.length < 5000)
+                      window.__parse.push([t, n.tagName, String(n.src || n.href || n.id || n.className || '').slice(0, 100)]); })
+                    .observe(document, { childList: true, subtree: true });
+                  window.addEventListener('unhandledrejection', (e) => console.log('REJ ' + (e.reason && e.reason.message || e.reason)));
+                })()""", WebKit.UserContentInjectedFrames.TOP_FRAME, WebKit.UserScriptInjectionTime.START, None, None))
             view = WebKit.WebView(network_session=self.site_session, user_content_manager=ucm)
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
+            if os.environ.get("EDGEDECK_SITE_UA"):  # (tests) try another user agent
+                view.get_settings().set_user_agent(os.environ["EDGEDECK_SITE_UA"])
+            view.get_settings().set_enable_write_console_messages_to_stdout(bool(os.environ.get("EDGEDECK_DEBUG_SITES")))  # (tests)
+            view.get_settings().set_enable_developer_extras(bool(os.environ.get("EDGEDECK_DEBUG_SITES")))  # (tests) Web Inspector
             view.get_settings().set_media_playback_requires_user_gesture(not os.environ.get("EDGEDECK_SITE_FULL"))  # (tests: autoplay)
             view._hosts, view._name = hosts, name
             view.connect("decide-policy", self.on_site_policy)

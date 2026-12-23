@@ -181,8 +181,9 @@ last price (marked "as of …") and says why. Not investment advice.
 
 ## Kick
 
-Kick's own site over the middle of the panel: live streams, the channels you follow and their chat once you
-sign in on Kick's page. **‹ Back** goes straight to the main view; the stream goes on playing, or pauses, as
+Kick's own site over the middle of the panel, opening on **Following**: the channels you follow, who's live,
+and their chat once you sign in on Kick's page. (It starts there rather than on Kick's home page, which Kick's
+servers sometimes take a minute or two to send when you're signed in.) **‹ Back** goes straight to the main view; the stream goes on playing, or pauses, as
 Settings → Behaviour → *When you leave YouTube or another website on the panel* says.
 
 ## Leagues

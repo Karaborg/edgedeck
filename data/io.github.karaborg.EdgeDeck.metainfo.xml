@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.19.2" date="2026-12-23">
+      <description><p>Kick opens on Following, the channels you follow, which loads in seconds; Kick's signed-in home page could take a minute or two to arrive.</p></description>
+    </release>
     <release version="0.19.1" date="2026-12-23">
       <description><p>Websites on the panel are laid out as on a slightly wider screen again, so Kick keeps its chat beside the stream. A Full screen button on the site's bar shows the video over the whole panel; one tap brings the site back.</p></description>
     </release>
