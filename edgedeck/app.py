@@ -346,8 +346,8 @@ class EdgeDeck(Gtk.Application):
     .edgedeck-site .bar button:active { background: rgba(255,255,255,0.18); }
     .edgedeck-site .bar .title { color: rgba(238,241,246,0.55); font-weight: 600; letter-spacing: 2px; }
     .edgedeck-site .page { border-radius: 0 0 %(r2)dpx %(r2)dpx; margin: 0 6px 6px; }
-    .edgedeck-site.full { border-radius: 0; border: 0; background: #000; }
-    .edgedeck-site.full .page { border-radius: 0; margin: 0; }
+    .edgedeck-site.full { background: #000; }
+    .edgedeck-site.full .page { border-radius: %(r)dpx; margin: 0; }
     """
 
     def style_site(self, radius, card):
@@ -379,7 +379,7 @@ class EdgeDeck(Gtk.Application):
             self.site_title = Gtk.Label(hexpand=True)
             self.site_title.add_css_class("title")
             full = Gtk.Button(label="⛶  Full screen")
-            full.set_tooltip_text("The video over the whole panel; tap it to come back")
+            full.set_tooltip_text("The video fills the middle panel; tap it to come back")
             full.connect("clicked", lambda *a: self.video_full(True))
             bar.append(back); bar.append(stop); bar.append(self.site_title); bar.append(full); bar.append(reload_)
             self.site_bar = bar
@@ -556,8 +556,8 @@ class EdgeDeck(Gtk.Application):
       document.querySelectorAll('[data-edgedeck-up]').forEach((a) => a.removeAttribute('data-edgedeck-up')); })()"""
 
     def video_full(self, on):
-        """⛶: the page's video over the whole panel (EdgeDeck's own full screen: a site's own button hides
-        too quickly on a touch screen). A tap anywhere brings the site back."""
+        """⛶: the page's video fills the middle panel, without the bar (EdgeDeck's own full screen: a site's own
+        button hides too quickly on a touch screen, and would take the whole screen). A tap brings the site back."""
         name = getattr(self, "site_name", None)
         view = self.site_views.get(name) if name else None
         if not view:
@@ -575,24 +575,16 @@ class EdgeDeck(Gtk.Application):
                 except GLib.Error:
                     found = False
                 if not found:  # no video on this page: nothing to show full screen
-                    v.set_zoom_level(self.site_zoom(getattr(self, "site_geom", (0, 0, 1200, 0))[2]))
                     return
                 self.site_full = True
-                self.site_bar.set_visible(False)
-                self.site_box.set_margin_start(0); self.site_box.set_margin_top(0)
-                self.site_box.set_size_request(self.panel.get_width(), self.panel.get_height())
+                self.site_bar.set_visible(False)  # the video fills the middle panel; the rest of the panel stays
                 self.site_box.add_css_class("full")
-            view.set_zoom_level(1.0)
-            view.evaluate_javascript(self.FULL_JS, -1, None, None, None, done, None)
+            view.evaluate_javascript(self.FULL_JS, -1, None, None, None, done, None)  # (zoom unchanged: a wider page would widen the view)
         else:
             self.site_full = False
             view.evaluate_javascript(self.UNFULL_JS, -1, None, None, None, None, None)
             self.site_bar.set_visible(True)
             self.site_box.remove_css_class("full")
-            x, y, w, h = getattr(self, "site_geom", (0, 0, 800, 450))
-            self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
-            self.site_box.set_size_request(w, h)
-            view.set_zoom_level(self.site_zoom(w))
 
     def on_full_tap(self, gesture, n, x, y):
         if getattr(self, "site_full", False):

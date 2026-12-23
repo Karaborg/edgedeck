@@ -40,8 +40,9 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   panel, drawn by the app. Each site may only open its own pages (and its sign-in page); other links go to
   your normal browser. They get sound, but no camera, microphone, location or notifications. Pages are laid
   out a little zoomed out, as on a wider screen, so sites keep their full layout (Kick keeps its chat).
-  **⛶ Full screen** on the bar shows the page's video over the whole panel; tap it once to come back (a
-  site's own full-screen button hides too quickly to hit on a touch screen). Sign-ins stay
+  **⛶ Full screen** on the bar fills the middle of the panel with the page's video (no bar, no page around
+  it); the clock, buttons and the card beside it stay. Tap it once to come back. (A site's own full-screen
+  button hides too quickly to hit on a touch screen, and would take the whole screen.) Sign-ins stay
   between restarts. While one is open, the panel doesn't go back to its main view by itself.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under

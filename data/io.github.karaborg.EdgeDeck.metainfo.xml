@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.19.3" date="2026-12-23">
+      <description><p>Full screen on a website now fills the middle of the panel with the video, exactly 16:9, instead of the whole screen; the clock, buttons and the card beside it stay.</p></description>
+    </release>
     <release version="0.19.2" date="2026-12-23">
       <description><p>Kick opens on Following, the channels you follow, which loads in seconds; Kick's signed-in home page could take a minute or two to arrive.</p></description>
     </release>
