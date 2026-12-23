@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.19.5" date="2026-12-23">
+      <description><p>Kick's past broadcasts show their chat replay beside the player, following the video. While YouTube, Kick or Spotify is open on the panel, the media card shows that player first, not a video in your browser. Lyrics come up by themselves when a song starts in Spotify. The pump screen's CPU and GPU dial keeps updating after a restart without opening Cooling.</p></description>
+    </release>
     <release version="0.19.4" date="2026-12-23">
       <description><p>Kick's chat and YouTube's comments beside the player arrive within seconds even when the site's page is slow to load. A live stream in the media card shows LIVE instead of an endless length.</p></description>
     </release>

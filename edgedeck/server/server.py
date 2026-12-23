@@ -274,8 +274,22 @@ def mpris_props(player, *props):
     return vals + [None] * (len(props) - len(vals))
 
 
-def _pick_player():
-    """The player to show: one that's playing, else paused, else any; the current one wins a tie."""
+def _is_panel(name):
+    """A video playing in a website on the panel (YouTube, Kick): the panel's own WebKit, named after this app."""
+    n = name.lower()
+    return "karaborg.edgedeck" in n or n.startswith("org.mpris.mediaplayer2.webkit.instance")
+
+
+def _wanted(name, prefer):
+    return _is_panel(name) if prefer in PANEL_SITES else bool(prefer) and name.lower().startswith(f"org.mpris.mediaplayer2.{prefer}")
+
+
+PANEL_SITES = ("youtube", "kick")
+
+
+def _pick_player(prefer=""):
+    """The player to show: one that's playing, else paused, else any; the current one wins a tie. While a site
+    or Spotify is open on the panel, its player comes first, whatever your browser is doing."""
     out = busctl("list", "--json=short")
     try:
         players = [x["name"] for x in json.loads(out or "[]") if x.get("name", "").startswith("org.mpris.MediaPlayer2.")]
@@ -287,22 +301,27 @@ def _pick_player():
         status = mpris_prop(p, "PlaybackStatus")
         if status is None:
             continue
-        rank = {"Playing": 0, "Paused": 1}.get(status, 2) - (0.5 if p == _media["player"] else 0)
+        rank = {"Playing": 0, "Paused": 1}.get(status, 2) - (0.5 if p == _media["player"] else 0) - (10 if _wanted(p, prefer) else 0)
         if best is None or rank < best[0]:
             best = (rank, p)
     _media["player"] = best[1] if best else None
+    _media["prefer"] = prefer
 
 
-def media_state():
+def media_state(prefer=None):
     # Looking through every player costs a few programs per poll, so do it every few seconds, or when the
-    # one we show stops answering.
-    if not _media["player"] or time.time() - _media["players_t"] >= PLAYERS_EVERY:
-        _pick_player()
+    # one we show stops answering, or when the panel opened or left a site (so it switches at once).
+    if prefer is None:  # not from the panel's poll: keep what the panel last asked for
+        prefer = _media.get("prefer", "")
+    prefer = prefer if prefer in PANEL_SITES + ("spotify",) else ""
+    if (not _media["player"] or time.time() - _media["players_t"] >= PLAYERS_EVERY or prefer != _media.get("prefer", "")
+            or (prefer and not _wanted(_media["player"], prefer) and time.time() - _media["players_t"] >= 1.5)):
+        _pick_player(prefer)
     if not _media["player"]:
         return {"active": False}
     status, meta, pos = mpris_props(_media["player"], "PlaybackStatus", "Metadata", "Position")
     if status is None:  # it went away
-        _pick_player()
+        _pick_player(prefer)
         if not _media["player"]:
             return {"active": False}
         status, meta, pos = mpris_props(_media["player"], "PlaybackStatus", "Metadata", "Position")
@@ -325,7 +344,8 @@ def media_state():
     live = length > 7 * 86400
     if live:
         length = 0
-    return {"active": True, "app": player.replace("org.mpris.MediaPlayer2.", "").split(".")[0], "status": status,
+    app = "edgedeck" if _is_panel(player) else player.replace("org.mpris.MediaPlayer2.", "").split(".")[0]
+    return {"active": True, "app": app, "status": status,
             "title": g("xesam:title", ""), "artist": artist or "", "album": g("xesam:album", ""), "art": art_out,
             "length": length, "position": (pos or 0) / 1e6, "live": live}
 
@@ -555,7 +575,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(SAMPLER.data)
         if path == "/api/media":
             try:
-                return self.send_json(media_state())
+                return self.send_json(media_state((parse_qs(urlparse(self.path).query).get("prefer") or [""])[0]))
             except Exception:
                 return self.send_json({"active": False})
         if path == "/api/lyrics":

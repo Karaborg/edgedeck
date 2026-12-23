@@ -543,11 +543,19 @@ def _boot_reapply(ctx):
             except Exception:
                 pass
         for dev, choice in screens.items():
-            try:
-                screen(dev, choice)
-            except Exception:
-                pass
+            for _ in range(6):  # right after boot the cooler may not be there yet
+                try:
+                    screen(dev, choice)
+                    break
+                except Exception:
+                    time.sleep(10)
     threading.Thread(target=run, daemon=True).start()
+
+
+def start(ctx):
+    """When the service starts (not only when you open Cooling): speeds back on, and the pump screen's dial
+    running again, otherwise the screen keeps the last picture it got and the numbers look stuck."""
+    _boot_reapply(ctx)
 
 
 def state(ctx):

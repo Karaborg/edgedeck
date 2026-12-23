@@ -478,7 +478,7 @@ class EdgeDeck(Gtk.Application):
         clip = lambda v, n: str(v if isinstance(v, (str, int, float)) else "")[:n]
         out = {"kind": msg["kind"], "id": clip(msg.get("id"), 60), "title": clip(msg.get("title"), 200),
                "count": clip(msg.get("count"), 40), "viewers": clip(msg.get("viewers"), 12),
-               "loading": bool(msg.get("loading")), "error": bool(msg.get("error")), "off": bool(msg.get("off")), "items": []}
+               "loading": bool(msg.get("loading")), "error": bool(msg.get("error")), "off": bool(msg.get("off")), "replay": bool(msg.get("replay")), "items": []}
         for it in (msg.get("items") if isinstance(msg.get("items"), list) else [])[:60]:
             if isinstance(it, dict):
                 out["items"].append({k: clip(it.get(k), 2000 if k == "t" else 300) for k in ("a", "av", "t", "when", "likes", "replies", "u", "c", "id")})

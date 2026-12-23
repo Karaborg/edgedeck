@@ -209,7 +209,9 @@ let media = null, mediaAt = 0;
 
 async function pollMedia() {
   try {
-    const r = await fetch("/api/media", { cache: "no-store" });
+    // A site or Spotify open on the panel: its player first (not a video left in your browser).
+    const prefer = siteOpen === "youtube" || siteOpen === "kick" ? siteOpen : openPlugin === "spotify" ? "spotify" : "";
+    const r = await fetch("/api/media?prefer=" + prefer, { cache: "no-store" });
     media = await r.json();
     mediaAt = performance.now();
     renderMedia();
@@ -232,7 +234,7 @@ function renderMedia() {
   }
   card.classList.remove("idle");
   card.classList.toggle("playing", media.status === "Playing");
-  const app = APP_NAMES[media.app.toLowerCase()] || media.app;
+  const app = media.app === "edgedeck" ? (SITE_NAMES[siteOpen] || "EdgeDeck") : APP_NAMES[media.app.toLowerCase()] || media.app;
   set("m-app", `${app} · ${media.status === "Playing" ? "playing" : "paused"}`);
   set("m-title", media.title || "Unknown track");
   set("m-artist", [media.artist, media.album].filter(Boolean).join(" — ") || "");
@@ -640,7 +642,7 @@ function renderExtra() {
     if (extra.shownId !== d.id + (d.loading ? "l" : "")) { list.scrollTop = 0; extra.shownId = d.id + (d.loading ? "l" : ""); }
   } else if (k === "chat") {
     const d = extra.site, near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-    set("x-head", `Kick · Live chat${d.viewers ? " · 👁 " + Number(d.viewers).toLocaleString(LOCALE()) : ""}`);
+    set("x-head", d.replay ? "Kick · Chat replay" : `Kick · Live chat${d.viewers ? " · 👁 " + Number(d.viewers).toLocaleString(LOCALE()) : ""}`);
     set("x-title", d.title || "");
     list.innerHTML = d.items.length ? d.items.map((m) => `<div class="x-m"><b style="color:${okColor(m.c) || "var(--cpu)"}">${esc(m.u)}</b>${kickText(m.t)}</div>`).join("")
       : `<div class="muted">Waiting for messages…</div>`;
@@ -698,7 +700,8 @@ async function updateLyrics() {
     if (extra.lyrKey !== key) return;
     extra.lyr = L && !L.none && (Array.isArray(L.synced) || typeof L.plain === "string" || L.instrumental) ? L : null;
   } catch { extra.lyr = null; }
-  syncExtraPage(false);
+  // A new song while Spotify is open on the panel: its lyrics come up by themselves.
+  syncExtraPage(!!extra.lyr && !extra.site && openPlugin === "spotify");
   if (!extra.site) renderExtra();
 }
 
@@ -933,6 +936,7 @@ window.siteClosed = () => { const was = siteOpen; siteOpen = null; dropSiteFeed(
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
   siteOpen = site;
+  setTimeout(pollMedia, 400);  // its player in the card at once
   const r = $("cpager").getBoundingClientRect(), css = getComputedStyle($("cpager"));
   window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, pause: CFG.site_leave === "pause", rect: { x: r.left, y: r.top, w: r.width, h: r.height },
     radius: parseFloat(css.borderTopLeftRadius) || 24, card: getComputedStyle(document.documentElement).getPropertyValue("--card-rgb").trim().replace(/\s/g, "") }));
@@ -1073,7 +1077,7 @@ async function setupPlugins() {
 }
 function openPluginView(id, extra) {
   openPlugin = id;
-  setTimeout(() => { syncExtraPage(false); renderExtra(); }, 0);
+  setTimeout(() => { syncExtraPage(id === "spotify" && !!extra.lyr); renderExtra(); pollMedia(); }, 0);  // Spotify with a song on: its lyrics
   $("plug-x").hidden = !STOPPABLE.includes(id);
   $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html` + (extra ? "#" + encodeURIComponent(extra) : "");
   $("plug-home").hidden = true; $("plug-view").hidden = false;
