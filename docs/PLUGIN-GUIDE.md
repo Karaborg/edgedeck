@@ -44,6 +44,10 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   it); the clock, buttons and the card beside it stay. Tap it once to come back. (A site's own full-screen
   button hides too quickly to hit on a touch screen, and would take the whole screen.) Sign-ins stay
   between restarts. While one is open, the panel doesn't go back to its main view by itself.
+  **A quick look:** swipe up on the site's bar (or tap the little handle at its bottom) and the site slides
+  away while it keeps playing; the apps page is there to open anything, say Finance or Steam. The player
+  card and the chat beside it stay. Unless you pin what you opened, the site slides back after 20 seconds
+  untouched, or at once with **▾** at the top or a swipe down.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under
 `~/.var/app/io.github.karaborg.EdgeDeck/config/edgedeck/plugins/`, and never go into exported settings.

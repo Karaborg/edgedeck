@@ -329,6 +329,8 @@ class EdgeDeck(Gtk.Application):
                            radius=int(min(60, max(0, float(msg.get("radius") or 24)))), card=card)
         elif msg.get("type") == "site_close":
             self.close_site()
+        elif msg.get("type") == "site_peek":
+            self.peek_site(bool(msg.get("away")))
 
     def allowed_host(self, uri, hosts):
         try:
@@ -347,6 +349,9 @@ class EdgeDeck(Gtk.Application):
     .edgedeck-site .bar .title { color: rgba(238,241,246,0.55); font-weight: 600; letter-spacing: 2px; }
     .edgedeck-site .page { border-radius: 0 0 %(r2)dpx %(r2)dpx; margin: 0 6px 6px; }
     .edgedeck-site.full { background: #000; }
+    .edgedeck-site .lift { margin-bottom: 4px; }
+    .edgedeck-site .lift .pill { min-width: 84px; min-height: 6px; border-radius: 999px; background: rgba(238,241,246,0.5);
+                                 box-shadow: 0 0 6px rgba(0,0,0,0.6); }
     .edgedeck-site.full .page { border-radius: %(r)dpx; margin: 0; }
     """
 
@@ -384,14 +389,32 @@ class EdgeDeck(Gtk.Application):
             bar.append(back); bar.append(stop); bar.append(self.site_title); bar.append(full); bar.append(reload_)
             self.site_bar = bar
             self.site_stack = Gtk.Stack(vexpand=True)
+            # Swipe up (on the bar, or the little handle at the bottom): the site slides away and the panel's
+            # apps page is there for a quick look, while the site keeps playing underneath (see sitePeek in app.js).
+            lift = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.END)
+            lift.add_css_class("lift")
+            lift.set_size_request(220, 30)
+            pill = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.END, hexpand=True)
+            pill.add_css_class("pill")
+            lift.append(pill)
+            lift.set_tooltip_text("Swipe up for your apps; this keeps playing")
+            self.site_lift = lift
+            stack_ov = Gtk.Overlay(child=self.site_stack, vexpand=True)
+            stack_ov.add_overlay(lift)
+            for w_, tap_too in ((bar, False), (lift, True)):
+                self.add_lift_gesture(w_, tap_too)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.add_css_class("edgedeck-site")
             box.set_overflow(Gtk.Overflow.HIDDEN)  # clip to the rounded corners, like the panel's cards
             box.append(bar)
-            box.append(self.site_stack)
-            box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
-            self.site_box, self.site_views, self.site_name = box, {}, None
-            self.overlay.add_overlay(box)
+            box.append(stack_ov)
+            # the box slides up and away (and back) inside this
+            wrap = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_UP, transition_duration=260, reveal_child=True)
+            wrap.set_child(box)
+            wrap.set_halign(Gtk.Align.START); wrap.set_valign(Gtk.Align.START)
+            self.site_box, self.site_wrap, self.site_views, self.site_name = box, wrap, {}, None
+            self.site_peek = False
+            self.overlay.add_overlay(wrap)
         if name not in self.site_views:  # each site keeps its own page, so a video goes on where you left it
             ucm = WebKit.UserContentManager()
             feed = os.path.join(SERVER_SRC, "sites", name + ".js")  # comments / chat for the player card
@@ -443,8 +466,10 @@ class EdgeDeck(Gtk.Application):
         if getattr(self, "site_full", False):
             self.video_full(False)
         self.site_geom = (x, y, w, h)
-        self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
+        self.site_wrap.set_margin_start(x); self.site_wrap.set_margin_top(y)
         self.site_box.set_size_request(w, h)
+        self.site_peek = False
+        self.site_wrap.set_reveal_child(True)
         self.site_title.set_label(title.upper())
         # Laid out as if a little wider: below ~1300 px sites switch to narrow layouts (Kick hides its chat)
         self.site_views[name].set_zoom_level(self.site_zoom(w))
@@ -515,7 +540,7 @@ class EdgeDeck(Gtk.Application):
             popup.add_css_class("page"); popup.set_overflow(Gtk.Overflow.HIDDEN)
             box.append(popup)
             box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
-            box.set_margin_start(self.site_box.get_margin_start()); box.set_margin_top(self.site_box.get_margin_top())
+            box.set_margin_start(self.site_wrap.get_margin_start()); box.set_margin_top(self.site_wrap.get_margin_top())
             box.set_size_request(*self.site_box.get_size_request())
             self.overlay.add_overlay(box)
             popup._box = box
@@ -579,18 +604,45 @@ class EdgeDeck(Gtk.Application):
                     return
                 self.site_full = True
                 self.site_bar.set_visible(False)  # the video fills the middle panel; the rest of the panel stays
+                self.site_lift.set_visible(False)
                 self.site_box.add_css_class("full")
             view.evaluate_javascript(self.FULL_JS, -1, None, None, None, done, None)  # (zoom unchanged: a wider page would widen the view)
         else:
             self.site_full = False
             view.evaluate_javascript(self.UNFULL_JS, -1, None, None, None, None, None)
             self.site_bar.set_visible(True)
+            self.site_lift.set_visible(True)
             self.site_box.remove_css_class("full")
 
     def on_full_tap(self, gesture, n, x, y):
         if getattr(self, "site_full", False):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)  # the tap only leaves full screen
             self.video_full(False)
+
+    def add_lift_gesture(self, widget, tap_too):
+        """A swipe up on this (or a tap, for the handle) lifts the site away for a quick look at the panel."""
+        drag = Gtk.GestureDrag()
+        drag.connect("drag-end", lambda g, dx, dy: self.peek_site(True) if dy < -36 and abs(dy) > abs(dx) else None)
+        widget.add_controller(drag)
+        if tap_too:
+            tap = Gtk.GestureClick()
+            tap.connect("released", lambda *a: self.peek_site(True))
+            widget.add_controller(tap)
+
+    def peek_site(self, on):
+        """Slide the site up and away (it keeps playing; the panel shows its apps page for a quick look), or
+        back down. The panel decides when it comes back: a swipe down, its ▾ button, or a while untouched."""
+        if not getattr(self, "site_box", None) or not self.site_box.get_visible() or on == self.site_peek:
+            return
+        if on and getattr(self, "site_full", False):
+            self.video_full(False)
+        self.site_peek = on
+        self.site_wrap.set_reveal_child(not on)
+        if on:
+            title = (self.SITES.get(self.site_name) or ("", "", ""))[1]
+            self.panel_web.evaluate_javascript(f"window.sitePeek && sitePeek({json.dumps(title)})", -1, None, None, None, None, None)
+        elif self.site_name in self.site_views:
+            self.site_views[self.site_name].grab_focus()
 
     def stop_site(self):
         """✕: throw the site's page away, so nothing keeps playing; it starts fresh next time."""
@@ -607,6 +659,8 @@ class EdgeDeck(Gtk.Application):
             self.video_full(False)
         if getattr(self, "site_box", None) and self.site_box.get_visible():
             self.site_box.set_visible(False)
+            self.site_peek = False
+            self.site_wrap.set_reveal_child(True)
             if getattr(self, "site_pause", False):  # Settings → "When you leave a website": pause
                 for v in self.site_views.values():
                     v.evaluate_javascript("document.querySelectorAll('video, audio').forEach((m) => m.pause())",

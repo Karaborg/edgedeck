@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.20.0" date="2026-12-23">
+      <description><p>A quick look while a website is open: swipe up on its bar and the site slides away, still playing, so you can open another plugin or the apps page. It slides back after a while unless you pin what you opened, or at once with the button at the top or a swipe down; the player card and chat beside it stay.</p></description>
+    </release>
     <release version="0.19.6" date="2026-12-23">
       <description><p>While a website such as YouTube or Kick is open over the middle of the panel, popups show briefly over the card on the right instead of behind the video; one still up comes back in the middle when you leave the site.</p></description>
     </release>

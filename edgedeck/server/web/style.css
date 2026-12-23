@@ -509,6 +509,16 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .ctrack > .card[hidden] { display: none; }
 #cpager-dots { position: absolute; left: 0; right: 0; bottom: .7rem; z-index: 3; }
 #cpager-dots:empty { display: none; }
+/* a site lifted away for a quick look (sitePeek in app.js): this brings it back down */
+.peek-back { position: absolute; top: .9rem; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: .7rem;
+  padding: .7rem 1.6rem .8rem 1.3rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); color: #eef1f6; font: inherit; font-size: 1.3rem;
+  background: rgba(14,18,28,.88); box-shadow: 0 .6rem 2rem rgba(0,0,0,.45); overflow: hidden; touch-action: none; animation: peek-in .3s ease both; }
+.peek-back[hidden] { display: none; }
+.peek-back span { opacity: .7; }
+.peek-back i { position: absolute; left: 0; bottom: 0; height: .25rem; width: 100%; background: var(--accent, #60a5fa); opacity: .8;
+  transform-origin: left; transform: scaleX(var(--left, 1)); transition: transform 1s linear; }
+.cpager.pinned .peek-back i { opacity: 0; }
+@keyframes peek-in { from { opacity: 0; transform: translate(-50%, -1rem); } }
 #cpager-dots i { background: rgba(255,255,255,.28); }
 #cpager-dots i.on { width: 1.8rem; background: rgba(238,241,246,.9); }
 .sys-card { padding-bottom: 2.6rem; }

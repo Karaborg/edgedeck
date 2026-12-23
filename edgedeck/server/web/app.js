@@ -710,7 +710,7 @@ function placeBanners() {  // over the top of the middle panel on a wide strip, 
   // A little below the panel's top edge, not on it: a banner lined up with the edge looks stuck to it.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, pad = 1.4 * rem;
   let left = pad, width = innerWidth - 2 * pad, top = 2.2 * rem;
-  const wide = !matchMedia("(max-aspect-ratio: 13/5)").matches, aside = wide && !!siteOpen;
+  const wide = !matchMedia("(max-aspect-ratio: 13/5)").matches, aside = wide && !!siteOpen && !peek;
   // A website (a video) over the middle covers anything drawn there: then over the card on the right instead.
   document.documentElement.classList.toggle("bn-aside", aside);
   if (wide) {
@@ -943,8 +943,46 @@ let siteOpen = null;  // while a site is up, the panel doesn't go back home by i
 // instead of showing their "Open" screen again.
 const SITE_ONLY = ["youtube", "discord", "kick"];
 window.siteClosed = () => { const was = siteOpen; siteOpen = null; siteMoved(); dropSiteFeed(); if (was && SITE_ONLY.includes(openPlugin)) closePluginView(); };
+// A quick look: swiping the site up (on its bar or bottom handle, see app.py) slides it away while it keeps
+// playing, and the apps page is here to open anything. Nothing else changes: the player card and the chat
+// stay. Unless you pin what you opened, the site slides back down after a while untouched, or with ▾ / a
+// swipe down.
+const PEEK_MS = 20000;
+let peek = null;
+window.sitePeek = (title) => {
+  if (!siteOpen || peek) return;
+  peek = { site: siteOpen, plugin: openPlugin, page: cPage };
+  if (openPlugin) leavePluginView();
+  showCenterPage(CPAGES.length > 1 ? 1 : 0);
+  set("peek-name", String(title || SITE_NAMES[siteOpen] || "Back"));
+  $("peek-back").hidden = false;
+  lastTouch = Date.now();
+  placeBanners(); peekTick();
+};
+function endPeek() {
+  if (!peek) return;
+  const p = peek;
+  peek = null;
+  $("peek-back").hidden = true;
+  if (gridEditing) setGridEditing(false);
+  if (!$("sys-slot").hidden) closeSystemView();
+  if (openPlugin !== p.plugin) { if (openPlugin) leavePluginView(); if (p.plugin) openPluginView(p.plugin); }
+  setPinned(false);
+  showCenterPage(p.page);
+  window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_peek", away: false }));
+  siteMoved();
+}
+function peekTick() {
+  if (!peek) return;
+  const left = pinned ? 1 : Math.max(0, 1 - (Date.now() - lastTouch) / PEEK_MS);
+  $("peek-back").style.setProperty("--left", left.toFixed(3));
+  if (!pinned && left <= 0) endPeek();
+}
+setInterval(peekTick, 1000);
+$("peek-back").addEventListener("click", (e) => { e.stopPropagation(); endPeek(); });
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
+  if (peek) { peek = null; $("peek-back").hidden = true; }  // another site (or this one) from the quick look: it comes down
   siteOpen = site;
   siteMoved();
   setTimeout(pollMedia, 400);  // its player in the card at once
@@ -961,6 +999,7 @@ function siteMoved() {
 }
 function closeSite() { siteOpen = null; siteMoved(); dropSiteFeed(); window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
+  if (peek) { endPeek(); return; }  // a quick look ends back at the site, which isn't closed
   closeSite();
   if (gridEditing) setGridEditing(false);
   if (openPlugin) closePluginView();
@@ -1107,14 +1146,19 @@ function setPinned(on) {
   $("cpager").classList.toggle("pinned", on);
 }
 document.querySelectorAll("[data-pin]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); setPinned(!pinned); }));
-function closePluginView() {
+function leavePluginView() {  // just the middle: the card beside the player stays as it is
   setPinned(false);
   openPlugin = null;
   $("plug-x").hidden = true;
-  if (extra.site || PAGES.includes("extra")) { extra.site = null; syncExtraPage(false); }  // back to the player
   $("plug-frame").src = "about:blank";
   $("plug-view").hidden = true; $("plug-home").hidden = false;
   pollReminders();  // a reminder may have been added or removed
+}
+function closePluginView() {
+  // back to the player beside it (not during a quick look: the site's chat stays)
+  if (!peek && (extra.site || PAGES.includes("extra"))) { extra.site = null; syncExtraPage(false); }
+  leavePluginView();
+  if (peek) syncExtraPage(false);
 }
 $("plug-back").addEventListener("click", closePluginView);
 // ✕: stop it and leave (Spotify pauses; YouTube and Kick have their own ✕ on the site's bar, see app.py)
@@ -1150,11 +1194,13 @@ let cSwiped = false;
 (() => {
   const pager = $("cpager");
   let x0 = null, y0 = null;
-  pager.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; cSwiped = false; });
+  let top = false;
+  pager.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; cSwiped = false; top = e.clientY - pager.getBoundingClientRect().top < 140; });
   pager.addEventListener("pointerup", (e) => {
     if (x0 == null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0;
     x0 = null;
+    if (peek && top && dy > 50 && dy > Math.abs(dx) * 1.5) { cSwiped = true; endPeek(); setTimeout(() => { cSwiped = false; }, 50); return; }
     if (!openPlugin && !gridEditing && $("sys-slot").hidden && CPAGES.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       cSwiped = true; showCenterPage(cPage + (dx < 0 ? 1 : -1)); setTimeout(() => { cSwiped = false; }, 50);
     }
