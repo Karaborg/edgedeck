@@ -397,8 +397,9 @@ class EdgeDeck(Gtk.Application):
             feed = os.path.join(SERVER_SRC, "sites", name + ".js")  # comments / chat for the player card
             if name in self.FEEDS and os.path.isfile(feed):
                 with open(feed) as f:
+                    # at the start: it only uses the site's API, and a page that's slow to arrive mustn't hold the chat up
                     ucm.add_script(WebKit.UserScript.new(f.read(), WebKit.UserContentInjectedFrames.TOP_FRAME,
-                                                         WebKit.UserScriptInjectionTime.END, None, None))
+                                                         WebKit.UserScriptInjectionTime.START, None, None))
                 ucm.register_script_message_handler("edgedeckSite", None)
                 ucm.connect("script-message-received::edgedeckSite", lambda m, v, n=name: self.on_site_feed(n, v))
             if os.environ.get("EDGEDECK_DEBUG_SITES"):  # (tests) every fetch/XHR with its time, in the log

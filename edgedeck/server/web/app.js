@@ -244,7 +244,9 @@ function tickProgress() {
   if (!media || !media.active) return;
   let pos = media.position;
   if (media.status === "Playing") pos += (performance.now() - mediaAt) / 1000;
-  if (media.length > 0) {
+  if (media.live) {  // a live stream: no end, so no bar; how long you've been watching
+    $("m-bar").style.width = "100%"; set("m-len", "LIVE");
+  } else if (media.length > 0) {
     pos = Math.min(pos, media.length);
     $("m-bar").style.width = `${(pos / media.length) * 100}%`;
     set("m-len", fmtTime(media.length));

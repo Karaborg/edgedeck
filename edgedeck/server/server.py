@@ -320,9 +320,14 @@ def media_state():
     art = g("mpris:artUrl")
     _media["art"] = art
     art_out = (f"/api/art?v={abs(hash(art))}" if art.startswith("file://") else art) if art else None
+    # a live stream: browsers report "endless" (the largest number there is) or nothing as its length
+    length = (g("mpris:length", 0) or 0) / 1e6
+    live = length > 7 * 86400
+    if live:
+        length = 0
     return {"active": True, "app": player.replace("org.mpris.MediaPlayer2.", "").split(".")[0], "status": status,
             "title": g("xesam:title", ""), "artist": artist or "", "album": g("xesam:album", ""), "art": art_out,
-            "length": (g("mpris:length", 0) or 0) / 1e6, "position": (pos or 0) / 1e6}
+            "length": length, "position": (pos or 0) / 1e6, "live": live}
 
 
 # ---------- lyrics for what's playing (LRCLIB: free, open, no key) ----------

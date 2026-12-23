@@ -13,8 +13,12 @@
     headers: { "content-type": "application/json" }, body: JSON.stringify({ context: window.ytcfg.get("INNERTUBE_CONTEXT"), ...body }) }).then((r) => r.json());
   const text = (r) => (r && (r.simpleText || (r.runs || []).map((x) => x.text).join(""))) || "";
   let cur = null, seq = 0;
+  const ready = async () => {  // runs from the page's start: wait for YouTube's own settings
+    for (let i = 0; i < 80 && !(window.ytcfg && window.ytcfg.get && window.ytcfg.get("INNERTUBE_CONTEXT")); i++) await new Promise((r) => setTimeout(r, 250));
+  };
   async function load(v) {
     const n = ++seq;
+    await ready();
     const watch = await api({ videoId: v });
     const title = text(find(watch, "videoPrimaryInfoRenderer")[0]?.title) || document.title.replace(/ - YouTube$/, "");
     const sec = find(watch, "itemSectionRenderer").find((s) => s.sectionIdentifier === "comment-item-section");
