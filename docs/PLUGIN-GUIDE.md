@@ -38,7 +38,10 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
   open, the way the page reads them itself; EdgeDeck never posts, likes or writes anything.
 - **Websites on the panel:** Claude Code, YouTube and Discord show the real website over the middle of the
   panel, drawn by the app. Each site may only open its own pages (and its sign-in page); other links go to
-  your normal browser. They get sound, but no camera, microphone, location or notifications. Sign-ins stay
+  your normal browser. They get sound, but no camera, microphone, location or notifications. Pages are laid
+  out a little zoomed out, as on a wider screen, so sites keep their full layout (Kick keeps its chat).
+  **⛶ Full screen** on the bar shows the page's video over the whole panel; tap it once to come back (a
+  site's own full-screen button hides too quickly to hit on a touch screen). Sign-ins stay
   between restarts. While one is open, the panel doesn't go back to its main view by itself.
 
 Your passwords, keys and links stay on your computer, in the plugin's own folder under

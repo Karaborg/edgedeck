@@ -344,6 +344,8 @@ class EdgeDeck(Gtk.Application):
     .edgedeck-site .bar button:active { background: rgba(255,255,255,0.18); }
     .edgedeck-site .bar .title { color: rgba(238,241,246,0.55); font-weight: 600; letter-spacing: 2px; }
     .edgedeck-site .page { border-radius: 0 0 %(r2)dpx %(r2)dpx; margin: 0 6px 6px; }
+    .edgedeck-site.full { border-radius: 0; border: 0; background: #000; }
+    .edgedeck-site.full .page { border-radius: 0; margin: 0; }
     """
 
     def style_site(self, radius, card):
@@ -374,7 +376,11 @@ class EdgeDeck(Gtk.Application):
             reload_.connect("clicked", lambda *a: self.site_views[self.site_name].reload() if self.site_name else None)
             self.site_title = Gtk.Label(hexpand=True)
             self.site_title.add_css_class("title")
-            bar.append(back); bar.append(stop); bar.append(self.site_title); bar.append(reload_)
+            full = Gtk.Button(label="⛶  Full screen")
+            full.set_tooltip_text("The video over the whole panel; tap it to come back")
+            full.connect("clicked", lambda *a: self.video_full(True))
+            bar.append(back); bar.append(stop); bar.append(self.site_title); bar.append(full); bar.append(reload_)
+            self.site_bar = bar
             self.site_stack = Gtk.Stack(vexpand=True)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.add_css_class("edgedeck-site")
@@ -395,7 +401,7 @@ class EdgeDeck(Gtk.Application):
                 ucm.connect("script-message-received::edgedeckSite", lambda m, v, n=name: self.on_site_feed(n, v))
             view = WebKit.WebView(network_session=self.site_session, user_content_manager=ucm)
             view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS)
-            view.get_settings().set_media_playback_requires_user_gesture(True)
+            view.get_settings().set_media_playback_requires_user_gesture(not os.environ.get("EDGEDECK_SITE_FULL"))  # (tests: autoplay)
             view._hosts, view._name = hosts, name
             view.connect("decide-policy", self.on_site_policy)
             log = lambda *a: print("site:", *a, flush=True)
@@ -413,9 +419,20 @@ class EdgeDeck(Gtk.Application):
             if start.startswith(name + "=") and self.allowed_host(start.split("=", 1)[1], hosts):
                 url = start.split("=", 1)[1]
             view.load_uri(url)
+        if getattr(self, "site_full", False):
+            self.video_full(False)
+        self.site_geom = (x, y, w, h)
         self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
         self.site_box.set_size_request(w, h)
         self.site_title.set_label(title.upper())
+        # Laid out as if a little wider: below ~1300 px sites switch to narrow layouts (Kick hides its chat)
+        self.site_views[name].set_zoom_level(self.site_zoom(w))
+        if os.environ.get("EDGEDECK_SITE_FULL"):  # developer aid (tests): full screen after a few seconds
+            v = self.site_views[name]
+            GLib.timeout_add_seconds(max(1, int(os.environ["EDGEDECK_SITE_FULL"]) - 6), lambda: v.evaluate_javascript(
+                "document.querySelector('.ytp-large-play-button, [aria-label*=Play i]')?.click(); document.querySelector('video')?.play()",
+                -1, None, None, None, None, None) and False)
+            GLib.timeout_add_seconds(int(os.environ["EDGEDECK_SITE_FULL"]), lambda: self.video_full(True) and False)
         self.site_stack.set_visible_child_name(name)
         self.site_name = name
         self.site_box.set_visible(True)
@@ -491,6 +508,77 @@ class EdgeDeck(Gtk.Application):
         popup.connect("close", done)  # the sign-in finished and closed itself
         return popup
 
+    SITE_MIN_WIDTH = 1330  # CSS px a site page gets at least; the page is zoomed out to fit
+
+    def site_zoom(self, w):
+        return max(0.7, min(1.0, (w - 12) / self.SITE_MIN_WIDTH))
+
+    FULL_JS = """(() => {
+      const v = [...document.querySelectorAll('video')].filter((x) => x.readyState > 0 || x.src || x.currentSrc)
+        .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+      if (!v) return 'none';
+      let st = document.getElementById('edgedeck-full');
+      if (!st) { st = document.createElement('style'); st.id = 'edgedeck-full'; document.documentElement.appendChild(st); }
+      st.textContent = '[data-edgedeck-full]{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;' +
+        'max-width:none!important;max-height:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;' +
+        'transform:none!important;margin:0!important;visibility:visible!important;opacity:1!important}' +
+        // the players' own boxes clip their video (contain, transform, overflow): lifted while full screen
+        '[data-edgedeck-up]{contain:none!important;transform:none!important;filter:none!important;will-change:auto!important;' +
+        'overflow:visible!important;clip-path:none!important;z-index:2147483646!important;perspective:none!important}' +
+        'html.edgedeck-full,html.edgedeck-full body{overflow:hidden!important}';
+      for (let a = v.parentElement; a && a !== document.documentElement; a = a.parentElement) a.setAttribute('data-edgedeck-up', '1');
+      v.setAttribute('data-edgedeck-full', '1');
+      document.documentElement.classList.add('edgedeck-full');
+      return 'ok';
+    })()"""
+    UNFULL_JS = """(() => { document.getElementById('edgedeck-full')?.remove(); document.documentElement.classList.remove('edgedeck-full');
+      document.querySelectorAll('[data-edgedeck-full]').forEach((v) => v.removeAttribute('data-edgedeck-full'));
+      document.querySelectorAll('[data-edgedeck-up]').forEach((a) => a.removeAttribute('data-edgedeck-up')); })()"""
+
+    def video_full(self, on):
+        """⛶: the page's video over the whole panel (EdgeDeck's own full screen: a site's own button hides
+        too quickly on a touch screen). A tap anywhere brings the site back."""
+        name = getattr(self, "site_name", None)
+        view = self.site_views.get(name) if name else None
+        if not view:
+            return
+        if not getattr(self, "site_tap", None):
+            tap = Gtk.GestureClick()
+            tap.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+            tap.connect("pressed", self.on_full_tap)
+            self.site_box.add_controller(tap)
+            self.site_tap = tap
+        if on:
+            def done(v, res, *_):
+                try:
+                    found = v.evaluate_javascript_finish(res).to_string() == "ok"
+                except GLib.Error:
+                    found = False
+                if not found:  # no video on this page: nothing to show full screen
+                    v.set_zoom_level(self.site_zoom(getattr(self, "site_geom", (0, 0, 1200, 0))[2]))
+                    return
+                self.site_full = True
+                self.site_bar.set_visible(False)
+                self.site_box.set_margin_start(0); self.site_box.set_margin_top(0)
+                self.site_box.set_size_request(self.panel.get_width(), self.panel.get_height())
+                self.site_box.add_css_class("full")
+            view.set_zoom_level(1.0)
+            view.evaluate_javascript(self.FULL_JS, -1, None, None, None, done, None)
+        else:
+            self.site_full = False
+            view.evaluate_javascript(self.UNFULL_JS, -1, None, None, None, None, None)
+            self.site_bar.set_visible(True)
+            self.site_box.remove_css_class("full")
+            x, y, w, h = getattr(self, "site_geom", (0, 0, 800, 450))
+            self.site_box.set_margin_start(x); self.site_box.set_margin_top(y)
+            self.site_box.set_size_request(w, h)
+            view.set_zoom_level(self.site_zoom(w))
+
+    def on_full_tap(self, gesture, n, x, y):
+        if getattr(self, "site_full", False):
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)  # the tap only leaves full screen
+            self.video_full(False)
+
     def stop_site(self):
         """✕: throw the site's page away, so nothing keeps playing; it starts fresh next time."""
         name = getattr(self, "site_name", None)
@@ -502,6 +590,8 @@ class EdgeDeck(Gtk.Application):
         self.site_name = None
 
     def close_site(self):
+        if getattr(self, "site_full", False):
+            self.video_full(False)
         if getattr(self, "site_box", None) and self.site_box.get_visible():
             self.site_box.set_visible(False)
             if getattr(self, "site_pause", False):  # Settings → "When you leave a website": pause
