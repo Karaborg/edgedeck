@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.19.6" date="2026-12-23">
+      <description><p>While a website such as YouTube or Kick is open over the middle of the panel, popups show briefly over the card on the right instead of behind the video; one still up comes back in the middle when you leave the site.</p></description>
+    </release>
     <release version="0.19.5" date="2026-12-23">
       <description><p>Kick's past broadcasts show their chat replay beside the player, following the video. While YouTube, Kick or Spotify is open on the panel, the media card shows that player first, not a video in your browser. Lyrics come up by themselves when a song starts in Spotify. The pump screen's CPU and GPU dial keeps updating after a restart without opening Cooling.</p></description>
     </release>

@@ -710,9 +710,12 @@ function placeBanners() {  // over the top of the middle panel on a wide strip, 
   // A little below the panel's top edge, not on it: a banner lined up with the edge looks stuck to it.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, pad = 1.4 * rem;
   let left = pad, width = innerWidth - 2 * pad, top = 2.2 * rem;
-  if (!matchMedia("(max-aspect-ratio: 13/5)").matches) {
-    const r = $("cpager").getBoundingClientRect();
-    left = r.left + pad; width = r.width - 2 * pad; top = r.top + 2.6 * rem;
+  const wide = !matchMedia("(max-aspect-ratio: 13/5)").matches, aside = wide && !!siteOpen;
+  // A website (a video) over the middle covers anything drawn there: then over the card on the right instead.
+  document.documentElement.classList.toggle("bn-aside", aside);
+  if (wide) {
+    const r = (aside ? document.querySelector(".side") : $("cpager")).getBoundingClientRect(), p = aside ? 0.8 * rem : pad;
+    left = r.left + p; width = r.width - 2 * p; top = r.top + (aside ? 1.2 : 2.6) * rem;
   }
   const max = 96 * rem;
   if (width > max) { left += (width - max) / 2; width = max; }
@@ -731,6 +734,9 @@ function showBanner(el) {
   el.hidden = false;
   if (fresh) post("/api/chime", {}).catch(() => {});  // the service plays it (and skips it if sound is off)
 }
+// Beside a website it only drops by: gone after a few seconds, back in the middle once you leave the site.
+const ASIDE_MS = 8000;
+let asideQuiet = "", asideT = 0;
 function hideBanner(el) {
   if (el.hidden || el._hiding) return;  // already going: polls asking again mustn't restart it
   const box = el.querySelector(".alert-box");
@@ -873,8 +879,12 @@ async function pollAlerts() {
   if (!$("alert").hidden || !$("power").hidden) { hideBanner(box); return; }  // the low-battery popup goes first
   const a = list[0];
   if (!a) { hideBanner(box); notifyNow = null; return; }
+  const key = a.plugin + "|" + a.id;
+  if (siteOpen && asideQuiet === key) return;  // already dropped by beside the site
   if (notifyNow && notifyNow.plugin === a.plugin && notifyNow.id === a.id && !box.hidden && !box.classList.contains("leaving")) return;
   notifyNow = a;
+  clearTimeout(asideT);
+  if (siteOpen) asideT = setTimeout(() => { if (siteOpen) { asideQuiet = key; hideBanner(box); } }, ASIDE_MS);
   box.querySelector(".alert-box").style.setProperty("--accent-n", a.accent || "#60a5fa");
   $("notify-icon").textContent = a.icon || "🔔";
   $("notify-from").textContent = a.plugin_name || "";
@@ -932,16 +942,24 @@ let siteOpen = null;  // while a site is up, the panel doesn't go back home by i
 // The app's own ‹ Back closed the site. Plugins that are only a website (YouTube, Discord) go straight home
 // instead of showing their "Open" screen again.
 const SITE_ONLY = ["youtube", "discord", "kick"];
-window.siteClosed = () => { const was = siteOpen; siteOpen = null; dropSiteFeed(); if (was && SITE_ONLY.includes(openPlugin)) closePluginView(); };
+window.siteClosed = () => { const was = siteOpen; siteOpen = null; siteMoved(); dropSiteFeed(); if (was && SITE_ONLY.includes(openPlugin)) closePluginView(); };
 function openSite(pid, site) {
   if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
   siteOpen = site;
+  siteMoved();
   setTimeout(pollMedia, 400);  // its player in the card at once
   const r = $("cpager").getBoundingClientRect(), css = getComputedStyle($("cpager"));
   window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "site", site, pause: CFG.site_leave === "pause", rect: { x: r.left, y: r.top, w: r.width, h: r.height },
     radius: parseFloat(css.borderTopLeftRadius) || 24, card: getComputedStyle(document.documentElement).getPropertyValue("--card-rgb").trim().replace(/\s/g, "") }));
 }
-function closeSite() { siteOpen = null; dropSiteFeed(); window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
+// Banners up go where they can be seen; one that dropped by beside a site comes back once it's closed.
+function siteMoved() {
+  clearTimeout(asideT);
+  if (!siteOpen) asideQuiet = "";
+  else if (notifyNow && !$("notify").hidden) { const key = notifyNow.plugin + "|" + notifyNow.id; asideT = setTimeout(() => { if (siteOpen) { asideQuiet = key; hideBanner($("notify")); } }, ASIDE_MS); }
+  placeBanners(); setTimeout(pollAlerts, 200);
+}
+function closeSite() { siteOpen = null; siteMoved(); dropSiteFeed(); window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify({ type: "site_close" })); }
 function goHome() {
   closeSite();
   if (gridEditing) setGridEditing(false);

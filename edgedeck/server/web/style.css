@@ -632,6 +632,15 @@ body.see-through .chip, body.see-through .w-day, body.see-through .act, body.see
 .banner .alert-close { width: 3.8rem; height: 3.8rem; font-size: 1.5rem; border-radius: 1.2rem; }
 .banner .notify.alert-box, .notify .alert-box { background: rgba(12,16,26,.94); }
 #alert .alert-box { background: rgba(26,12,14,.94); }
+/* beside a website: the narrower card on the right, the text above its buttons */
+.bn-aside .banner .alert-box { flex-wrap: wrap; gap: .8rem 1rem; padding: 1rem 1rem 1.4rem 1.2rem; border-radius: 1.6rem; }
+.bn-aside .banner .alert-text { flex: 1 1 0; min-width: 0; }
+.bn-aside .banner .alert-text b { font-size: 1.5rem; }
+.bn-aside .banner .alert-text span { font-size: 1.2rem; }
+.bn-aside .banner .notify-icon { font-size: 2.6rem; }
+.bn-aside .banner .alert-icon, .bn-aside .banner .alert-close { width: 3.2rem; height: 3.2rem; }
+.bn-aside .banner .notify-actions { order: 5; flex-basis: 100%; flex-wrap: wrap; }
+.bn-aside .banner .notify-actions:empty { display: none; }
 .banner .grab { position: absolute; left: 50%; bottom: .5rem; width: 4rem; height: .4rem; margin-left: -2rem; border-radius: 1rem; background: rgba(238,241,246,.28); }
 
 /* next reminders, to the right of the clock */
