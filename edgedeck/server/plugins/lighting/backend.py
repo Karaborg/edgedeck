@@ -279,7 +279,10 @@ def state():
     for x in out:  # two RAM sticks of the same kind: "… 1" and "… 2"
         if names.count(x["name"]) > 1:
             x["name"] += f" {sum(1 for y in out[:out.index(x) + 1] if y['name'].startswith(x['name']))}"
-    return {"online": True, "devices": out, "profiles": profiles, "rescan": _conn["server"] >= 5}
+    book = _load("profiles.json") if _mem["dir"] else {}
+    mine = list(book.get("profiles") or {}) if isinstance(book.get("profiles"), dict) else []
+    return {"online": True, "devices": out, "profiles": mine + [p for p in profiles if p not in mine], "mine": mine,
+            "active_profile": book.get("active"), "rescan": _conn["server"] >= 5}
 
 
 def _profiles(s, proto):
@@ -485,18 +488,26 @@ def _keys(devs):
     return out
 
 
-def _mem_path():
-    return os.path.join(_mem["dir"], "remembered.json") if _mem["dir"] else None
+def _mem_path(name="remembered.json"):
+    return os.path.join(_mem["dir"], name) if _mem["dir"] else None
 
 
-def _load():
-    p = _mem_path()
+def _load(name="remembered.json"):
+    p = _mem_path(name)
     try:
         with open(p) as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError, TypeError):
         return {}
+
+
+def _write(data, name="remembered.json"):
+    p = _mem_path(name)
+    tmp = p + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, p)
 
 
 def _snap(d):
@@ -519,11 +530,7 @@ def _remember(dev_is=None):
         for i, d in enumerate(devs):
             if (dev_is is None or i in dev_is) and 0 <= d["active"] < len(d["modes"]):
                 data[keys[i]] = _snap(d)
-        p = _mem_path()
-        tmp = p + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, p)
+        _write(data)
 
 
 def _restore_one(dev_i, d, snap):
@@ -554,9 +561,9 @@ def _restore_one(dev_i, d, snap):
     return True
 
 
-def _restore(devs=None, only=None):
+def _restore(devs=None, only=None, data=None):
     """Set the remembered effect again on the devices OpenRGB has now (only: those keys). Returns how many."""
-    data = _load()
+    data = _load() if data is None else data
     if not data:
         return 0
     devs = devs or _devices(force=True)
@@ -569,6 +576,66 @@ def _restore(devs=None, only=None):
                 pass
     _cache["at"] = 0
     return done
+
+
+# ---------- profiles (kept by EdgeDeck: OpenRGB's own can't be saved from another program) ----------
+def _profile_name(name):
+    name = " ".join(str(name or "").split())[:40]
+    if not name:
+        raise ValueError("give the profile a name")
+    return name
+
+
+def save_profile(name=None):
+    """Store how every light looks now: in the profile (the one in use, or a new one), as what EdgeDeck sets
+    at every start, and in the devices that can keep it themselves (it then stays even without EdgeDeck)."""
+    devs = _devices(force=True)
+    keys = _keys(devs)
+    snaps = {k: _snap(d) for k, d in zip(keys, devs) if 0 <= d["active"] < len(d["modes"])}
+    with _mem_lock:
+        book = _load("profiles.json")
+        lst = book.get("profiles") if isinstance(book.get("profiles"), dict) else {}
+        name = _profile_name(name or book.get("active") or "Default")
+        if name not in lst and len(lst) >= 30:
+            raise ValueError("that's a lot of profiles: delete one first")
+        lst[name] = snaps
+        _write({"profiles": lst, "active": name}, "profiles.json")
+        _write(snaps)
+    stored = 0
+    for i, d in enumerate(devs):
+        m = d["modes"][d["active"]] if 0 <= d["active"] < len(d["modes"]) else None
+        if m and m["flags"] & MANUAL_SAVE:
+            try:
+                save(i)
+                stored += 1
+            except (ValueError, Offline):
+                pass
+    return name, stored
+
+
+def use_profile(name):
+    """Profiles saved here are set by EdgeDeck; others are OpenRGB's own (loaded by OpenRGB)."""
+    book = _load("profiles.json")
+    lst = book.get("profiles") if isinstance(book.get("profiles"), dict) else {}
+    if name in lst:
+        _restore(data=lst[name])
+        with _mem_lock:
+            _write({"profiles": lst, "active": name}, "profiles.json")
+            _write(lst[name])
+        return
+    load_profile(name)
+    time.sleep(0.4)
+    _remember()
+
+
+def delete_profile(name):
+    with _mem_lock:
+        book = _load("profiles.json")
+        lst = book.get("profiles") if isinstance(book.get("profiles"), dict) else {}
+        if name not in lst:
+            raise ValueError("only profiles saved in EdgeDeck can be deleted here")
+        del lst[name]
+        _write({"profiles": lst, "active": book.get("active") if book.get("active") != name else None}, "profiles.json")
 
 
 def rescan():
@@ -739,13 +806,19 @@ def handle(action, payload, ctx):
                     pass
         _remember()
         return state()
-    if action == "save":
-        save(_int(payload.get("device"), "device", 0, 63))
+    if action == "save":  # everything as it is now: into the profile (a new one when named), the start, the devices
+        name, stored = save_profile(payload.get("name"))
+        st = state()
+        st["note"] = f"Saved in “{name}”: EdgeDeck sets it at every start" + (f", and {stored} device(s) keep it themselves." if stored else ".")
+        return st
+    if action == "delete_profile":
+        delete_profile(payload.get("name"))
         return state()
     if action == "profile":
-        load_profile(payload.get("name"))
-        time.sleep(0.4)
-        _remember()
+        name = payload.get("name")
+        if not isinstance(name, str) or not 0 < len(name) <= 200:
+            raise ValueError("pick a profile")
+        use_profile(name)
         return state()
     if action == "rescan":
         n = rescan()

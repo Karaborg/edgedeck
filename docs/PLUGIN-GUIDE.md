@@ -191,6 +191,13 @@ and their chat once you sign in on Kick's page. (It starts there rather than on 
 servers sometimes take a minute or two to send when you're signed in.) **‹ Back** goes straight to the main view; the stream goes on playing, or pauses, as
 Settings → Behaviour → *When you leave YouTube or another website on the panel* says.
 
+## Game stats
+
+Match history, ranks and stats for Valorant (and League, CS2, Fortnite…) on **Blitz** or **Tracker.gg**,
+their own sites over the middle of the panel. Sign in with Riot there to see your own profile. The last one
+you used is marked, and it can open right away next time. (Blitz's desktop app with its in-game overlay is
+Windows only; its website has the same stats.)
+
 ## Leagues
 
 ![Leagues plugin](images/plugins/leagues.webp)
@@ -216,12 +223,18 @@ EdgeDeck talks to OpenRGB's SDK server on this computer and never touches the ha
 - **Effects** from each device (Static, Breathing, Rainbow, Rain…), a **colour** from the swatches or the hue
   slider (while an effect with its own colours runs, the colour recolours that effect; effects with two
   colours, like Rain, show **1** and **2** to pick which one you're setting), **brightness** and **speed** when the effect has them, and a **part** of the device (a zone).
-- **OpenRGB profiles** you saved in OpenRGB, one tap each. **Lights off** turns everything off.
-- **Keep after restart** stores the effect in the device itself, on devices that can.
+- **Save** keeps every light as it is now: in the profile in use (*Default* at first), as what EdgeDeck sets
+  at every start, and in the devices that can store it themselves (then it stays even without EdgeDeck).
+  **+ New profile** saves it under a new name. **Profiles** load with one tap (yours, and OpenRGB's own);
+  ✕ on the one in use, tapped twice, deletes it. **Lights off** turns everything off.
+- **Your colours stay.** Many devices (most Logitech mice, pads and headsets) can't store a colour. EdgeDeck
+  remembers what you last set on each one (by its name, maker and serial) and sets it again when OpenRGB
+  starts, when the device shows up, and after a receiver is plugged into another port: it asks OpenRGB to look
+  for devices again by itself. **Look for devices again** does it by hand (OpenRGB 1.0 or later).
+- **Solaar** set to control a light too (*LED Control* on)? The page says so: the two overwrite each other.
 
 Setup: install OpenRGB, then start its SDK server (in OpenRGB: *SDK Server → Start Server*, or the
-**Start OpenRGB** button). To have it ready after every restart, turn on *Start at login*, *Start minimized*
-and *Start server* in OpenRGB's settings. A device missing means OpenRGB can't reach it yet: it needs its
+**Start OpenRGB** button). Once you've set a colour here, EdgeDeck starts OpenRGB by itself at login. A device missing means OpenRGB can't reach it yet: it needs its
 udev rules (and for RAM, the SMBus `i2c` access); see OpenRGB's Linux setup page.
 
 ## Notifications
@@ -307,8 +320,9 @@ It uses Spotify's own Web API with **your own free Spotify app**, so nobody else
    browser. EdgeDeck never sees your password and has no client secret (it signs in with PKCE).
 
 The sign-in stays in the plugin's folder (0600). Controlling playback needs Spotify **Premium** (Spotify's
-rule). Spotify plays on one of your Spotify apps: if none is open, EdgeDeck starts the Spotify app on this
-computer in the background (minimized, on KDE Plasma) and plays there. Tap the device line under the player
+rule). A song you start plays on **this computer**: the Spotify app here, started in the background if it
+isn't open (minimized, on KDE Plasma), even when your phone or a TV is listed too. Once you move the music
+elsewhere yourself, it stays there while it plays. Tap the device line under the player
 to move the music to your phone or a speaker, or to start Spotify on this computer yourself.
 
 ## Steam

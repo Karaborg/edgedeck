@@ -62,6 +62,7 @@ b { font-weight: 600; }
   filter: brightness(.72) saturate(1.1); opacity: 0; transition: opacity 1s;
 }
 .bg.has-img .bg-img { opacity: 1; }
+.bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; pointer-events: none; }
 .bg.has-img .aurora { opacity: 0; }
 /* with a background image the cards are a little more see-through, still dark enough for text */
 .grain {

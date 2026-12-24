@@ -312,6 +312,9 @@ class EdgeDeck(Gtk.Application):
         # Following first: Kick's signed-in home page is a ~1 MB stream its servers sometimes take a minute or two to
         # send; the Following page is half that and opens in seconds (and is what you came for)
         "kick": ("https://kick.com/following", "Kick", ("kick.com",) + GOOGLE_SIGNIN),
+        # game stats (Valorant, League, CS2...): the trackers' own sites; Riot's sign-in links your account
+        "blitz": ("https://blitz.gg/valorant", "Blitz", ("blitz.gg", "riotgames.com") + GOOGLE_SIGNIN),
+        "tracker": ("https://tracker.gg/valorant", "Tracker.gg", ("tracker.gg", "riotgames.com") + GOOGLE_SIGNIN),
     }
 
     def on_panel_message(self, ucm, value):

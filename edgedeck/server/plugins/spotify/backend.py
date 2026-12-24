@@ -393,27 +393,40 @@ def _devices(ctx):
     return api(ctx, "GET", "/me/player/devices").get("devices") or []
 
 
+_chosen = {"id": None}  # a device picked by hand on the panel (a phone, a speaker): kept while it plays
+
+
+def _local(devs):
+    """The Spotify app on this computer, as Spotify lists it (it's named after the computer)."""
+    name = socket.gethostname().lower()
+    return next((d for d in devs if d.get("type") == "Computer" and (d.get("name") or "").lower() == name), None)
+
+
 def _device(ctx, want=None):
-    """The device to play on: the one asked for, the active one, any one Spotify lists, or else the Spotify
-    app on this computer, started for it (it shows up as a device a few seconds after it opens)."""
+    """The device to play on: the one asked for; one you picked by hand while it still plays; else the Spotify
+    app on this computer, started in the background for it (it shows up a few seconds after it opens). Only when
+    there's no Spotify app here: the active device, or any one Spotify lists."""
     if want:
         return want
     devs = _devices(ctx)
+    picked = next((d for d in devs if d.get("id") == _chosen["id"] and d.get("is_active")), None)
+    if picked:
+        return None
+    here = _local(devs)
+    if here:
+        return here.get("id")
+    if _launch_local():
+        for _ in range(30):
+            time.sleep(1)
+            here = _local(_devices(ctx))
+            if here:
+                return here.get("id")
+        raise ValueError("Spotify is starting on this computer; sign in there if it asks, then try again")
     if any(d.get("is_active") for d in devs):
         return None
     if not devs:
-        if not _launch_local():
-            raise ValueError("open Spotify on a device (this computer, your phone, a speaker) first")
-        for _ in range(30):
-            time.sleep(1)
-            devs = _devices(ctx)
-            if devs:
-                break
-        else:
-            raise ValueError("Spotify is starting on this computer; sign in there if it asks, then try again")
-    local = socket.gethostname().lower()
-    mine = [d for d in devs if d.get("type") == "Computer" and (d.get("name") or "").lower() == local]
-    return (mine or [d for d in devs if d.get("type") == "Computer"] or devs)[0].get("id")
+        raise ValueError("open Spotify on a device (this computer, your phone, a speaker) first")
+    return ([d for d in devs if d.get("type") == "Computer"] or devs)[0].get("id")
 
 
 def handle(action, payload, ctx):
@@ -513,6 +526,7 @@ def handle(action, payload, ctx):
             api(ctx, "PUT", "/me/player/repeat", None, {"state": v})
         elif cmd == "transfer" and isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", v):
             api(ctx, "PUT", "/me/player", {"device_ids": [v], "play": True})
+            _chosen["id"] = v
         else:
             raise ValueError("unknown control")
         time.sleep(0.3)

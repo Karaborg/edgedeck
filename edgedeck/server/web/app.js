@@ -609,7 +609,7 @@ function showSidePage(i) {
 // Comments and chat come from the YouTube / Kick page open on the panel (see server/sites/), lyrics from the
 // service (/api/lyrics, LRCLIB). The page shows up by itself and goes away when there's nothing to show.
 const extra = { site: null, lyr: null, lyrKey: "", line: -1 };
-const SITE_NAMES = { youtube: "YouTube", kick: "Kick" };
+const SITE_NAMES = { youtube: "YouTube", kick: "Kick", blitz: "Blitz", tracker: "Tracker.gg" };
 function extraKind() {
   if (CFG.side_extra === false) return null;
   if (extra.site) return extra.site.kind;
@@ -937,7 +937,7 @@ $("sys-back").addEventListener("click", closeSystemView);
 $("cpager-dots").addEventListener("click", () => { if (CPAGES.length > 1) showCenterPage(cPage === 0 ? 1 : 0); });
 // A real website over the middle of the panel, drawn by the app (not in the page): only sites the app
 // knows, and only for the plugin they belong to.
-const SITE_OF = { claude: "claude", youtube: "youtube", discord: "discord", kick: "kick" };
+const SITE_OF = { claude: "claude", youtube: "youtube", discord: "discord", kick: "kick", gamestats: ["blitz", "tracker"] };
 let siteOpen = null;  // while a site is up, the panel doesn't go back home by itself (a video, a chat)
 // The app's own ‹ Back closed the site. Plugins that are only a website (YouTube, Discord) go straight home
 // instead of showing their "Open" screen again.
@@ -981,7 +981,7 @@ function peekTick() {
 setInterval(peekTick, 1000);
 $("peek-back").addEventListener("click", (e) => { e.stopPropagation(); endPeek(); });
 function openSite(pid, site) {
-  if (SITE_OF[pid] !== site || !window.webkit?.messageHandlers?.edgedeck) return;
+  if (![].concat(SITE_OF[pid] || []).includes(site) || !window.webkit?.messageHandlers?.edgedeck) return;
   if (peek) { peek = null; $("peek-back").hidden = true; }  // another site (or this one) from the quick look: it comes down
   siteOpen = site;
   siteMoved();
@@ -1244,7 +1244,8 @@ document.addEventListener("pointermove", () => {
   document.documentElement.style.setProperty("--card-a", alpha);
   document.body.classList.toggle("see-through", alpha < 0.45);
   if (CFG.card_blur) document.body.classList.add("blur");
-  if (CFG.background_image) {
+  if (CFG.background_wallpaper) showWallpaper(CFG.background_wallpaper);
+  else if (CFG.background_image) {
     const im = new Image();
     im.onload = () => { $("bg-img").style.backgroundImage = `url("${im.src}")`; document.querySelector(".bg").classList.add("has-img"); document.body.classList.add("has-img"); };
     im.src = /^https?:/.test(CFG.background_image) ? CFG.background_image : "/api/background";
@@ -1264,3 +1265,28 @@ document.addEventListener("pointermove", () => {
   // reload once a day so a page left open for weeks stays fresh
   setTimeout(() => location.reload(), 24 * 3600 * 1000);
 })();
+
+// A Wallpaper Engine wallpaper behind everything: a video loops muted, a web one runs in a locked frame
+// (its own origin, no access to EdgeDeck), a scene shows its preview (it needs Wallpaper Engine itself).
+async function showWallpaper(id) {
+  let w;
+  try { w = ((await fetch("/api/wallpapers").then((r) => r.json())).items || []).find((x) => x.id === id); } catch (e) { return; }
+  if (!w) return;
+  const box = $("bg-img"), url = (rel) => `/api/wallpaper/${encodeURIComponent(w.id)}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+  const done = () => { document.querySelector(".bg").classList.add("has-img"); document.body.classList.add("has-img"); };
+  if (w.shows === "video") {
+    const v = document.createElement("video");
+    Object.assign(v, { src: url(w.file), muted: true, loop: true, autoplay: true, playsInline: true });
+    v.className = "bg-media"; v.oncanplay = done; box.appendChild(v); v.play().catch(() => {});
+    // no need to decode video while the panel is off
+    document.addEventListener("visibilitychange", () => document.hidden ? v.pause() : v.play().catch(() => {}));
+  } else if (w.shows === "page") {
+    const f = document.createElement("iframe");
+    f.className = "bg-media"; f.setAttribute("sandbox", "allow-scripts"); f.setAttribute("tabindex", "-1");
+    f.src = url(w.file); f.onload = done; box.appendChild(f);
+  } else if (w.preview) {
+    const im = new Image();
+    im.onload = () => { box.style.backgroundImage = `url("${im.src}")`; done(); };
+    im.src = url(w.preview);
+  }
+}

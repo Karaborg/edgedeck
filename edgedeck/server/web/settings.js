@@ -362,6 +362,27 @@ $("bg-file").onchange = () => {
   $("bg-file").value = "";
 };
 $("bg-remove").onclick = () => { cfg.background_image = ""; renderBackground(); markDirty(); };
+
+/* ---------- Wallpaper Engine ---------- */
+let weItems = [];
+async function loadWallpapers() {
+  try { weItems = (await fetch("/api/wallpapers?fresh=1").then((r) => r.json())).items || []; } catch (e) { weItems = []; }
+  renderWallpapers();
+}
+function renderWallpapers() {
+  const g = $("we-grid"), cur = cfg.background_wallpaper || "";
+  if (!weItems.length) {
+    g.innerHTML = "";
+    $("we-hint").textContent = "No Wallpaper Engine wallpapers found. Install Wallpaper Engine on Steam and subscribe to wallpapers in its Workshop; they show up here.";
+    return;
+  }
+  const u = (w) => `/api/wallpaper/${encodeURIComponent(w.id)}/${w.preview.split("/").map(encodeURIComponent).join("/")}`.replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16));
+  const tag = { video: "Video", page: "Web", preview: "Still" };
+  g.innerHTML = `<button class="we none ${cur ? "" : "on"}" data-id="">None</button>` + weItems.map((w) =>
+    `<button class="we ${w.id === cur ? "on" : ""}" data-id="${esc(w.id)}" style="${w.preview ? `background-image:url('${u(w)}')` : ""}">` +
+    `<i>${tag[w.shows] || ""}</i><span>${esc(w.title)}</span></button>`).join("");
+  g.querySelectorAll(".we").forEach((b) => b.onclick = () => { cfg.background_wallpaper = b.dataset.id; renderWallpapers(); markDirty(); });
+}
 $("crop-zoom").oninput = () => zoomTo(+$("crop-zoom").value);
 $("crop-frame").addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -494,7 +515,7 @@ async function init(imported = false) {
     const wide = (HOST.monitors || []).find((m) => Math.max(m.width / m.height, m.height / m.width) > 2.5);  // also when turned upright
     if (wide) { cfg.screen = wide.connector; dirty = true; }
   }
-  renderScreens(); setRatio(); renderBackground(); bindPages(); renderApps(); renderActions(); renderCity(); bindFields();
+  renderScreens(); setRatio(); renderBackground(); loadWallpapers(); bindPages(); renderApps(); renderActions(); renderCity(); bindFields();
   await Promise.all([renderDisks(), renderOutputs(), renderShotTool(), renderDevicesList(), renderPlugins()]);
   status(dirty ? "Unsaved changes" : "");
   checkUpdate();

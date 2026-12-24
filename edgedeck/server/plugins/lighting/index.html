@@ -37,6 +37,10 @@
   .note { font-size: 1.05rem; color: var(--muted); min-height: 1.3rem; }
   .off { margin-left: auto; }
   .warn { color: #ffc14d; }
+  .newbox { display: inline-flex; gap: .6rem; align-items: center; }
+  .newbox input { font: inherit; font-size: 1.1rem; padding: .6rem 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: var(--text); width: 14rem; }
+  .chip.cur { border-color: #fff; background: rgba(255,255,255,.16); }
+  .chip .x { margin-left: .6rem; opacity: .6; }
   [hidden] { display: none !important; }
   /* symbolic preview: each device as a simple shape with its LEDs' colours and the effect's movement */
   .pvw { display: flex; gap: 1.4rem; align-items: flex-end; min-height: 7.4rem; padding: .4rem .2rem .2rem; overflow-x: auto; scrollbar-width: none; flex: none; }
@@ -104,8 +108,10 @@
     </div>
   </div>
   <div class="bottom">
-    <span class="muted" id="pl">OpenRGB profiles</span><span id="profiles" class="chips" style="overflow:visible"></span>
-    <button id="save" class="chip" hidden>Store in the device</button>
+    <span class="muted" id="pl">Profiles</span><span id="profiles" class="chips" style="overflow:visible"></span>
+    <button id="save" class="chip primary">Save</button>
+    <button id="newp" class="chip">+ New profile</button>
+    <span id="newbox" class="newbox" hidden><input id="pname" maxlength="40" placeholder="Profile name"><button id="pok" class="chip primary">Save as new</button><button id="pno" class="chip">Cancel</button></span>
     <button id="rescan" class="chip" hidden>Look for devices again</button>
     <button id="alloff" class="chip off">Lights off</button>
   </div>
@@ -189,17 +195,22 @@
     $("bright").disabled = !!d && !(am && am.bright);
     if (d && d.speed != null) $("speed").value = d.speed;
     if (d && d.bright != null) $("bright").value = d.bright;
-    $("save").hidden = !(am && am.saves);
+    $("save").textContent = st.active_profile ? `Save to “${st.active_profile}”` : "Save";
     $("rescan").hidden = !st.rescan;
     // Solaar set to control a device's light too: the two overwrite each other
     const both = (d ? [d] : st.devices).filter((x) => x.solaar);
     $("warn").hidden = !both.length;
     $("warn").textContent = both.length ? `Solaar also controls the light of ${both.map((x) => x.name).join(", ")}: colours may fight. ` +
       `Turn off “LED Control” for it in Solaar to leave the light to EdgeDeck.` : "";
-    $("profiles").innerHTML = (st.profiles || []).map((p) => `<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join("");
+    const mine = st.mine || [];
+    $("profiles").innerHTML = (st.profiles || []).map((p) => `<button class="chip ${p === st.active_profile ? "cur" : ""}" data-p="${esc(p)}">${esc(p)}` +
+      (p === st.active_profile && mine.includes(p) ? `<span class="x" data-del="1" aria-label="Delete">✕</span>` : "") + `</button>`).join("");
     $("pl").hidden = !(st.profiles || []).length;
-    $("profiles").querySelectorAll(".chip").forEach((b) => b.onclick = async () => {
-      try { st = await edgedeck.call("profile", { name: b.dataset.p }); draw(); } catch (e) { $("msg").textContent = e.message; } });
+    $("profiles").querySelectorAll(".chip").forEach((b) => b.onclick = async (ev) => {
+      const del = ev.target.dataset.del;
+      if (del && !confirmDel(b.dataset.p)) return;
+      try { st = await edgedeck.call(del ? "delete_profile" : "profile", { name: b.dataset.p }); $("msg").textContent = del ? "Deleted “" + b.dataset.p + "”." : ""; draw(); }
+      catch (e) { $("msg").textContent = e.message; } });
     // two-colour effects (Rain, Color Shift...): pick which colour the swatches set
     const slots = d && d.slots && d.slots.length > 1 ? d.slots : [];
     if (slot >= slots.length) slot = 0;
@@ -228,7 +239,22 @@
   $("bright").oninput = () => send({ bright: +$("bright").value });
   $("speed").oninput = () => send({ speed: +$("speed").value });
   $("alloff").onclick = async () => { try { st = await edgedeck.call("off"); draw(); } catch (e) { $("msg").textContent = e.message; } };
-  $("save").onclick = async () => { try { st = await edgedeck.call("save", { device: sel }); $("msg").textContent = "Stored in the device."; draw(); } catch (e) { $("msg").textContent = e.message; } };
+  // deleting needs a second tap on ✕ within 3 seconds
+  let delAsk = null;
+  function confirmDel(name) {
+    if (delAsk && delAsk.name === name && Date.now() - delAsk.at < 3000) { delAsk = null; return true; }
+    delAsk = { name, at: Date.now() }; $("msg").textContent = `Tap ✕ again to delete “${name}”.`; return false;
+  }
+  async function saveAs(name) {
+    $("msg").textContent = "Saving…";
+    try { st = await edgedeck.call("save", name ? { name } : {}); $("msg").textContent = st.note || "Saved."; $("newbox").hidden = true; $("newp").hidden = false; draw(); }
+    catch (e) { $("msg").textContent = e.message; }
+  }
+  $("save").onclick = () => saveAs(null);
+  $("newp").onclick = () => { $("newbox").hidden = false; $("newp").hidden = true; $("pname").value = "Profile " + ((st.mine || []).length + 1); $("pname").focus(); $("pname").select(); };
+  $("pno").onclick = () => { $("newbox").hidden = true; $("newp").hidden = false; };
+  $("pok").onclick = () => saveAs($("pname").value.trim() || ("Profile " + ((st.mine || []).length + 1)));
+  $("pname").onkeydown = (e) => { if (e.key === "Enter") $("pok").click(); };
   $("rescan").onclick = async () => {
     $("rescan").disabled = true; busy = true; $("msg").textContent = "Looking for devices… this takes about 20 seconds.";
     try { st = await edgedeck.call("rescan"); $("msg").textContent = st.note || ""; sel = "all"; draw(); } catch (e) { $("msg").textContent = e.message; }

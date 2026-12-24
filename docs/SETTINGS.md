@@ -98,6 +98,12 @@ set it up: [Plugin guide](PLUGIN-GUIDE.md).
 like your panel screen and press **Use this**. **Change crop** adjusts it later, **Remove** goes back to
 the theme's moving background.
 
+**Wallpaper Engine.** Wallpapers you have in Wallpaper Engine on Steam (subscribed in its Workshop, or your
+own) are listed under the picture, from every Steam library. Tap one to use it on the panel: **video**
+wallpapers play there muted and looping, **web** wallpapers run in a locked frame with no access to EdgeDeck,
+and **scene** wallpapers show their preview picture, since they need Wallpaper Engine's own renderer. A
+moving wallpaper costs some CPU or GPU, like the moving background.
+
 **Theme.** Aurora, Midnight, Ember, Forest, Sakura, Neon or Mono. A theme sets the accent colours (the
 rings, charts and buttons), the tint of the cards and the moving background, on the panel and in the
 plugins.

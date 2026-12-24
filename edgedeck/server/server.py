@@ -26,6 +26,7 @@ import updater
 import plugins as plugmod
 import devices as devmod
 import sound
+import wallpapers
 from stats import Sampler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +48,7 @@ DEFAULT_CONFIG = {
     "action_hold": {},            # {"lock": true}: tap or hold, overriding the built-in choice           # {"<pactl sink name>": "Headphones"}
     "screenshot_command": "",
     "background_image": "",
+    "background_wallpaper": "",   # a Wallpaper Engine wallpaper (its Workshop id) instead of a picture
     "theme": "aurora",            # colours: see web/themes.js
     "accent_cpu": "#5eead4",
     "accent_gpu": "#a78bfa",
@@ -581,6 +583,48 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_stream(self, path):
+        """A big file (a video wallpaper) in pieces, with byte ranges so the video can loop and seek."""
+        try:
+            size = os.path.getsize(path)
+            f = open(path, "rb")
+        except OSError:
+            return self.send_error(404)
+        with f:
+            start, end = 0, size - 1
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "") or "")
+            if m and (m.group(1) or m.group(2)):
+                if m.group(1):
+                    start = int(m.group(1))
+                    end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+                else:
+                    start = max(0, size - int(m.group(2)))
+                if start > end or start >= size:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.end_headers()
+                    return
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Cache-Control", "max-age=3600")
+            self.end_headers()
+            f.seek(start)
+            left = end - start + 1
+            try:
+                while left > 0:
+                    chunk = f.read(min(left, 1 << 20))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
     def host_ok(self):
         # Blocks DNS-rebinding: a web page that points its own domain at 127.0.0.1 sends its own Host header.
         return self.headers.get("Host") in (f"127.0.0.1:{STATE['port']}", f"localhost:{STATE['port']}")
@@ -654,6 +698,12 @@ class Handler(BaseHTTPRequestHandler):
                 load_config()
                 icon = next((a.icon for a in STATE["apps"] if a.id == key), None)
             return self.send_file(icon) if icon else self.send_error(404)
+        if path == "/api/wallpapers":
+            return self.send_json({"items": wallpapers.items(force=bool(parse_qs(urlparse(self.path).query).get("fresh")))})
+        if path.startswith("/api/wallpaper/"):
+            wid, _, rel = path[len("/api/wallpaper/"):].partition("/")
+            fp = wallpapers.file_path(unquote(wid), unquote(rel))
+            return self.send_stream(fp) if fp else self.send_error(404)
         if path == "/api/background":
             bgp = os.path.expanduser(str(load_config().get("background_image") or ""))
             want = parse_qs(urlparse(self.path).query).get("path", [""])[0]

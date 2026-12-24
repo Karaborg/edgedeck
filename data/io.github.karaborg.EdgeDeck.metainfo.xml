@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.21.0" date="2026-12-24">
+      <description><p>Wallpaper Engine wallpapers from Steam as the panel's background (video and web ones move; scenes show their preview). Lighting: Save keeps every light in your profile, at every start and in devices that can store it, and new profiles are saved in EdgeDeck. Spotify plays on this computer, starting the app in the background when needed. New Game stats plugin: Blitz or Tracker.gg for Valorant and other games.</p></description>
+    </release>
     <release version="0.20.2" date="2026-12-24">
       <description><p>Lighting keeps your colours: EdgeDeck remembers what you set on each device and sets it again after a restart, when a device shows up and after a receiver is plugged back in (for mice, pads and headsets that can't store a colour). It starts OpenRGB at login once you use it, has a button to look for devices again, and warns when Solaar controls the same light.</p></description>
     </release>

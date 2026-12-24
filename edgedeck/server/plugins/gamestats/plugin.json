@@ -1,0 +1,9 @@
+{
+  "id": "gamestats",
+  "name": "Game stats",
+  "description": "Your match history and stats for Valorant and other games, on Blitz or Tracker.gg (their own sites over the middle of the panel). Sign in with Riot there if you like.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["network", "accounts"],
+  "default_on": false
+}
