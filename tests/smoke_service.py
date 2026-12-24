@@ -83,12 +83,15 @@ def main():
         check("service starts", proc.poll() is None and req("/api/ping")[0] == 200)
         if proc.poll() is not None:
             return
+        auth = {"X-EdgeDeck-Token": token}
         for path in ("/api/layout", "/api/state", "/api/config", "/api/plugins", "/api/stats", "/api/devices",
                      "/api/alerts", "/api/catalog", "/api/media", "/api/mounts", "/", "/settings.html",
                      "/plugin-sdk.js", "/themes.js", "/plugins/finance/index.html"):
-            code, _ = req(path)
+            code, _ = req(path, headers=auth)
             check(f"GET {path}", code == 200, f"HTTP {code}")
-        code, plugins = req("/api/plugins")
+        for path in ("/api/config", "/api/alerts", "/api/media"):
+            check(f"GET {path} without the token is refused", req(path)[0] == 403)
+        code, plugins = req("/api/plugins", headers=auth)
         check("plugins are listed", code == 200 and len(plugins or []) >= 10, f"{len(plugins or [])} plugins")
         check("an action without the token is refused", req("/api/plugin/finance/catalog", {})[0] == 403)
         check("a wrong Host header is refused", req("/api/ping", headers={"Host": "evil.example"})[0] == 403)

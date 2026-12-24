@@ -28,7 +28,8 @@ which apps are running. Use the arrows to change the order and ✕ to remove one
 screenshot, turn the screens off, lock, play/pause, sleep, restart and shut down. Choose **Tap** or
 **Hold** for each: Hold needs a 1-second press, so a stray touch does nothing (Sleep, Restart and Shut
 down use Hold unless you change them). **Add your own command** makes a button that runs any command,
-with a label of your choice.
+with a label of your choice. With the Macros plugin on, each of its buttons is offered too (**+ *its name***,
+with its colour): it keeps its icon and colour on the panel, and runs its steps when tapped.
 
 When you shut down or restart from the panel, it says so while your apps close. If an app keeps the
 computer waiting (for example one asking to save a file), **Hold to force** skips the wait.
@@ -51,8 +52,9 @@ panel shows them in pages; nearly full disks always come first. **Order:** as li
 - **Keep new windows off the panel screen** (KDE Plasma): tapping the panel moves the mouse there, so new
   windows would open on it. This moves them to your biggest screen instead.
 - **Start EdgeDeck when I log in.**
-- **Main view in the middle of the panel:** the system monitor, or any plugin (Steam, Finance, Leagues…).
-  A plugin takes the system monitor's place as the first page; swipe it sideways for the Apps page.
+- **Main view in the middle of the panel:** the system monitor, or any plugin (Macros, Steam, Finance…).
+  A plugin takes the system monitor's place as the first page; swipe it sideways for the Apps page. You can
+  also set it on the panel: hold a tile on the Apps page and tap **Make main view**.
 - **After the computer starts, no popups for:** (default 3 minutes) nothing pops up right after you switch the
   computer on (or EdgeDeck restarts, e.g. after an update): no reminders, water or copied notifications. Reminders
   that are due wait until then; the water reminder counts its time from then.
@@ -112,12 +114,20 @@ plugins.
 | --- | --- |
 | ![Aurora](images/themes/aurora.webp) | ![Midnight](images/themes/midnight.webp) |
 | Aurora | Midnight |
-| ![Ember](images/themes/ember.webp) | ![Neon](images/themes/neon.webp) |
-| Ember | Neon |
+| ![Ember](images/themes/ember.webp) | ![Forest](images/themes/forest.webp) |
+| Ember | Forest |
+| ![Sakura](images/themes/sakura.webp) | ![Neon](images/themes/neon.webp) |
+| Sakura | Neon |
+| ![Mono](images/themes/mono.webp) | |
+| Mono | |
 
 **Cards.**
 
 - **Card opacity:** 0% shows the background through the cards, 100% makes them solid.
+- **Theme colour on the cards:** how much of the theme's colour the cards' edges and glow carry: **None**
+  (plain cards), **Subtle** (the default) or **Strong**.
+- **Faint dot pattern on the cards:** a barely visible grid of dots; when you swipe the middle panel, the dots
+  move with it, so you can feel it slide. Untick it for plain cards.
 - **Frosted glass behind the cards:** blurs the background behind them (uses more CPU).
 - **Moving background:** the theme's colours drift slowly when there's no picture (uses more CPU).
 - **CPU colour** and **GPU colour:** your own accent colours on top of the theme. Picking a theme sets
@@ -125,7 +135,9 @@ plugins.
 
 **Settings profile.** **Export settings…** saves everything, including the background picture, in one
 file in your Downloads folder. **Import settings…** loads it again, also on another computer; press Save
-to use it. Plugin passwords and keys are never included.
+to use it. Plugin passwords and keys are never included. If the file has commands in it (your own quick
+actions, a screenshot command), EdgeDeck lists them and asks before keeping them: a settings file from someone
+else could run anything on your computer.
 
 **Remove EdgeDeck.** Uninstalls EdgeDeck and deletes everything it set up: settings, background
 pictures, the start-at-login entry, the tray icon and its KDE helper. Export your settings first if you

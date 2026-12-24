@@ -2,7 +2,7 @@
 
 Turn a touch screen into a control panel for your Linux desktop.
 
-![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Claude Code, Spotify with lyrics, Cooling, YouTube with comments and the themes](docs/images/demo.webp)
+![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Macros, OBS, Spotify with lyrics, Cooling, Lighting, YouTube with comments, a popup and the themes](docs/images/demo.webp)
 
 **[Try the live demo in your browser](https://karaborg.github.io/edgedeck/)**: the real panel with sample data, nothing to install.
 
@@ -23,8 +23,12 @@ the screen's shape:
 | **Apps page:** your plugins, favourites first, in your own order | **Finance:** currencies, gold, crypto and stocks |
 | ![Leagues plugin](docs/images/plugins/leagues.webp) | ![Claude Code plugin](docs/images/plugins/claude.webp) |
 | **Leagues:** tables, live scores and your teams | **Claude Code:** sessions, usage limits and permission requests |
+| ![Macros plugin](docs/images/plugins/macros.webp) | ![OBS plugin laid out like OBS Studio](docs/images/plugins/obs.webp) |
+| **Macros:** Stream Deck style buttons for shortcuts, text, apps and commands | **OBS:** laid out like OBS Studio: scenes, sources, mixer and controls |
 | ![Spotify plugin with lyrics beside the player](docs/images/plugins/spotify.webp) | ![YouTube on the panel with the video's comments](docs/images/plugins/youtube.webp) |
 | **Spotify:** your library, with the song's lyrics beside the player | **YouTube:** the real site on the panel, the video's comments beside it |
+| ![Lighting plugin](docs/images/plugins/lighting.webp) | ![Steam plugin](docs/images/plugins/steam.webp) |
+| **Lighting:** your RGB devices as shapes, effects, colours and profiles | **Steam:** your games as big covers, most recent first |
 
 All screenshots use sample data. Every plugin, with pictures and how to set it up:
 **[Plugin guide](docs/PLUGIN-GUIDE.md)**. Every setting explained: **[Settings guide](docs/SETTINGS.md)**.
@@ -42,12 +46,16 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 - **App buttons:** up to 8 apps. Tap to open one, bring it to the front, or (when it's already in front)
   minimize it; hold to close it.
 - **Quick actions:** mute the mic, switch the audio output, screenshot, screens off, lock, play/pause,
-  sleep, restart, shut down, or your own command. Each one is Tap or Hold, so a stray touch does nothing.
+  sleep, restart, shut down, your own command, or any button from the Macros plugin. Each one is Tap or
+  Hold, so a stray touch does nothing.
 - **Apps page:** swipe the middle panel sideways for the plugins. Star the ones you use most to keep
   them first, and hold a tile to move it, like on a phone. Pin an open plugin to keep it on the panel
   instead of going back to the main view.
 - **Main view:** the middle of the panel shows the system monitor by default. Pick any plugin instead
-  (Steam, Finance, Leagues…) and it takes the system monitor's place.
+  (Macros, Steam, Finance…): hold a tile on the Apps page and tap **Make main view**, or choose it in Settings.
+- **Websites on the panel:** YouTube, Kick, Discord, claude.ai and the game trackers open over the middle of
+  the panel. Swipe one up (or tap **⌃ Apps**) for a quick look at your apps while it keeps playing; it comes
+  back down by itself. Full screen fills the middle with the video.
 - **Popups:** low batteries, reminders, calendar events, your desktop notifications and Claude's
   permission questions slide down from the top like a phone notification, with buttons to answer them.
   Swipe one up to close it. A short, soft chime plays with each (or your own sound, or none).
@@ -58,19 +66,21 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 
 | Plugin | What it does |
 | --- | --- |
-| **Audio** | Every output, microphone and app with its own volume and mute; pick the output each app plays on. |
+| **Audio** | Every output, microphone and app with its own volume and mute; tap a device to use it, pick the output each app plays on. |
 | **AWS** | A live diagram of your VPCs, subnets and EC2 instances, and who can reach whom. Read-only by default. |
 | **Calendar** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
 | **Claude Code** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
-| **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; quiet to performance curves and your a CPU + GPU dial or your own picture, GIF or short video on the pump screen of an AIO cooler like NZXT Kraken, with a preview (with liquidctl). |
+| **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; Silent to Performance curves, and a CPU + GPU dial or your own picture, GIF or short video on the pump screen of an AIO cooler like NZXT Kraken, with a preview (with liquidctl). |
 | **Discord** | Discord's own web app over the panel: servers, channels, chats and DMs; starts the Discord app in the background for voice. |
 | **DNS leak test** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
 | **Finance** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
-| **Kick** | Kick's own site over the panel: live streams, followed channels and chat. |
+| **Game stats** | Blitz or Tracker.gg over the panel: match history, ranks and stats for Valorant, League, CS2 and more. |
+| **Kick** | Kick's own site over the panel: live streams, followed channels, and the live chat beside the player. |
 | **Leagues** | Football, NBA, NFL and NHL tables, this week's matches with live scores, your teams' next and last games. |
 | **Lighting** | RGB on your motherboard, RAM, cooler and more (ASUS Aura, Corsair, NZXT, MSI, ...): colours, effects and profiles, through OpenRGB. |
+| **Macros** | Stream Deck style buttons: shortcuts, typed text, apps, links, commands, media keys and EdgeDeck actions, in the order you set. Nice as the main view, and any button can be a quick action. |
 | **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
-| **OBS** | Record, go live, switch scenes with a live preview, mute audio sources. |
+| **OBS** | Laid out like OBS Studio: a live preview, scenes, sources you can show or hide, an audio mixer with faders, and Start Streaming, Start Recording (with pause) and the virtual camera. |
 | **Pi-hole** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
 | **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year, with an optional warning before. |
 | **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
@@ -87,12 +97,17 @@ Writing your own plugin: [docs/PLUGINS.md](docs/PLUGINS.md).
 Seven themes colour the panel, its plugins and the moving background: Aurora, Midnight, Ember, Forest,
 Sakura, Neon and Mono (Settings → Theme). You can also use your own picture as the background.
 
+How much of the theme's colour the cards carry is up to you (none, subtle or strong), and a faint dot
+pattern on the cards, which moves as you swipe, can be switched off.
+
 | | |
 | --- | --- |
 | ![Midnight theme](docs/images/themes/midnight.webp) | ![Ember theme](docs/images/themes/ember.webp) |
 | Midnight | Ember |
-| ![Sakura theme](docs/images/themes/sakura.webp) | ![Neon theme](docs/images/themes/neon.webp) |
-| Sakura | Neon |
+| ![Forest theme](docs/images/themes/forest.webp) | ![Sakura theme](docs/images/themes/sakura.webp) |
+| Forest | Sakura |
+| ![Neon theme](docs/images/themes/neon.webp) | ![Mono theme](docs/images/themes/mono.webp) |
+| Neon | Mono |
 
 ## Install
 
@@ -124,8 +139,8 @@ screen. To change something later, click the tray icon or open EdgeDeck from the
 ### Updates
 
 Open Settings and press **Check for updates**. When a newer version exists, the button turns into
-**Update to …**. EdgeDeck downloads it from GitHub, checks its SHA-256 checksum, installs it and
-restarts itself. Your settings stay.
+**Update to …**. EdgeDeck downloads it from this project's GitHub releases, checks its SHA-256 checksum
+(a release without one isn't installed), installs it and restarts itself. Your settings stay.
 
 ### Requirements
 
@@ -162,6 +177,7 @@ says on its screen what's missing:
 | **Steam** | Steam | Flathub `com.valvesoftware.Steam` or your distro's package |
 | **Servers** | SSH access, or `node_exporter` on the server | On the server |
 | **Cooling** (a video on the pump screen) | `ffmpeg`, to turn it into a GIF | Most systems have it; else your distro's `ffmpeg` package |
+| **Macros** (keys and text) | Write access to `/dev/uinput` (most desktops give it to you), and `wl-clipboard` for typing text on Wayland | `wl-clipboard` from your distro; Bazzite and Fedora KDE have it |
 | **Popup sound** | `pw-play` or `paplay` (PipeWire / PulseAudio), which desktops have | Already there |
 
 If a device is missing in Lighting, check that no empty `60-openrgb.rules` file in `/etc/udev/rules.d/`
@@ -202,9 +218,9 @@ on your system with `flatpak-spawn --host`. The service stops when the app quits
 by itself if the app disappears. That's why the Flatpak asks for the `org.freedesktop.Flatpak`
 permission.
 
-The service only listens on `127.0.0.1`. Every action needs a secret token that the app creates
-each time it starts, and requests with a foreign `Host` header are refused, so web pages and other
-programs can't press the buttons. Plugins run in sandboxed frames and can only reach their own
+The service only listens on `127.0.0.1`. Every action, and every read of your own data, needs a secret
+token that the app creates each time it starts, and requests with a foreign `Host` header are refused, so
+web pages and other programs can't press the buttons or read your settings. Plugins run in sandboxed frames and can only reach their own
 backend. See [SECURITY.md](SECURITY.md) for everything EdgeDeck touches.
 
 ## Build from source
@@ -240,6 +256,7 @@ edgedeck/server/         the service, runs on the host
   plugins/               built-in plugins, one folder each
   web/                   panel (index.html, app.js, style.css), settings, themes, plugin SDK
   kwin/                  KDE script: hides the panel from the taskbar, keeps windows off it
+tools/demo/              the browser demo (sample answers) and the screenshot tools for the docs
 flatpak/                 Flatpak manifest
 data/                    desktop file and AppStream metadata (the icon is edgedeck/server/web/icon.svg)
 docs/                    guides, screenshots and the roadmap

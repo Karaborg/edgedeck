@@ -10,7 +10,7 @@
   .col { display: flex; flex-direction: column; gap: .7rem; min-height: 0; min-width: 0; }
   .head { display: flex; align-items: center; } .head button { margin-left: auto; font-size: 1.05rem; padding: .35rem .9rem; border-radius: .8rem; }
   .list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: .6rem; }
-  .n { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: .9rem; align-items: start; padding: .8rem 1rem; border-radius: 1.2rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); flex: none; }
+  .n { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: .9rem; align-items: start; padding: .8rem 1rem; border-radius: 1.2rem; background: var(--surface); border: 1px solid transparent; flex: none; }
   .n img, .n .dot { width: 3rem; height: 3rem; border-radius: .8rem; object-fit: contain; }
   .n .dot { display: grid; place-items: center; background: rgba(165,180,252,.18); font-size: 1.4rem; }
   .n .app { font-size: .95rem; color: var(--muted); } .n b { display: block; font-size: 1.25rem; font-weight: 600; margin-top: .1rem; }
@@ -20,10 +20,10 @@
   .opt { display: flex; align-items: center; gap: .8rem; font-size: 1.15rem; }
   .tog { margin-left: auto; flex: none; width: 4.4rem; height: 2.4rem; border-radius: 2rem; padding: 0; position: relative; }
   .tog::after { content: ""; position: absolute; top: .3rem; left: .3rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--muted); transition: left .2s; }
-  .tog.on { background: rgba(74,222,128,.3); border-color: rgba(74,222,128,.6); } .tog.on::after { left: 2.3rem; background: var(--good); }
+  .tog.on { background: color-mix(in srgb, var(--accent) 35%, transparent); } .tog.on::after { left: 2.3rem; background: var(--accent); }
   .chips { display: flex; flex-wrap: wrap; gap: .5rem; } .chips button { font-size: 1.05rem; padding: .4rem .8rem; border-radius: .9rem; }
   .chips button.muted { text-decoration: line-through; color: var(--muted); }
-  .box { padding: .9rem 1rem; border-radius: 1.2rem; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.4); display: flex; flex-direction: column; gap: .6rem; }
+  .box { padding: .9rem 1rem; border-radius: 1.2rem; background: rgba(251,191,36,.1); display: flex; flex-direction: column; gap: .6rem; }
   .box p { font-size: 1.1rem; line-height: 1.4; }
   .err { color: var(--hot); font-size: 1.1rem; }
 </style>

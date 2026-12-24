@@ -125,6 +125,19 @@ def press(codes, hold=0.02):
             time.sleep(0.008)
 
 
+_sens = {}
+
+
+def _sensitive_ok():
+    """wl-clipboard 2.2 and later can mark what it copies as sensitive."""
+    if "ok" not in _sens:
+        try:
+            _sens["ok"] = "--sensitive" in subprocess.run(["wl-copy", "--help"], capture_output=True, text=True, timeout=2).stdout
+        except (OSError, subprocess.SubprocessError):
+            _sens["ok"] = False
+    return _sens["ok"]
+
+
 def type_text(text, terminal=False):
     """Paste it: put it on the clipboard, Ctrl+V (Ctrl+Shift+V in terminals), then put the old clipboard back."""
     if not shutil.which("wl-copy"):
@@ -133,7 +146,9 @@ def type_text(text, terminal=False):
         old = subprocess.run(["wl-paste", "--no-newline"], capture_output=True, timeout=2).stdout if shutil.which("wl-paste") else None
     except (OSError, subprocess.SubprocessError):
         old = None
-    subprocess.run(["wl-copy", "--", text], timeout=3, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # --sensitive: clipboard managers (KDE's Klipper and others) leave it out of their history
+    subprocess.run(["wl-copy", *(["--sensitive"] if _sensitive_ok() else []), "--", text], timeout=3,
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.12)
     press([KEYS["ctrl"], KEYS["shift"], KEYS["v"]] if terminal else [KEYS["ctrl"], KEYS["v"]])
     time.sleep(0.35)
@@ -322,6 +337,9 @@ def handle(action, payload, ctx):
         return {**load(ctx), "apps": apps, "layout": _layout(), "error": _last["error"] if time.time() - _last["at"] < 15 else ""}
     if action == "save":
         return save(ctx, payload)
+    if action == "list":  # for the panel's quick actions and Settings
+        return [{"id": b["id"], "label": b.get("label") or "Button", "icon": b.get("icon") or "", "color": b.get("color") or "#3b82f6",
+                 "page": p.get("name") or ""} for p in load(ctx)["pages"] for b in p.get("buttons") or []]
     if action == "run":
         return run(ctx, str(payload.get("id") or ""))
     if action == "test":  # one step from the editor

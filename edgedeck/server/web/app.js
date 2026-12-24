@@ -5,6 +5,12 @@ let CFG = { locale: "", hour12: false, units: "metric", weather: {} };
 // Per-launch token from the EdgeDeck app (in the URL fragment, never sent over the network)
 const TOKEN = new URLSearchParams(location.hash.slice(1)).get("token") || sessionStorage.getItem("edgedeck-token") || "";
 sessionStorage.setItem("edgedeck-token", TOKEN);
+// Reads that return your own data (config, notifications, media…) need the token too: add it to every
+// request to the service, so other programs and other accounts on this computer can't read them.
+{ const f = window.fetch.bind(window);
+  window.fetch = (url, opt = {}) => typeof url === "string" && url.startsWith("/api/")
+    ? f(url, { ...opt, headers: { "X-EdgeDeck-Token": TOKEN, ...(opt.headers || {}) } }) : f(url, opt); }
+
 const post = (url, body) => fetch(url, { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/json" },
   body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json());
 const LOCALE = () => CFG.locale || navigator.language || "en-GB";
@@ -57,7 +63,8 @@ class Spark {
     this.c = canvas; this.ctx = canvas.getContext("2d"); this.color = color;
     this.data = new Array(len).fill(null);
   }
-  push(v) { this.data.push(v); this.data.shift(); this.draw(); }
+  push(v) { this.add(v); this.draw(); }
+  add(v) { this.data.push(v); this.data.shift(); }  // keep the history while it's off screen, without drawing
   draw() {
     const { c, ctx } = this;
     const dpr = window.devicePixelRatio || 1;
@@ -94,14 +101,22 @@ class Spark {
 let cpuSpark, gpuSpark, ramSpark, lastStats = null;
 
 /* ───────── system ───────── */
+// Is the system monitor on screen? (the main view, or opened from the apps page) If not, the service skips the
+// costly readings and the page skips drawing it; the battery card on the right still gets its devices.
+const systemShown = () => !siteOpen && (homeId ? !$("sys-slot").hidden : cPage === 0);
 async function pollStats() {
   try {
-    const r = await fetch("/api/stats", { cache: "no-store" });
+    const shown = systemShown();
+    const r = await fetch(shown ? "/api/stats" : "/api/stats?lite", { cache: "no-store" });
     const d = await r.json();
     $("offline").classList.remove("show");
     if (!d.cpu) return;
     lastStats = d;
-    renderStats(d);
+    if (shown) renderStats(d);
+    else {
+      if (d.devices) renderDevices(d.devices);
+      if (cpuSpark) { cpuSpark.add(d.cpu.usage); ramSpark.add(d.mem.total ? (d.mem.used / d.mem.total) * 100 : null); gpuSpark.add(null); }
+    }
   } catch {
     $("offline").classList.add("show");
   }
@@ -372,13 +387,27 @@ const ICONS = {
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let LAYOUT = null;
 
+// a Macros button among the quick actions: its own colour and icon (the line icons come from the plugin)
+function macroBadge(a) {
+  const ic = String(a.macro_icon || ""), name = ic.startsWith("i:") ? ic.slice(2) : "";
+  const inner = name ? `<svg viewBox="0 0 24 24" data-mi="${esc(name)}"><path d="${esc((window.MACRO_ICONS || {})[name] || "")}"/></svg>`
+    : ic ? `<b class="em">${esc(ic)}</b>` : `<svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+  return `<i class="mbadge" style="--c:${/^#[0-9a-f]{6}$/i.test(a.color) ? a.color : "#3b82f6"}">${inner}</i>`;
+}
+function loadMacroIcons() {
+  if (window.MACRO_ICONS || !document.querySelector("[data-mi]")) return;
+  const s = document.createElement("script"); s.src = "/plugins/macros/icons.js";
+  s.onload = () => document.querySelectorAll("[data-mi]").forEach((g) => { g.firstChild.setAttribute("d", window.MACRO_ICONS[g.dataset.mi] || ""); });
+  document.head.appendChild(s);
+}
 function buildButtons(L) {
   const acts = $("actions");
   acts.innerHTML = L.actions.map((a) => `<button class="act${a.hold ? " hold" : ""}${a.id === "shutdown" ? " danger" : ""}" data-index="${a.index}" data-kind="${esc(a.id)}">` +
-    `<svg viewBox="0 0 24 24">${ICONS[a.icon] || ICONS.star}</svg><span>${esc(a.label)}</span>` +
+    (a.id === "macro" ? macroBadge(a) : `<i class="mbadge"><svg viewBox="0 0 24 24">${ICONS[a.icon] || ICONS.star}</svg></i>`) + `<span>${esc(a.label)}</span>` +
     `${a.hold ? "<small>hold</small><i class=\"fill\"></i>" : a.id === "mic" || a.id === "output" ? `<small class="st">—</small>` : ""}</button>`).join("");
   acts.style.display = L.actions.length ? "" : "none";
   acts.querySelectorAll(".act").forEach(wireAction);
+  loadMacroIcons();
 
   const apps = $("apps");
   apps.innerHTML = L.apps.map((a, i) => `<button class="app" data-index="${i}" data-app="${esc(a.id)}">` +
@@ -407,7 +436,16 @@ async function doAction(btn) {
   if (btn.dataset.kind === "restart" || btn.dataset.kind === "shutdown") showPower(btn.dataset.kind);
   btn.classList.add("done");
   setTimeout(() => btn.classList.remove("done"), 700);
-  try { applyState((await post(`/api/action/${btn.dataset.index}`)).state); } catch {}
+  try {
+    const r = await post(`/api/action/${btn.dataset.index}`);
+    if (r.out && r.out.error) flashError(btn, r.out.error);
+    applyState(r.state);
+  } catch {}
+}
+function flashError(btn, msg) {  // a macro that couldn't run: say why under its name for a moment
+  const sm = btn.querySelector("small.err") || btn.appendChild(Object.assign(document.createElement("small"), { className: "err" }));
+  sm.textContent = msg.length > 40 ? msg.slice(0, 38) + "…" : msg; btn.classList.add("failed");
+  clearTimeout(btn._et); btn._et = setTimeout(() => { sm.remove(); btn.classList.remove("failed"); }, 4000);
 }
 const HOLD_MS = 1200;
 function wireAction(btn) {
@@ -1014,12 +1052,14 @@ function orderedTiles() {
   const pos = (p) => { const i = order.indexOf(p.id); return i < 0 ? 1000 + all.indexOf(p) : i; };
   return all.slice().sort((a, b) => (favs.includes(b.id) - favs.includes(a.id)) || pos(a) - pos(b));
 }
+const HOME_IC = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 function drawPluginGrid() {
   const favs = CFG.plugin_favs || [];
   $("plug-grid").innerHTML = orderedTiles().map((p) => `<div class="plug-tile ${favs.includes(p.id) ? "is-fav" : ""}" data-id="${esc(p.id)}" role="button">` +
     (p.id === "system" ? `<svg class="sys-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg>` : pluginIcon(p)) +
-    `<button class="fav" aria-label="Favourite">${STAR}</button><b>${esc(p.name)}</b><span>${esc(p.description)}</span></div>`).join("");
+    `<button class="fav" aria-label="Favourite">${STAR}</button><b>${esc(p.name)}</b><span>${esc(p.description)}</span>` +
+    (p.id === (homeId || "system") ? `<i class="is-main">${HOME_IC}Main view</i>` : `<button class="set-main">${HOME_IC}Make main view</button>`) + `</div>`).join("");
   $("plug-grid").querySelectorAll(".plug-tile").forEach(wireTile);
 }
 function openTile(id) {
@@ -1057,8 +1097,18 @@ function wireTile(t) {
   const grid = $("plug-grid");
   let timer = null, drag = null, x0 = 0, y0 = 0, moved = false;
   t.querySelector(".fav").addEventListener("click", (e) => { e.stopPropagation(); if (!cSwiped) toggleFav(t.dataset.id); });
+  const main = t.querySelector(".set-main");
+  if (main) {
+    main.addEventListener("pointerdown", (e) => e.stopPropagation());
+    main.addEventListener("click", async (e) => {  // the panel starts on this one from now on
+      e.stopPropagation();
+      main.textContent = "Setting…";
+      try { await post("/api/plugin-layout", { home_screen: t.dataset.id }); } catch {}
+      location.reload();
+    });
+  }
   t.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".fav")) return;
+    if (e.target.closest(".fav, .set-main")) return;
     x0 = e.clientX; y0 = e.clientY; moved = false;
     const start = () => {
       setGridEditing(true);
@@ -1105,7 +1155,17 @@ function wireTile(t) {
   t.addEventListener("pointercancel", () => { clearTimeout(timer); timer = null; if (drag) end(); });
   t.addEventListener("contextmenu", (e) => e.preventDefault());
 }
+// the plugin on the main view: tell it whether it's on screen (its timers wait while it isn't)
+let homeShown = null;
+function syncHomeVisible() {
+  const on = !!homeId && cPage === 0 && !siteOpen;
+  if (on === homeShown || !homeId) return;
+  homeShown = on;
+  $("home-frame").contentWindow?.postMessage({ edgedeck: "visible", on }, "*");
+}
+setInterval(syncHomeVisible, 1000);
 function showCenterPage(i) {
+  setTimeout(syncHomeVisible, 0);
   cPage = Math.max(0, Math.min(CPAGES.length - 1, i));
   $("ctrack").style.transform = `translateX(-${cPage * 100}%)`;
   dots($("cpager-dots"), CPAGES.length, cPage);
@@ -1175,7 +1235,7 @@ window.addEventListener("message", async (e) => {
   const frame = isHome ? $("home-frame") : $("plug-frame");
   if (!isHome && (!openPlugin || e.source !== frame.contentWindow)) return;
   if (e.data.edgedeck === "activity") { lastTouch = Date.now(); return; }
-  if (e.data.edgedeck === "hello") { frame.contentWindow.postMessage({ edgedeck: "theme", vars: edgedeckThemeVars(CFG.theme, CFG) }, "*"); return; }
+  if (e.data.edgedeck === "hello") { frame.contentWindow.postMessage({ edgedeck: "theme", vars: edgedeckThemeVars(CFG.theme, CFG) }, "*"); if (isHome) { homeShown = null; syncHomeVisible(); } return; }
   if (e.data.edgedeck === "swipe") { if (isHome && cPage === 0 && e.data.dir === "left" && CPAGES.length > 1) showCenterPage(1); return; }
   if (e.data.edgedeck === "close") { if (!isHome) closePluginView(); return; }
   if (e.data.edgedeck === "site") { openSite(isHome ? homeId : openPlugin, e.data.site); return; }
@@ -1242,8 +1302,10 @@ document.addEventListener("pointermove", () => {
   if (!CFG.moving_background) document.body.classList.add("calm");
   const alpha = Math.max(0, Math.min(100, CFG.card_opacity ?? 80)) / 100;
   document.documentElement.style.setProperty("--card-a", alpha);
+  document.documentElement.style.setProperty("--tint", { none: 0, strong: 1.8 }[CFG.card_tint] ?? 1);
   document.body.classList.toggle("see-through", alpha < 0.45);
   if (CFG.card_blur) document.body.classList.add("blur");
+  if (CFG.card_dots === false) document.body.classList.add("no-dots");
   if (CFG.background_wallpaper) showWallpaper(CFG.background_wallpaper);
   else if (CFG.background_image) {
     const im = new Image();

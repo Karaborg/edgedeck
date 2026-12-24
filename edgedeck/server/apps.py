@@ -226,20 +226,29 @@ class App:
         return "closing"
 
 
+_cmdlines = {}  # (pid, start time) -> command line: it doesn't change, so it's read once per process
+
+
 def proc_table():
     """One pass over /proc: {comm: [(pid, command line)]}."""
-    table = {}
+    table, seen = {}, {}
     for d in os.listdir("/proc"):
         if not d.isdigit():
             continue
         try:
-            with open(f"/proc/{d}/comm") as f:
-                comm = f.read().strip()
-            with open(f"/proc/{d}/cmdline", "rb") as f:
-                cmd = f.read().replace(b"\0", b" ").decode(errors="replace")
-        except OSError:
+            with open(f"/proc/{d}/stat") as f:
+                st = f.read()
+            comm = st[st.index("(") + 1:st.rindex(")")]
+            key = (d, st[st.rindex(")") + 2:].split(None, 20)[19])  # field 22: when it started (a reused pid differs)
+            cmd = _cmdlines.get(key)
+            if cmd is None:
+                with open(f"/proc/{d}/cmdline", "rb") as f:
+                    cmd = f.read().replace(b"\0", b" ").decode(errors="replace")
+        except (OSError, ValueError, IndexError):
             continue
+        seen[key] = cmd
         table.setdefault(comm, []).append((int(d), cmd))
+    _cmdlines.clear(); _cmdlines.update(seen)
     return table
 
 

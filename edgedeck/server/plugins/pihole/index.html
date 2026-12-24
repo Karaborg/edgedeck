@@ -7,14 +7,14 @@
   [hidden] { display: none !important; }
   body { position: relative; }
   h1 { position: absolute; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
-  input { font: inherit; font-size: 1.5rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .8rem 1.1rem; outline: none; }
+  input { font: inherit; font-size: 1.5rem; color: var(--text); background: var(--surface); border: 1px solid transparent; border-radius: 1rem; padding: .8rem 1.1rem; outline: none; }
   input:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.4rem rgba(255,255,255,.15); }
   #connect { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.1rem; padding: 4.4rem 18rem 2rem; }
   #connect p { color: var(--muted); font-size: 1.25rem; line-height: 1.45; }
   #c-go { font-size: 1.6rem; padding: 1rem; } .err { color: var(--hot); font-size: 1.25rem; min-height: 1.5rem; }
   #main { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2rem; padding: 4.4rem 2.4rem 2.6rem 6.4rem; }
   .nums { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 1rem; align-items: stretch; }
-  .num { padding: 1.1rem 1.4rem; border-radius: 1.4rem; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .num { padding: 1.1rem 1.4rem; border-radius: 1.4rem; background: var(--surface); border: 1px solid transparent; }
   .num small { color: var(--muted); font-size: 1.1rem; } .num b { display: block; font-size: 2.6rem; font-weight: 400; margin-top: .2rem; }
   .num.red b { color: var(--hot); }
   .col { display: flex; flex-direction: column; gap: .7rem; min-height: 0; }
@@ -35,11 +35,14 @@
   #flush .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.35); pointer-events: none; }
   #flush.holding .fill { width: 100%; transition: width 1.5s linear; }
   .note { font-size: 1rem; color: var(--muted); text-align: center; }
+  .hero { display: flex; align-items: center; gap: 1.2rem; margin-bottom: .4rem; }
+  .hero img { width: 4.4rem; height: 4.4rem; } .hero b { font-size: 2rem; font-weight: 600; }
 </style>
 </head>
 <body>
   <h1>Pi-hole</h1>
   <section id="connect" hidden>
+    <div class="hero"><img src="icon.svg" alt=""><b>Connect your Pi-hole</b></div>
     <p>Connect to your Pi-hole (version 6). Enter its address and the password you use for its web page.
       EdgeDeck keeps them only on this computer, in its own folder.</p>
     <input id="c-addr" placeholder="Address, e.g. 192.168.1.2 or pi.hole">

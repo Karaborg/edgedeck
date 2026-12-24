@@ -8,7 +8,7 @@
   h1 { text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   .top { display: flex; align-items: center; gap: 1.2rem; padding: 0 2.6rem 0 6.4rem; min-height: 2.6rem; }
   .top .now { font-size: 1.3rem; color: var(--good); } .top .count { font-size: 1.15rem; color: var(--muted); }
-  .seg { margin-left: auto; display: flex; padding: .3rem; border-radius: 1.2rem; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .seg { margin-left: auto; display: flex; padding: .3rem; border-radius: 1.2rem; background: var(--surface); border: 1px solid transparent; }
   .seg button { border: 0; background: transparent; font-size: 1.25rem; padding: .55rem 1.3rem; border-radius: .9rem; color: var(--muted); }
   .seg button.on { background: rgba(255,255,255,.12); color: var(--text); font-weight: 600; }
   .row { flex: 1; min-height: 0; display: flex; gap: 1.4rem; overflow-x: auto; overflow-y: hidden; padding: .4rem 4rem .6rem 4rem;
@@ -19,7 +19,7 @@
   .row.more-l { --fl: 7rem; } .row.more-r { --fr: 9rem; }
   .row::-webkit-scrollbar { display: none; }
   .game { position: relative; flex: none; height: 100%; aspect-ratio: 2 / 3; border-radius: 1.4rem; overflow: hidden; scroll-snap-align: start;
-    background: #151922 center/cover no-repeat; border: 1px solid var(--line); box-shadow: 0 1rem 2.4rem rgba(0,0,0,.45);
+    background: #151922 center/cover no-repeat; border: 1px solid transparent; box-shadow: 0 1rem 2.4rem rgba(0,0,0,.45);
     transition: transform .15s; cursor: pointer; }
   .game:active { transform: scale(.97); }
   .game .shade { position: absolute; inset: auto 0 0 0; padding: 3.4rem 1.1rem 1rem; background: linear-gradient(transparent, rgba(0,0,0,.88)); }
@@ -38,7 +38,7 @@
   .starting { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.6); font-size: 1.6rem; font-weight: 600; }
   .empty { padding: 0 6.4rem; color: var(--muted); font-size: 1.4rem; }
   .search { display: flex; align-items: center; gap: .6rem; padding: 0 1rem; height: 3.2rem; min-width: 16rem; border-radius: 1.2rem;
-    background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+    background: var(--surface); border: 1px solid transparent; }
   .search.on { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.09); }
   .search svg { width: 1.4rem; height: 1.4rem; flex: none; opacity: .6; }
   .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.3rem; padding: 0; }

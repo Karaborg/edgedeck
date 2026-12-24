@@ -4,85 +4,91 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 1.2rem 2rem; padding: 1.6rem 2.4rem 2.6rem 6.4rem; }
-  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
-  .col { display: flex; flex-direction: column; gap: .8rem; min-width: 0; min-height: 0; }
-  .list { display: flex; flex-direction: column; gap: .8rem; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
-  .list::-webkit-scrollbar { display: none; }
-  .row { box-sizing: border-box; width: 100%; flex: none; padding: .9rem 1.1rem 1rem; border-radius: 1.3rem; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); display: flex; flex-direction: column; gap: .7rem; }
-  .row.def { border-color: color-mix(in srgb, var(--cpu) 55%, transparent); background: color-mix(in srgb, var(--cpu) 7%, transparent); }
-  .row.off { opacity: .45; }
-  .head { display: flex; align-items: center; gap: .8rem; min-width: 0; }
-  .head b { flex: 1; min-width: 0; font-size: 1.3rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .head small { display: block; color: var(--muted); font-size: 1rem; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pick { flex: none; font-size: 1rem; padding: .3rem .8rem; border-radius: .8rem; }
-  .def .pick { background: var(--cpu); color: #0a0a10; border: 0; font-weight: 700; }
-  .line { display: flex; align-items: center; gap: 1rem; }
-  .mute { flex: none; width: 3.4rem; height: 3.4rem; padding: 0; border-radius: 50%; display: grid; place-items: center; }
-  .mute svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .muted .mute { color: var(--hot); border-color: rgba(248,113,113,.5); }
-  .slider { flex: 1; position: relative; height: 3rem; touch-action: none; cursor: ew-resize; }
-  .slider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: .6rem; margin-top: -.3rem; border-radius: 1rem; background: rgba(255,255,255,.09); }
-  .slider i { position: absolute; left: 0; top: 50%; height: .6rem; margin-top: -.3rem; border-radius: 1rem; background: rgba(238,241,246,.55); }
-  .slider i::after { content: ""; position: absolute; right: -.8rem; top: 50%; width: 1.6rem; height: 1.6rem; margin-top: -.8rem; border-radius: 50%; background: #f4f6fa; box-shadow: 0 .2rem .6rem rgba(0,0,0,.4); }
-  .muted .slider i { background: rgba(255,255,255,.2); }
-  .pct { flex: none; width: 4rem; text-align: right; font-size: 1.2rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  select { font: inherit; font-size: 1.1rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: .8rem; padding: .35rem .6rem; color-scheme: dark; max-width: 100%; }
-  .empty { color: var(--muted); font-size: 1.2rem; }
-  .move { display: flex; align-items: center; gap: .6rem; font-size: 1.05rem; color: var(--muted); } .move select { flex: 1; min-width: 0; }
+  .ed-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dev { flex-direction: column; align-items: stretch; gap: .5rem; padding: .9rem 1.1rem .7rem; }
+  .dev .top { display: flex; align-items: center; gap: .9rem; min-width: 0; background: none; padding: 0; border-radius: 0; box-shadow: none; text-align: left; }
+  .dev .top:active { transform: none; }
+  .radio { width: 1.8rem; height: 1.8rem; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+  .on .radio { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 5px rgb(var(--card-rgb)); background: var(--accent); }
+  .line { display: flex; align-items: center; gap: .8rem; }
+  .line .pct { width: 3.8rem; text-align: right; font-size: 1.05rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .muted .ed-icon { color: var(--hot); background: rgba(248,113,113,.14); }
+  .muted .ed-range { opacity: .4; }
+  .app-ic { width: 1.8rem; height: 1.8rem; flex: none; display: grid; place-items: center; color: var(--muted); }
+  .app-ic svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .where { display: flex; align-items: center; gap: .6rem; font-size: 1rem; color: var(--muted); padding-left: 2.7rem; }
+  .where select { flex: 1; min-width: 0; font-size: 1rem; padding: .35rem .7rem; height: 2.6rem; }
+  .more { align-self: flex-start; }
+  .gone { opacity: .5; }
 </style>
 </head>
-<body>
-  <h1>Audio</h1>
-  <div class="col"><div class="eyebrow">Outputs</div><div id="sinks" class="list"></div></div>
-  <div class="col"><div class="eyebrow">Apps</div><div id="apps" class="list"></div></div>
-  <div class="col"><div class="eyebrow">Microphones</div><div id="sources" class="list"></div></div>
+<body class="ed">
+  <header class="ed-top"><h1>Audio</h1></header>
+  <main class="ed-main">
+    <section class="ed-col"><div class="ed-label">Speakers and headphones</div><div id="sinks" class="ed-list ed-scroll"></div></section>
+    <section class="ed-col"><div class="ed-label">Apps playing</div><div id="apps" class="ed-list ed-scroll"></div></section>
+    <section class="ed-col"><div class="ed-label">Microphones</div><div id="sources" class="ed-list ed-scroll"></div></section>
+  </main>
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const SPK = '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', SPK_OFF = '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/>';
-  const MIC = '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>', MIC_OFF = '<path d="M3 3l18 18"/><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M12 18v4"/>';
+  const I = (p) => `<svg viewBox="0 0 24 24">${p}</svg>`;
+  const SPK = I('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>'), SPK_OFF = I('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/>');
+  const MIC = I('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>'), MIC_OFF = I('<path d="M3 3l18 18"/><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M12 18v4"/>');
+  const NOTE = I('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>');
   let st = null, dragging = false;
+  const showAll = { sink: false, source: false };  // unplugged devices stay folded away
 
-  function row(kind, x, extra = "") {
-    const icon = kind === "source" ? (x.muted ? MIC_OFF : MIC) : (x.muted ? SPK_OFF : SPK);
-    const title = kind === "app" ? `<b>${esc(x.name)}${x.media ? `<small>${esc(x.media)}</small>` : ""}</b>`
-      : `<b>${esc(x.label)}${x.unplugged ? "<small>not plugged in</small>" : ""}</b><button class="pick">${x.default ? "In use" : "Use"}</button>`;
-    return `<div class="row ${x.default ? "def" : ""} ${x.muted ? "muted" : ""} ${x.unplugged ? "off" : ""}" data-kind="${kind}" data-target="${kind === "app" ? x.index : esc(x.name)}">` +
-      `<div class="head">${title}</div><div class="line"><button class="mute"><svg viewBox="0 0 24 24">${icon}</svg></button>` +
-      `<div class="slider"><i style="width:${Math.min(100, x.volume)}%"></i></div><span class="pct">${x.volume}%</span></div>${extra}</div>`;
+  const slider = (x, kind) => `<div class="line"><button class="ed-icon sm mute" aria-label="Mute">${kind === "source" ? (x.muted ? MIC_OFF : MIC) : (x.muted ? SPK_OFF : SPK)}</button>` +
+    `<input type="range" class="ed-range" min="0" max="100" value="${Math.min(100, x.volume)}"><span class="pct">${x.volume}%</span></div>`;
+  function device(kind, x) {
+    // tap the name to use it; the chosen one is marked
+    return `<div class="ed-row dev ${x.default ? "on" : ""} ${x.muted ? "muted" : ""} ${x.unplugged ? "gone" : ""}" data-kind="${kind}" data-target="${esc(x.name)}">` +
+      `<button class="top pick"><i class="radio"></i><span class="ed-t"><b>${esc(x.label)}</b>${x.unplugged ? "<small>Not plugged in</small>" : x.default ? "<small>In use</small>" : ""}</span></button>` +
+      slider(x, kind) + `</div>`;
+  }
+  function devices(kind, list) {
+    const here = list.filter((x) => !x.unplugged || x.default), away = list.filter((x) => x.unplugged && !x.default);
+    let h = here.map((x) => device(kind, x)).join("");
+    if (away.length) h += showAll[kind] ? away.map((x) => device(kind, x)).join("") + `<button class="ed-btn sm ghost more" data-fold="${kind}">Hide unplugged</button>`
+      : `<button class="ed-btn sm ghost more" data-fold="${kind}">${away.length} not plugged in</button>`;
+    return h || `<div class="ed-note">None found.</div>`;
+  }
+  function app(a) {
+    return `<div class="ed-row dev ${a.muted ? "muted" : ""}" data-kind="app" data-target="${a.index}">` +
+      `<div class="top"><span class="app-ic">${NOTE}</span><span class="ed-t"><b>${esc(a.name)}</b>${a.media ? `<small>${esc(a.media)}</small>` : ""}</span></div>` +
+      slider(a, "app") +
+      (st.sinks.length > 1 ? `<label class="where">Plays on <select data-move="${a.index}">` +
+        st.sinks.map((k) => `<option value="${k.index}"${k.index === a.sink ? " selected" : ""}>${esc(k.label)}</option>`).join("") + `</select></label>` : "") + `</div>`;
   }
   function render(s) {
     st = s;
     if (dragging) return;  // don't fight the finger
-    $("sinks").innerHTML = s.sinks.map((x) => row("sink", x)).join("") || `<div class="empty">No outputs</div>`;
-    $("sources").innerHTML = s.sources.map((x) => row("source", x)).join("") || `<div class="empty">No microphones</div>`;
-    $("apps").innerHTML = s.apps.map((a) => row("app", a, `<label class="move">Plays on <select data-move="${a.index}">` +
-      s.sinks.map((k) => `<option value="${k.index}"${k.index === a.sink ? " selected" : ""}>${esc(k.label)}</option>`).join("") + `</select></label>`)).join("")
-      || `<div class="empty">No app is playing sound right now.</div>`;
-    document.querySelectorAll(".row").forEach(wire);
+    $("sinks").innerHTML = devices("sink", s.sinks);
+    $("sources").innerHTML = devices("source", s.sources);
+    $("apps").innerHTML = s.apps.map(app).join("") || `<div class="ed-note">No app is playing sound right now.</div>`;
+    document.querySelectorAll(".dev").forEach(wire);
     document.querySelectorAll("[data-move]").forEach((sel) => sel.onchange = () => call("move", { target: sel.dataset.move, sink: sel.value }));
+    document.querySelectorAll("[data-fold]").forEach((b) => b.onclick = () => { showAll[b.dataset.fold] = !showAll[b.dataset.fold]; render(st); });
   }
   const call = (a, p) => edgedeck.call(a, p).then(render).catch(() => {});
   function wire(r) {
     const kind = r.dataset.kind, target = r.dataset.target;
     r.querySelector(".mute").onclick = () => call("mute", { kind, target });
     const pick = r.querySelector(".pick");
-    if (pick) pick.onclick = () => call("default", { kind, target, move_apps: kind === "sink" });
-    const sl = r.querySelector(".slider"), fill = sl.querySelector("i"), pct = r.querySelector(".pct");
+    if (pick) pick.onclick = () => { if (!r.classList.contains("on")) call("default", { kind, target, move_apps: kind === "sink" }); };
+    const range = r.querySelector(".ed-range"), pct = r.querySelector(".pct");
     let sent = 0, timer = null;
-    const set = (e) => {
-      const b = sl.getBoundingClientRect(), v = Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * 100);
-      fill.style.width = v + "%"; pct.textContent = v + "%";
+    range.oninput = () => {
+      pct.textContent = range.value + "%";
       clearTimeout(timer);
-      const go = () => { sent = Date.now(); edgedeck.call("volume", { kind, target, value: v }).catch(() => {}); };
+      const go = () => { sent = Date.now(); edgedeck.call("volume", { kind, target, value: +range.value }).catch(() => {}); };
       if (Date.now() - sent > 100) go(); else timer = setTimeout(go, 100);
     };
-    sl.addEventListener("pointerdown", (e) => { dragging = true; sl.setPointerCapture(e.pointerId); set(e); });
-    sl.addEventListener("pointermove", (e) => { if (dragging) set(e); });
+    range.addEventListener("pointerdown", () => { dragging = true; });
     const end = () => { if (!dragging) return; dragging = false; setTimeout(load, 300); };
-    sl.addEventListener("pointerup", end); sl.addEventListener("pointercancel", end);
+    range.addEventListener("pointerup", end); range.addEventListener("pointercancel", end); range.addEventListener("change", end);
   }
   async function load() { if (!dragging) { try { render(await edgedeck.call("state")); } catch {} } }
   load(); setInterval(load, 2500);

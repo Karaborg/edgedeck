@@ -4,65 +4,62 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.4rem; padding: 1.6rem 2.4rem 2rem 6.4rem; }
-  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
-  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; align-content: start; overflow-y: auto; min-height: 0; }
-  .g { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 1.4rem; padding: 1rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; }
-  .g h2 { font-size: .9rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .ed-main { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; align-content: start; }
+  .g { background: var(--surface); border-radius: 1.6rem; padding: 1.1rem 1.4rem; display: flex; flex-direction: column; gap: .55rem; }
   .s { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.1rem; }
   .s span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .s b { font-size: 1.7rem; font-weight: 600; white-space: nowrap; } .s b small { font-size: 1rem; color: var(--muted); font-weight: 500; margin-left: .2rem; }
+  .s b { font-size: 1.8rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } .s b small { font-size: 1rem; color: var(--muted); font-weight: 500; margin-left: .2rem; }
   .s b.warm { color: var(--warn); } .s b.hot { color: var(--hot); }
-  .ctl { display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
-  .chips { display: flex; flex-wrap: wrap; gap: .7rem; }
-  .chip { font-size: 1.2rem; padding: .8rem 1.4rem; border-radius: 999px; }
-  .chip.on { background: var(--cpu); color: #0a0a10; border-color: transparent; font-weight: 700; }
-  .row { display: flex; align-items: center; gap: 1rem; font-size: 1.15rem; }
-  .row span { width: 4.5rem; color: var(--muted); } .row output { width: 4rem; text-align: right; }
-  input[type=range] { flex: 1; height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; }
-  input[type=range]::-webkit-slider-runnable-track { height: 1.2rem; border-radius: 1rem; background: rgba(255,255,255,.12); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.4rem; height: 2.4rem; margin-top: -.6rem; border-radius: 50%; background: #fff; border: 0; }
+  #ctl { display: flex; flex-direction: column; gap: 1rem; }
+  .apply { align-self: flex-start; }
   [hidden] { display: none !important; }
-  .lcdrow { display: flex; gap: 1.2rem; align-items: flex-start; }
-  .pv { flex: none; width: 9rem; height: 9rem; border-radius: 50%; overflow: hidden; background: #000; border: .35rem solid #23262f;
-        box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 .6rem 1.6rem rgba(0,0,0,.5); display: grid; place-items: center; margin-top: .3rem; }
+  .screen { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  .screen .ed-col { gap: .8rem; }
+  .pv { width: 9.6rem; height: 9.6rem; border-radius: 50%; overflow: hidden; background: #000; border: .35rem solid #23262f;
+        box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 .6rem 1.6rem rgba(0,0,0,.5), 0 0 2.4rem -.4rem rgba(var(--glow1),.35); display: grid; place-items: center; }
   .pv img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
   #pv-liq { display: flex; flex-direction: column; align-items: center; color: #78beff; }
   #pv-liq b { font-size: 2.6rem; font-weight: 700; color: #f0f3fa; } #pv-liq small { font-size: .75rem; letter-spacing: .15em; }
-  .note { font-size: 1.05rem; color: var(--muted); line-height: 1.45; }
-  .note b { color: var(--text); font-weight: 600; }
-  select { font: inherit; font-size: 1.1rem; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 1rem; padding: .6rem 1rem; }
+  .tools { display: flex; gap: .5rem; flex-wrap: nowrap; }
+  .tools .ed-btn { padding: 0 .8rem; }
+  .link { display: flex; gap: .6rem; } .link input { flex: 1; }
 </style>
 </head>
-<body>
-<h1>Cooling</h1>
-<div class="groups" id="groups"></div>
-<div class="ctl">
-  <div class="eyebrow">Cooler speed</div>
-  <div id="ctl"></div>
-  <div class="note" id="msg"></div>
-  <div id="lcd" hidden>
-    <div class="eyebrow" style="margin-top:.6rem">Pump screen</div>
-    <div class="lcdrow">
-    <div class="pv" id="pv" title="What the pump shows"><img id="pv-img" alt="" hidden><div id="pv-liq"><b id="pv-t">–</b><small>LIQUID</small></div></div>
-    <div style="flex:1;min-width:0">
-    <div class="chips" style="margin:.2rem 0 .7rem">
-      <button class="chip" id="lcd-liquid">Liquid temperature</button>
-      <button class="chip" id="lcd-gauge" hidden>CPU + GPU</button>
-      <button class="chip" id="lcd-pic">Picture or GIF…</button>
-      <button class="chip" id="lcd-link">From a link…</button>
-      <button class="chip" id="lcd-gallery">Find GIFs ↗</button>
-      <button class="chip" id="lcd-turn">Turn ⟳</button>
+<body class="ed">
+<header class="ed-top"><h1>Cooling</h1><div class="ed-actions" id="devpick"></div></header>
+<main class="ed-main">
+  <section class="ed-col ed-scroll"><div class="groups" id="groups"></div></section>
+  <section class="ed-col ed-scroll">
+    <div class="ed-label">Cooler speed</div>
+    <div id="ctl"></div>
+    <div class="ed-note" id="msg"></div>
+    <div id="lcd" class="ed-col" hidden>
+      <div class="ed-label" style="margin-top:.6rem">Pump screen</div>
+      <div class="screen">
+        <div class="pv" id="pv" title="What the pump shows"><img id="pv-img" alt="" hidden><div id="pv-liq"><b id="pv-t">–</b><small>LIQUID</small></div></div>
+        <div class="ed-col">
+          <div class="ed-seg" id="show">
+            <button id="lcd-liquid">Liquid</button>
+            <button id="lcd-gauge" hidden>CPU + GPU</button>
+            <button id="lcd-pic">Picture</button>
+          </div>
+          <div class="tools">
+            <button class="ed-btn sm" id="lcd-file-btn">Choose file…</button>
+            <button class="ed-btn sm" id="lcd-link">From a link…</button>
+            <button class="ed-btn sm ghost" id="lcd-gallery">Find GIFs ↗</button>
+            <button class="ed-icon sm" id="lcd-turn" aria-label="Turn">⟳</button>
+          </div>
+        </div>
+      </div>
+      <div class="link" id="link-row" hidden><input id="lcd-url" placeholder="https://… a GIF, picture, or short MP4 / WebM" data-noswipe>
+        <button class="ed-btn" id="lcd-paste">Paste</button><button class="ed-btn primary" id="lcd-send">Send</button></div>
+      <label class="ed-slider"><span>Light</span><input type="range" id="lcd-bright" min="0" max="100" step="10" value="80"><output id="lbv"></output></label>
+      <div class="ed-note" id="job"></div>
+      <input type="file" id="lcd-file" accept="image/gif,image/png,image/jpeg,video/mp4,video/webm" hidden>
     </div>
-    <div class="row" id="link-row" hidden><input id="lcd-url" placeholder="https://… a GIF, picture, or short MP4 / WebM" data-noswipe
-      style="flex:1;font:inherit;font-size:1.05rem;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:1rem;padding:.7rem 1rem;min-width:0">
-      <button class="chip" id="lcd-paste">Paste</button><button class="primary" id="lcd-send">Send</button></div>
-    <div class="row"><span>Light</span><input type="range" id="lcd-bright" min="0" max="100" step="10" value="80"><output id="lbv"></output></div>
-    <div class="note" id="job"></div>
-    </div></div>
-    <input type="file" id="lcd-file" accept="image/gif,image/png,image/jpeg,video/mp4,video/webm" hidden>
-  </div>
-</div>
+  </section>
+</main>
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -76,36 +73,36 @@
     st.sensors.forEach((x) => (groups[x.group] = groups[x.group] || []).push(x));
     const order = ["CPU", "NZXT Kraken", "Motherboard", "RAM", "Drives"];
     const names = Object.keys(groups).sort((a, b) => ((order.indexOf(a) + 1) || 9) - ((order.indexOf(b) + 1) || 9));
-    $("groups").innerHTML = names.map((g) => `<div class="g"><h2>${esc(g)}</h2>` + groups[g].map((x) => {
+    $("groups").innerHTML = names.map((g) => `<div class="g"><div class="ed-label">${esc(g)}</div>` + groups[g].map((x) => {
       const v = x.value == null ? "–" : x.kind === "fan" ? Math.round(x.value).toLocaleString("en-GB") : x.value.toFixed(1);
       const cls = x.kind === "temp" && x.value != null ? warm(g, x.value) : "";
       return `<div class="s"><span>${esc(x.name)}</span><b class="${cls}">${v}<small>${esc(x.unit)}</small></b></div>`;
-    }).join("") + `</div>`).join("") || `<div class="note">No sensors found.</div>`;
+    }).join("") + `</div>`).join("") || `<div class="ed-note">No sensors found.</div>`;
   }
 
   function drawControls() {
     const c = $("ctl");
     if (!st.liquidctl) {
-      c.innerHTML = `<div class="note">To change the pump and fan speeds of an AIO cooler (NZXT Kraken, Corsair iCUE H… and others), install <b>liquidctl</b>
+      c.innerHTML = `<div class="ed-note">To change the pump and fan speeds of an AIO cooler (NZXT Kraken, Corsair iCUE H… and others), install <b>liquidctl</b>
         and its udev rules; on Bazzite: <b>brew install liquidctl</b>; on Fedora, Ubuntu, Arch: the <b>liquidctl</b> package. EdgeDeck then offers Silent, Balanced and Performance curves here, and on a Kraken with a screen, your own picture or GIF on the pump.<br><br>
         The motherboard's own fan headers stay with the BIOS, or with a fan tool like CoolerControl.</div>`;
       return;
     }
     if (!st.coolers.length) {
-      c.innerHTML = `<div class="note">liquidctl is installed but doesn't see a cooler it can control. If one is connected, it may need liquidctl's udev rules.</div>`;
+      c.innerHTML = `<div class="ed-note">liquidctl is installed but doesn't see a cooler it can control. If one is connected, it may need liquidctl's udev rules.</div>`;
       return;
     }
     if (!dev || !st.coolers.some((x) => x.match === dev)) dev = st.coolers[0].match;
     const d = st.coolers.find((x) => x.match === dev), ch = st.choices[dev] || {};
     if (ch.pump != null || ch.fan != null) fixed = true;
-    c.innerHTML = (st.coolers.length > 1 ? `<select id="dev">${st.coolers.map((x) => `<option ${x.match === dev ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` :
-      `<div class="note"><b>${esc(d.name)}</b></div>`) +
-      `<div class="chips" style="margin:.8rem 0">${st.profiles.map((p) => `<button class="chip ${!fixed && ch.profile === p.id ? "on" : ""}" data-p="${p.id}">${esc(p.name)}</button>`).join("")}` +
+    $("devpick").innerHTML = st.coolers.length > 1 ? `<select id="dev">${st.coolers.map((x) => `<option ${x.match === dev ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`
+      : `<span class="ed-sub">${esc(d.name)}</span>`;
+    c.innerHTML = `<div class="ed-seg">${st.profiles.map((p) => `<button class="chip ${!fixed && ch.profile === p.id ? "on" : ""}" data-p="${p.id}">${esc(p.name)}</button>`).join("")}` +
       `<button class="chip ${fixed ? "on" : ""}" data-p="">Fixed</button></div>` +
-      (fixed ? (d.pump ? `<div class="row"><span>Pump</span><input type="range" id="pump" min="${st.fixed_min.pump}" max="100" step="5" value="${ch.pump ?? 70}"><output id="pv"></output></div>` : "") +
-        (d.fan ? `<div class="row"><span>Fans</span><input type="range" id="fan" min="${st.fixed_min.fan}" max="100" step="5" value="${ch.fan ?? 40}"><output id="fv"></output></div>` : "") +
-        `<button class="primary" id="apply" style="align-self:flex-start;margin-top:.6rem">Apply</button>` :
-        `<div class="note">The cooler follows the curve by itself, by its liquid temperature. EdgeDeck sets it again after a restart.</div>`);
+      (fixed ? (d.pump ? `<label class="ed-slider"><span>Pump</span><input type="range" id="pump" min="${st.fixed_min.pump}" max="100" step="5" value="${ch.pump ?? 70}"><output id="pv"></output></label>` : "") +
+        (d.fan ? `<label class="ed-slider"><span>Fans</span><input type="range" id="fan" min="${st.fixed_min.fan}" max="100" step="5" value="${ch.fan ?? 40}"><output id="fv"></output></label>` : "") +
+        `<button class="ed-btn primary apply" id="apply">Apply</button>` :
+        `<div class="ed-note">The cooler follows this curve by itself, by its liquid temperature. EdgeDeck sets it again after a restart.</div>`);
     if ($("dev")) $("dev").onchange = () => { dev = st.coolers[$("dev").selectedIndex].match; fixed = false; drawControls(); drawLcd(); };
     c.querySelectorAll(".chip").forEach((b) => b.onclick = () => { if (!b.dataset.p) { fixed = true; drawControls(); } else { fixed = false; set({ profile: b.dataset.p }); } });
     const out = () => { if ($("pump")) $("pv").textContent = $("pump").value + "%"; if ($("fan")) $("fv").textContent = $("fan").value + "%"; };
@@ -152,7 +149,8 @@
   $("lcd-turn").onclick = () => lcd({ turn: (((st.screens[dev] || {}).turn || 0) + 90) % 360 });
   $("lcd-bright").oninput = () => { $("lbv").textContent = $("lcd-bright").value + "%"; };
   $("lcd-bright").onchange = () => lcd({ brightness: +$("lcd-bright").value });
-  $("lcd-pic").onclick = () => $("lcd-file").click();
+  $("lcd-pic").onclick = () => { if ((st.screens[dev] || {}).show !== "picture") $("lcd-file").click(); };
+  $("lcd-file-btn").onclick = () => $("lcd-file").click();
   $("lcd-link").onclick = () => { $("link-row").hidden = !$("link-row").hidden; if (!$("link-row").hidden) $("lcd-url").focus(); };
   const sendLink = () => { const u = $("lcd-url").value.trim(); if (!u) { $("job").textContent = "Paste a link first."; return; }
     lcd({ url: u }, "Working on it…").then(() => { $("lcd-url").value = ""; $("link-row").hidden = true; }); };

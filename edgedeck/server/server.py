@@ -66,6 +66,8 @@ DEFAULT_CONFIG = {
     "disk_order": "config",       # or "fullest"
     "plugins": {},                # {"speedtest": {"enabled": true, ...its own settings}}
     "card_opacity": 80,           # 0 = see-through cards, 100 = solid
+    "card_dots": True,            # a faint dot grid on the cards
+    "card_tint": "subtle",        # the theme's colour on the cards' edges and glow: "none", "subtle" or "strong"
     "card_blur": False,           # frosted glass behind the cards (costs CPU)   # the animated background costs ~10% of a CPU core
     "orientation": "auto",        # auto (leave it to the system) | landscape | portrait-left | portrait-right
     "keep_windows_off_panel": True,
@@ -202,6 +204,11 @@ def import_profile(prof):
     if not isinstance(prof, dict) or prof.get("edgedeck_profile") != 1 or not isinstance(prof.get("config"), dict):
         raise ValueError("this isn't an EdgeDeck settings file")
     cfg = {k: v for k, v in prof["config"].items() if k in DEFAULT_CONFIG}
+    # Commands a file would run on this computer (custom quick actions, the screenshot command): the
+    # settings page lists them and asks first, since a settings file from someone else could carry anything.
+    commands = [str(a.get("command"))[:300] for a in cfg.get("actions") or [] if isinstance(a, dict) and a.get("command")]
+    if cfg.get("screenshot_command"):
+        commands.append(str(cfg["screenshot_command"])[:300])
     data = prof.get("background") or ""
     m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,(.+)$", data, re.S)
     if m:
@@ -212,7 +219,7 @@ def import_profile(prof):
         with open(dest, "wb") as f:
             f.write(base64.b64decode(m.group(2)))
         cfg["background_image"] = dest
-    return {"ok": True, "config": cfg}
+    return {"ok": True, "config": cfg, "commands": commands}
 
 
 def remove_integration():
@@ -338,7 +345,8 @@ def media_state(prefer=None):
     if prefer is None:  # not from the panel's poll: keep what the panel last asked for
         prefer = _media.get("prefer", "")
     prefer = prefer if prefer in PANEL_SITES + ("spotify",) else ""
-    if (not _media["player"] or time.time() - _media["players_t"] >= PLAYERS_EVERY or prefer != _media.get("prefer", "")
+    if ((not _media["player"] and time.time() - _media["players_t"] >= 3) or time.time() - _media["players_t"] >= PLAYERS_EVERY
+            or prefer != _media.get("prefer", "")
             or (prefer and not _wanted(_media["player"], prefer) and time.time() - _media["players_t"] >= 1.5)):
         _pick_player(prefer)
     if not _media["player"]:
@@ -461,9 +469,27 @@ def refresh_session_env():
             os.environ[k] = v
 
 
+def macro_list(cfg):
+    """The Macros plugin's buttons (empty when it's off)."""
+    try:
+        return plugmod.call("macros", "list", {}, cfg, os.path.dirname(STATE["config_path"]))
+    except Exception:
+        return []
+
+
+def describe_action(a, cfg, macros):
+    if isinstance(a, dict) and a.get("macro"):
+        m = next((x for x in macros if x["id"] == a["macro"]), None)
+        return m and {"id": "macro", "macro": m["id"], "label": m["label"], "icon": "macro", "macro_icon": m["icon"],
+                      "color": m["color"], "hold": bool(a.get("hold"))}
+    return actions.describe(a, cfg.get("action_hold"))
+
+
 def layout():
     cfg = load_config()
-    acts = [actions.describe(a, cfg.get("action_hold")) for a in cfg.get("actions", [])]
+    lst = cfg.get("actions", [])
+    macros = macro_list(cfg) if any(isinstance(a, dict) and a.get("macro") for a in lst) else []
+    acts = [describe_action(a, cfg, macros) for a in lst]
     return {"version": VERSION, "rev": STATE["mtime"], "apps": [a.public() for a in STATE["apps"][:MAX_APPS]],
             "actions": [dict(a, index=i) for i, a in enumerate(acts) if a]}
 
@@ -497,6 +523,12 @@ def run_action(index):
     if not (0 <= index < len(lst)):
         return None
     entry = lst[index]
+    if isinstance(entry, dict) and entry.get("macro"):
+        try:
+            plugmod.call("macros", "run", {"id": entry["macro"]}, cfg, os.path.dirname(STATE["config_path"]))
+            return ""
+        except Exception as ex:
+            return {"error": str(ex)}
     if isinstance(entry, dict) and entry.get("command"):
         c = entry["command"]
         actions.spawn(c if isinstance(c, list) else ["sh", "-c", c])
@@ -629,14 +661,22 @@ class Handler(BaseHTTPRequestHandler):
         # Blocks DNS-rebinding: a web page that points its own domain at 127.0.0.1 sends its own Host header.
         return self.headers.get("Host") in (f"127.0.0.1:{STATE['port']}", f"localhost:{STATE['port']}")
 
+    # reads that return your own data: only with the token (pictures and the page itself stay open)
+    PRIVATE_GET = {"/api/config", "/api/alerts", "/api/media", "/api/lyrics", "/api/devices", "/api/macros", "/api/layout",
+                   "/api/state", "/api/installed-apps", "/api/outputs", "/api/mounts", "/api/plugins", "/api/wallpapers"}
+
     def do_GET(self):
         if not self.host_ok():
             return self.send_error(403)
         path = urlparse(self.path).path
+        if path in self.PRIVATE_GET and not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
+            return self.send_error(403)
         if path == "/api/ping":
             STATE["ping"] = time.time()
             return self.send_json({"ok": True})
         if path == "/api/stats":
+            if "lite" not in parse_qs(urlparse(self.path).query, keep_blank_values=True):
+                SAMPLER.full_until = time.time() + 5  # the system monitor is on screen
             with SAMPLER.lock:
                 return self.send_json(SAMPLER.data)
         if path == "/api/media":
@@ -682,6 +722,8 @@ class Handler(BaseHTTPRequestHandler):
             if not fp or fp.endswith(".py"):
                 return self.send_error(404)
             return self.send_file(fp)
+        if path == "/api/macros":
+            return self.send_json(macro_list(load_config()))
         if path == "/api/catalog":
             return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
         if path == "/api/mounts":
@@ -807,6 +849,11 @@ class Handler(BaseHTTPRequestHandler):
                         if not ok(body[k]):
                             raise ValueError("bad list")
                         cfg[k] = list(dict.fromkeys(body[k]))
+                if "home_screen" in body:  # "Main view" on a tile in the apps page's edit mode
+                    h = body["home_screen"]
+                    if h != "system" and h not in {m["id"] for m in plugmod.enabled(cfg)}:
+                        raise ValueError("not a plugin that's on")
+                    cfg["home_screen"] = h
                 save_config(cfg)
                 return self.send_json({"ok": True, "rev": STATE["mtime"]})
             except Exception as ex:

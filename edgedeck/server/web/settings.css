@@ -116,3 +116,5 @@ label.grow { display: flex; gap: 10px; align-items: center; }
 .we span { position: absolute; left: 0; right: 0; bottom: 0; padding: .25rem .4rem; font-size: .75rem; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .we i { position: absolute; top: .3rem; right: .3rem; font-style: normal; font-size: .65rem; padding: .1rem .35rem; border-radius: .4rem; background: rgba(0,0,0,.65); color: #fff; }
 .we.none { display: grid; place-items: center; color: var(--muted, #999); font-size: .85rem; }
+.macro-add { display: inline-flex; align-items: center; gap: .45em; }
+.macro-add i { width: .8em; height: .8em; border-radius: .25em; display: inline-block; }

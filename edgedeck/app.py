@@ -140,7 +140,8 @@ class EdgeDeck(Gtk.Application):
             self.server = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "EDGEDECK_TOKEN": self.token})
         for _ in range(60):
             try:
-                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/layout", timeout=1).read()
+                urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{self.port}/api/layout",
+                                                              headers={"X-EdgeDeck-Token": self.token}), timeout=1).read()
                 return True
             except Exception:
                 if self.server.poll() is not None:
@@ -353,9 +354,10 @@ class EdgeDeck(Gtk.Application):
     .edgedeck-site .page { border-radius: 0 0 %(r2)dpx %(r2)dpx; margin: 0 6px 6px; }
     .edgedeck-site.full { background: #000; }
     .edgedeck-site .lift { margin-bottom: 4px; }
-    .edgedeck-site .lift .pill { min-width: 84px; min-height: 6px; border-radius: 999px; background: rgba(238,241,246,0.5);
+    .edgedeck-site .lift .pill { min-width: 120px; min-height: 7px; border-radius: 999px; background: rgba(238,241,246,0.5);
                                  box-shadow: 0 0 6px rgba(0,0,0,0.6); }
     .edgedeck-site.full .page { border-radius: %(r)dpx; margin: 0; }
+    .edgedeck-site.full .lift .pill { background: rgba(238,241,246,0.28); }
     """
 
     def style_site(self, radius, card):
@@ -367,6 +369,9 @@ class EdgeDeck(Gtk.Application):
         self.site_css.load_from_string(css)
 
     def open_site(self, name, x, y, w, h, radius=24, card="10,12,18"):
+        if getattr(self, "unload_timer", 0):  # back before the idle ones were unloaded: keep them
+            GLib.source_remove(self.unload_timer)
+            self.unload_timer = 0
         url, title, hosts = self.SITES[name]
         self.style_site(radius, card)
         if not getattr(self, "site_box", None):
@@ -389,14 +394,17 @@ class EdgeDeck(Gtk.Application):
             full = Gtk.Button(label="⛶  Full screen")
             full.set_tooltip_text("The video fills the middle panel; tap it to come back")
             full.connect("clicked", lambda *a: self.video_full(True))
-            bar.append(back); bar.append(stop); bar.append(self.site_title); bar.append(full); bar.append(reload_)
+            apps = Gtk.Button(label="⌃  Apps")
+            apps.set_tooltip_text("Your apps for a moment; this keeps playing (or swipe up)")
+            apps.connect("clicked", lambda *a: self.peek_site(True))
+            bar.append(back); bar.append(stop); bar.append(apps); bar.append(self.site_title); bar.append(full); bar.append(reload_)
             self.site_bar = bar
             self.site_stack = Gtk.Stack(vexpand=True)
             # Swipe up (on the bar, or the little handle at the bottom): the site slides away and the panel's
             # apps page is there for a quick look, while the site keeps playing underneath (see sitePeek in app.js).
             lift = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.END)
             lift.add_css_class("lift")
-            lift.set_size_request(220, 30)
+            lift.set_size_request(320, 44)
             pill = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.END, hexpand=True)
             pill.add_css_class("pill")
             lift.append(pill)
@@ -453,6 +461,7 @@ class EdgeDeck(Gtk.Application):
             view.connect("decide-policy", self.on_site_policy)
             log = lambda *a: print("site:", *a, flush=True)
             view.connect("load-changed", lambda v, e: log(e.value_nick, v.get_uri()))
+            view.connect("load-changed", self.on_site_load)
             view.connect("load-failed", lambda v, e, uri, err: log("failed", uri, err.message) and False)
             view.connect("web-process-terminated", lambda v, r: log("web process ended", r.value_nick))
             view.connect("create", self.on_site_popup)  # e.g. "Sign in with Google": a real popup, so it can report back
@@ -592,11 +601,23 @@ class EdgeDeck(Gtk.Application):
         if not view:
             return
         if not getattr(self, "site_tap", None):
+            # full screen: a tap comes back (on release, so a swipe isn't also a tap), a swipe up anywhere on the
+            # video goes straight to the quick look
             tap = Gtk.GestureClick()
             tap.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-            tap.connect("pressed", self.on_full_tap)
+            tap.connect("released", self.on_full_tap)
             self.site_box.add_controller(tap)
             self.site_tap = tap
+            drag = Gtk.GestureDrag()
+            drag.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+
+            def moved(g, dx, dy):
+                if getattr(self, "site_full", False) and dy < -30 and abs(dy) > abs(dx) * 1.3:
+                    g.set_state(Gtk.EventSequenceState.CLAIMED)
+                    tap.reset()
+                    self.peek_site(True)
+            drag.connect("drag-update", moved)
+            self.site_box.add_controller(drag)
         if on:
             def done(v, res, *_):
                 try:
@@ -607,7 +628,7 @@ class EdgeDeck(Gtk.Application):
                     return
                 self.site_full = True
                 self.site_bar.set_visible(False)  # the video fills the middle panel; the rest of the panel stays
-                self.site_lift.set_visible(False)
+                # the handle stays, faint: swipe up (or tap it) for the quick look from full screen too
                 self.site_box.add_css_class("full")
             view.evaluate_javascript(self.FULL_JS, -1, None, None, None, done, None)  # (zoom unchanged: a wider page would widen the view)
         else:
@@ -620,12 +641,24 @@ class EdgeDeck(Gtk.Application):
     def on_full_tap(self, gesture, n, x, y):
         if getattr(self, "site_full", False):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)  # the tap only leaves full screen
-            self.video_full(False)
+            w, h = self.site_box.get_width(), self.site_box.get_height()
+            if y > h - 50 and abs(x - w / 2) < 170:  # on the handle: the quick look
+                self.peek_site(True)
+            else:
+                self.video_full(False)
 
     def add_lift_gesture(self, widget, tap_too):
-        """A swipe up on this (or a tap, for the handle) lifts the site away for a quick look at the panel."""
+        """A swipe up on this (or a tap, for the handle) lifts the site away for a quick look at the panel.
+        Seen first (capture), so a swipe that starts on one of the bar's buttons counts too, and it goes as
+        soon as the finger has moved up a little: a button would otherwise take the touch and the swipe be lost."""
         drag = Gtk.GestureDrag()
-        drag.connect("drag-end", lambda g, dx, dy: self.peek_site(True) if dy < -36 and abs(dy) > abs(dx) else None)
+        drag.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+
+        def moved(g, dx, dy):
+            if dy < -22 and abs(dy) > abs(dx):
+                g.set_state(Gtk.EventSequenceState.CLAIMED)  # the button under the finger doesn't also click
+                self.peek_site(True)
+        drag.connect("drag-update", moved)
         widget.add_controller(drag)
         if tap_too:
             tap = Gtk.GestureClick()
@@ -670,6 +703,51 @@ class EdgeDeck(Gtk.Application):
                                           -1, None, None, None, None, None)
             # tell the panel (its own Back button doesn't go through the page)
             self.panel_web.evaluate_javascript("window.siteClosed && siteClosed()", -1, None, None, None, None, None)
+            # a site left alone for a while, playing nothing, is unloaded (its own web process and memory go);
+            # your sign-in stays, the page loads again next time
+            if getattr(self, "unload_timer", 0):
+                GLib.source_remove(self.unload_timer)
+            self.unload_timer = GLib.timeout_add_seconds(self.UNLOAD_AFTER, self.unload_idle_sites)
+
+    UNLOAD_AFTER = 600
+
+    def unload_idle_sites(self):
+        self.unload_timer = 0
+        if getattr(self, "site_box", None) and self.site_box.get_visible():
+            return False  # one is up again
+        for name, view in list(self.site_views.items()):
+            def done(v, res, name=name):
+                try:
+                    playing = v.evaluate_javascript_finish(res).to_boolean()
+                except Exception:
+                    playing = False
+                if playing or self.site_box.get_visible() or self.site_views.get(name) is not v:
+                    return
+                print("site: unloaded", name, "(closed and idle)", flush=True)
+                self.site_stack.remove(v)
+                del self.site_views[name]
+                v.terminate_web_process()
+            view.evaluate_javascript("[...document.querySelectorAll('video, audio')].some((m) => !m.paused && !m.ended)",
+                                     -1, None, None, None, done, None)
+        return False
+
+    # bot checks a site may send the whole page through
+    BOT_HOSTS = ("challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net")
+
+    def on_site_load(self, view, event):
+        """The page itself (not its frames) only goes to the allowed sites, even when a script or a redirect
+        takes it elsewhere: the panel shows no address bar, so a look-alike sign-in page couldn't be told apart."""
+        if event not in (WebKit.LoadEvent.STARTED, WebKit.LoadEvent.REDIRECTED, WebKit.LoadEvent.COMMITTED):
+            return
+        uri = view.get_uri() or ""
+        if not uri or uri.startswith(("about:", "blob:", "data:")) or self.allowed_host(uri, view._hosts + self.BOT_HOSTS):
+            return
+        print("site: blocked a page outside the allowed sites:", uri.split("?")[0][:120], flush=True)
+        view.stop_loading()
+        if view.can_go_back():
+            view.go_back()
+        else:
+            view.load_uri(self.SITES[view._name][0])
 
     def on_site_policy(self, view, decision, kind):
         if kind not in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):

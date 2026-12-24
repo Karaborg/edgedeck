@@ -17,6 +17,8 @@ Ideas for future versions. Nothing here is promised yet.
 | 0.16 | Lighting (OpenRGB), Cooling (sensors, liquidctl curves, a picture or GIF on the Kraken's screen), Spotify, YouTube, Discord and Kick; a popup sound |
 | 0.17 | Lyrics, video comments and stream chat beside the player |
 | 0.18 – 0.19 | A live CPU + GPU dial and GIFs on the Kraken, previews, a 16:9 middle panel, ✕ to stop music and video |
+| 0.20 – 0.21 | A quick look at your apps while a website plays; Lighting keeps your colours and profiles; Wallpaper Engine backgrounds; Game stats (Blitz, Tracker.gg) |
+| 0.22 – 0.23 | Macros (Stream Deck style buttons, also as quick actions); a new look with theme-coloured glass cards; plugin screens rebuilt on shared controls; OBS laid out like OBS Studio; any plugin made the main view from the Apps page; a security and speed pass |
 
 How plugins work and how to write one: [PLUGINS.md](PLUGINS.md). What each one does: [PLUGIN-GUIDE.md](PLUGIN-GUIDE.md).
 

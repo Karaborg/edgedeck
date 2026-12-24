@@ -191,15 +191,7 @@
   // avatars here are data: URLs; let the panel's https-only check accept them in the demo
   window.DEMO_OK_URL = (u) => /^data:image\/svg\+xml,/.test(u || "");
 
-  const MANIFESTS = [
-    ["spotify", "Spotify", "Your Spotify on the panel: playlists, podcasts, albums, liked songs, search, the queue and devices.", ["network", "accounts"]],
-    ["youtube", "YouTube", "YouTube itself over the middle of the panel, with the video's comments beside the player.", ["network", "accounts"]],
-    ["lighting", "Lighting", "RGB on your motherboard, RAM, cooler and more: colours, effects and profiles, through OpenRGB.", ["hardware", "apps"]],
-    ["cooling", "Cooling", "Temperatures, pump and fan speeds, cooler curves, and a CPU + GPU dial on an AIO cooler's screen.", ["hardware"]],
-  ].map(([id, name, description, perms]) => ({ id, name, description, version: "1.0", icon: "icon.svg", permissions: perms.map((p) => ({ id: p, text: p })),
-    default_on: false, icon_desktop: null, enabled: true }));
   window.DEMO_EXTRA = {
-    plugins: MANIFESTS,
     lyrics,
     call(pid, action, p) {
       if (pid === "spotify") return spotify(action, p || {});

@@ -1,13 +1,138 @@
-/* Shared look for plugin screens: same colours and sizes as the panel (1rem = 1/60 of the height). */
-:root { --cpu: #5eead4; --gpu: #a78bfa; --ram: #fdba74; --text: #eef1f6; --muted: rgba(238,241,246,.48);
-  --line: rgba(255,255,255,.07); --good: #4ade80; --warn: #fbbf24; --hot: #f87171; font-size: min(calc(100vh / 46), calc(100vw / 92)); }  /* a narrower frame (upright screens) scales down instead of overflowing */
+/* Shared look for plugin screens: same colours and sizes as the panel (1rem = 1/60 of the height).
+   The panel sends its theme (--cpu, --gpu, --glow1…5, --card-rgb) as soon as a plugin loads, so everything
+   below follows the theme. Plugins use these pieces and add only what is their own. */
+:root { --cpu: #5eead4; --gpu: #a78bfa; --ram: #fdba74; --text: #eef1f6; --muted: rgba(238,241,246,.5);
+  --line: rgba(255,255,255,.06); --good: #4ade80; --warn: #fbbf24; --hot: #f87171;
+  --glow1: 20,184,166; --glow3: 139,92,246; --card-rgb: 10,12,18;
+  --accent: var(--cpu);
+  --surface: rgba(255,255,255,.05);        /* a box inside the card: a faint fill, no border */
+  --surface-2: rgba(255,255,255,.07);      /* pressed, or one level up */
+  --r: 1.3rem; --r-lg: 1.8rem;
+  font-size: min(calc(100vh / 46), calc(100vw / 92)); }  /* a narrower frame (upright screens) scales down instead of overflowing */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: transparent; color: var(--text); overflow: hidden;
   font-family: "Inter", "Noto Sans", "Cantarell", system-ui, sans-serif; font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-button { font: inherit; color: var(--text); border: 1px solid var(--line); background: rgba(255,255,255,.07);
-  border-radius: 1.2rem; padding: .8rem 1.6rem; cursor: pointer; }
-button:active { transform: scale(.96); background: rgba(255,255,255,.14); }
-button.primary { background: var(--cpu); color: #0a0a10; border: 0; font-weight: 700; }
+* { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
+
+/* buttons: calm surfaces; the main action in the theme's colour */
+button { font: inherit; color: var(--text); border: 1px solid transparent; background: var(--surface-2);
+  border-radius: var(--r); padding: .8rem 1.6rem; cursor: pointer; transition: background .15s, transform .12s, color .15s; }
+button:active { transform: scale(.96); background: rgba(255,255,255,.13); }
+button:disabled { opacity: .4; pointer-events: none; }
+button.primary { background: var(--accent); color: #0a0a10; font-weight: 700;
+  box-shadow: 0 .6rem 1.6rem -.7rem color-mix(in srgb, var(--accent) 80%, transparent); }
+button.primary:active { background: color-mix(in srgb, var(--accent) 85%, #fff); }
+button.ghost { background: transparent; color: var(--muted); }
+button.on, button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: color-mix(in srgb, var(--accent) 70%, #fff); }
+
+/* fields */
+input, select, textarea { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid transparent;
+  border-radius: var(--r); padding: .7rem 1rem; outline: none; min-width: 0; user-select: text; -webkit-user-select: text; }
+input:focus, select:focus, textarea:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: rgba(255,255,255,.09); }
+input::placeholder, textarea::placeholder { color: rgba(238,241,246,.35); }
+select { -webkit-appearance: none; appearance: none; color-scheme: dark; padding-right: 2.2rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 1.15rem) 55%, calc(100% - .8rem) 55%; background-size: .35rem .35rem; background-repeat: no-repeat; }
+select option { background: rgb(var(--card-rgb)); }
+input[type="range"] { accent-color: var(--accent); background: none; padding: 0; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+
+/* text */
 .muted { color: var(--muted); }
-.eyebrow { font-size: .85rem; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.eyebrow { font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(238,241,246,.55); font-weight: 600; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; }
+
+/* pieces plugins can use */
+.pill { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .8rem; border-radius: 999px;
+  background: var(--surface-2); font-size: .9rem; color: var(--muted); white-space: nowrap; }
+.pill.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix(in srgb, var(--accent) 75%, #fff); }
+.seg { display: inline-flex; gap: .3rem; padding: .3rem; border-radius: 999px; background: var(--surface); }
+.seg button { border-radius: 999px; background: transparent; color: var(--muted); padding: .5rem 1.2rem; font-weight: 600; }
+.seg button.on { background: var(--surface-2); color: var(--text); }
+
+/* ═════════ Shared layout and controls ═════════
+   One way to build a plugin screen, so every plugin feels the same and follows the theme:
+
+   <body class="ed">
+     <header class="ed-top"><h1>Name</h1><div class="ed-actions">…a few page buttons…</div></header>
+     <main class="ed-main">…what the plugin shows…</main>
+     <aside class="ed-sheet" id="settings" hidden><div class="ed-sheet-box">
+       <header><b>Settings</b><button class="ed-icon" data-close>✕</button></header> …rarely used options… </div></aside>
+   </body>
+
+   The page shows what you use; setup and rarely used options live in the sheet (a ⚙ button in the
+   header opens it). On the main view (#home) there's no ‹ Back, so the left gap goes away. */
+:root { --pl: 6.4rem; --ctl: 3.6rem; }
+:root.home { --pl: 2.4rem; }
+body.ed { display: flex; flex-direction: column; gap: 1.2rem; padding: 1.4rem 2.4rem 2.6rem var(--pl); }
+.ed-top { display: flex; align-items: center; gap: 1rem; min-height: var(--ctl); flex: none; }
+.ed-top h1 { font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-right: auto; }
+.ed-top .ed-sub { font-size: 1.05rem; color: var(--muted); }
+.ed-actions { display: flex; align-items: center; gap: .6rem; }
+.ed-main { flex: 1; min-height: 0; display: grid; gap: 2rem; }
+.ed-col { display: flex; flex-direction: column; gap: 1rem; min-height: 0; min-width: 0; }
+.ed-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.ed-label { font-size: .9rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(238,241,246,.55); font-weight: 600; }
+.ed-note { font-size: 1.05rem; color: var(--muted); line-height: 1.45; } .ed-note b { color: var(--text); font-weight: 600; }
+.ed-err { font-size: 1.05rem; color: var(--hot); min-height: 1.3rem; }
+
+/* buttons: one height everywhere; icon buttons are round */
+.ed-btn { height: var(--ctl); padding: 0 1.4rem; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; font-size: 1.15rem; font-weight: 600; white-space: nowrap; }
+.ed-btn.sm { height: 2.8rem; padding: 0 1rem; font-size: 1rem; }
+.ed-icon { width: var(--ctl); height: var(--ctl); padding: 0; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font-size: 1.3rem; }
+.ed-icon svg, .ed-btn svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ed-icon.sm { width: 2.8rem; height: 2.8rem; } .ed-icon.sm svg { width: 1.4rem; height: 1.4rem; }
+
+/* one choice out of a few: a segmented bar */
+.ed-seg { display: flex; gap: .3rem; padding: .3rem; border-radius: 1.4rem; background: var(--surface); }
+.ed-seg button { flex: 1; height: calc(var(--ctl) - .6rem); padding: 0 1rem; border-radius: 1.1rem; background: transparent; color: var(--muted);
+  font-size: 1.1rem; font-weight: 600; white-space: nowrap; box-shadow: none; }
+.ed-seg button.on { background: color-mix(in srgb, var(--accent) 20%, rgba(255,255,255,.06)); color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* one choice out of many: chips that wrap */
+.ed-chips { display: flex; flex-wrap: wrap; gap: .6rem; align-content: flex-start; }
+.ed-chip { height: 3rem; padding: 0 1.2rem; border-radius: 999px; font-size: 1.05rem; font-weight: 500; white-space: nowrap; display: inline-flex; align-items: center; gap: .5rem; }
+.ed-chip.on { background: color-mix(in srgb, var(--accent) 20%, rgba(255,255,255,.06)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* sliders: a thick track that fills in the theme's colour (plugin-sdk.js keeps --p up to date) */
+input[type="range"].ed-range, .ed-slider input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 3rem; background: transparent; cursor: pointer; }
+.ed-range::-webkit-slider-runnable-track, .ed-slider input::-webkit-slider-runnable-track { height: .8rem; border-radius: 1rem;
+  background: linear-gradient(90deg, var(--accent) 0 var(--p, 50%), rgba(255,255,255,.1) var(--p, 50%) 100%); }
+.ed-range::-webkit-slider-thumb, .ed-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 2.2rem; height: 2.2rem; margin-top: -.7rem; border-radius: 50%;
+  background: #fff; border: 0; box-shadow: 0 .2rem .7rem rgba(0,0,0,.45); }
+.ed-range:disabled, .ed-slider input:disabled { opacity: .3; }
+.ed-slider { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 4rem; align-items: center; gap: 1rem; font-size: 1.1rem; }
+.ed-slider > span { color: var(--muted); } .ed-slider > output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* on/off */
+.ed-switch { width: 4.6rem; height: 2.6rem; padding: 0; border-radius: 2rem; position: relative; flex: none; background: rgba(255,255,255,.12); box-shadow: none; }
+.ed-switch::after { content: ""; position: absolute; top: .3rem; left: .3rem; width: 2rem; height: 2rem; border-radius: 50%; background: #cfd4dc; transition: left .2s, background .2s; }
+.ed-switch.on { background: color-mix(in srgb, var(--accent) 45%, transparent); } .ed-switch.on::after { left: 2.3rem; background: #fff; }
+.ed-opt { display: flex; align-items: center; gap: 1rem; font-size: 1.15rem; min-height: var(--ctl); }
+.ed-opt > :first-child { flex: 1; min-width: 0; }
+
+/* lists: rows on a faint fill; the chosen one carries the theme's colour */
+.ed-list { display: flex; flex-direction: column; gap: .6rem; }
+.ed-row { display: flex; align-items: center; gap: 1rem; padding: .9rem 1.1rem; border-radius: 1.4rem; background: var(--surface); min-width: 0; }
+.ed-row.on { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.ed-row .ed-t { flex: 1; min-width: 0; }
+.ed-row .ed-t b { display: block; font-size: 1.25rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-row .ed-t small { display: block; font-size: 1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .1rem; }
+
+/* nothing to show yet */
+.ed-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; color: var(--muted); font-size: 1.2rem; line-height: 1.45; padding: 2rem; }
+.ed-empty img, .ed-empty svg { width: 5rem; height: 5rem; opacity: .8; }
+
+/* the settings sheet: slides in from the right over the page */
+.ed-sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.35); display: flex; justify-content: flex-end; animation: ed-fade .2s ease; }
+.ed-sheet[hidden] { display: none; }
+.ed-sheet-box { width: min(46rem, 60%); height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 1.1rem; padding: 1.4rem 2.2rem 2.4rem;
+  background: rgb(var(--card-rgb)); box-shadow: -2rem 0 4rem rgba(0,0,0,.45); border-left: 1px solid rgba(255,255,255,.06); animation: ed-in .26s cubic-bezier(.2,.8,.2,1); }
+.ed-sheet-box > header { display: flex; align-items: center; gap: 1rem; min-height: var(--ctl); }
+.ed-sheet-box > header b { flex: 1; font-size: 1.5rem; font-weight: 600; }
+@keyframes ed-fade { from { background: transparent; } }
+@keyframes ed-in { from { transform: translateX(30%); opacity: .4; } }

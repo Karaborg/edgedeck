@@ -70,6 +70,9 @@ class Sampler:
         self.prev_ticks, self.proc_names = {}, {}
         self.procs_t, self.procs_last = 0, {}
         self.dev_t, self.dev_last = 0, []
+        self.hw, self.hw_files, self.hw_t = {}, {}, 0
+        self.slow, self.slow_t = {"dimm": [], "nvme": []}, 0
+        self.full_until = 0  # someone looks at the system monitor until then; otherwise only the cheap numbers
 
     # ---- CPU ----
     def cpu(self):
@@ -256,8 +259,30 @@ class Sampler:
         return g
 
     # ---- sensors ----
+    def _hw(self):
+        """Sensor chips by name, and which file holds each value: looked up once a minute, not every second."""
+        if time.time() - self.hw_t > 60:
+            self.hw, self.hw_files, self.hw_t = hwmon_by_name(), {}, time.time()
+        return self.hw
+
+    def _val(self, path, prefix, label=None, index=None):
+        key = (path, prefix, label, index)
+        f = self.hw_files.get(key)
+        if f is None:
+            f = f"{path}/{prefix}{index}_input" if index is not None else ""
+            if label is not None:
+                try:
+                    f = next((os.path.join(path, n.replace("_label", "_input")) for n in os.listdir(path)
+                              if n.startswith(prefix) and n.endswith("_label") and read(os.path.join(path, n)) == label), "")
+                except OSError:
+                    f = ""
+            self.hw_files[key] = f
+        v = read(f) if f else None
+        return int(v) if v and v.lstrip("-").isdigit() else None
+
     def sensors(self, dt):
-        hw = hwmon_by_name()
+        hw = self._hw()
+        hwmon_value = lambda p, prefix, label=None, index=None: self._val(p, prefix, label, index)
         s = {}
         for name, label in (("k10temp", "Tctl"), ("coretemp", "Package id 0"), ("zenpower", "Tdie")):
             if name in hw:
@@ -286,8 +311,12 @@ class Sampler:
             if self.prev_energy is not None and dt > 0 and e >= self.prev_energy:
                 s["cpu_power"] = round((e - self.prev_energy) / 1e6 / dt, 1)
             self.prev_energy = e
-        s["dimm"] = [t / 1000 for t in (hwmon_value(p, "temp", index=1) for p in sorted(hw.get("spd5118", []) + hw.get("jc42", []))) if t]
-        s["nvme"] = [t / 1000 for t in (hwmon_value(p, "temp", "Composite") for p in hw.get("nvme", [])) if t]
+        # RAM and NVMe temperatures: asked from the devices themselves (slow, ~1-4 ms each) and slow to change
+        if time.time() - self.slow_t > 5:
+            self.slow_t = time.time()
+            self.slow = {"dimm": [t / 1000 for t in (hwmon_value(p, "temp", index=1) for p in sorted(hw.get("spd5118", []) + hw.get("jc42", []))) if t],
+                         "nvme": [t / 1000 for t in (hwmon_value(p, "temp", "Composite") for p in hw.get("nvme", [])) if t]}
+        s.update(self.slow)
         return s
 
     # ---- top processes ----
@@ -415,6 +444,15 @@ class Sampler:
             try:
                 total, cores = self.cpu()
                 fmax, favg = self.cpu_freq()
+                if now > self.full_until and self.data:
+                    # nobody's looking at the system monitor: keep CPU/memory/network going (their graphs stay whole)
+                    # and the devices (the battery card), skip sensors, the process list and the GPU's process list
+                    d = dict(self.data, time=now, mem=self.mem(), net=self.net(dt), devices=self.devices(),
+                             cpu=dict(self.data["cpu"], usage=total, cores=cores, freq_max=fmax, freq_avg=favg, load=os.getloadavg()))
+                    with self.lock:
+                        self.data = d
+                    time.sleep(1)
+                    continue
                 d = {
                     "time": now,
                     "cpu": {"name": name, "usage": total, "cores": cores, "freq_max": fmax, "freq_avg": favg,

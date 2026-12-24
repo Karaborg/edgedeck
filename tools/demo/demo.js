@@ -62,11 +62,11 @@
     if (path === "/api/stats") return json(D.stats[stats++ % D.stats.length]);
     if (path === "/api/media") return json(media());
     if (path.startsWith("/api/media/")) { if (song.playing) song.pausedAt = Date.now(); else song.start += Date.now() - song.pausedAt; song.playing = !song.playing; return json({ ok: true }); }
-    if (path === "/api/alerts") return json(alerts());
+    if (path === "/api/alerts") return json(window.DEMO_ALERTS || alerts());  // (screenshots set their own popup)
     if (path === "/api/lyrics") return json(window.DEMO_EXTRA ? window.DEMO_EXTRA.lyrics() : { none: true });  // our own sample lyrics
     if (path === "/api/chime") { const a = new Audio("sounds/chime.wav"); a.volume = 0.6; a.play().catch(() => {}); return json({ ok: true }); }
-    if (path === "/api/plugins") return json(D.get["/api/plugins"].filter((p) => p.id !== "steam").map((p) => ({ ...p, icon_desktop: null }))
-      .concat(window.DEMO_EXTRA ? window.DEMO_EXTRA.plugins : []).sort((a, b) => a.name.localeCompare(b.name)));
+    if (path === "/api/plugins") return json(D.get["/api/plugins"]);
+    if (path === "/api/macros") return json(window.DEMO_MACROS ? window.DEMO_MACROS() : []);
     if (path === "/api/config") return json(cfg);
     if (D.get[path]) return json(D.get[path]);
     const m = path.match(/^\/api\/plugin\/([^/]+)\/([^/]+)$/);

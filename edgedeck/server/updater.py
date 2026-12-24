@@ -1,6 +1,7 @@
 """Self-update for the Flatpak build: find the newest GitHub release, download its Linux bundle,
 check its SHA-256, install it over the current one and restart EdgeDeck."""
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -98,13 +99,17 @@ def _run(current):
         scope = install_scope()
         if not scope:
             raise RuntimeError("EdgeDeck isn't installed as a Flatpak here; update it from source")
+        if not str(info.get("url", "")).startswith(f"https://github.com/{REPO}/releases/download/"):
+            raise RuntimeError("the download isn't on EdgeDeck's own releases page")
         _step(f"Downloading {info['latest']}…")
         os.makedirs(CACHE, exist_ok=True)
         path = os.path.join(CACHE, f"EdgeDeck-{info['latest']}.flatpak")
         req = urllib.request.Request(info["url"], headers={"User-Agent": "EdgeDeck-updater"})
         data = urllib.request.urlopen(req, timeout=60).read()
         want = info.get("digest", "")
-        if want.startswith("sha256:") and hashlib.sha256(data).hexdigest() != want[7:]:
+        if not want.startswith("sha256:"):  # no checksum to check against: don't install it
+            raise RuntimeError("the release has no checksum, so it can't be checked; download it from the releases page instead")
+        if not hmac.compare_digest(hashlib.sha256(data).hexdigest(), want[7:].lower()):
             raise RuntimeError("the download is damaged (checksum doesn't match)")
         with open(path, "wb") as f:
             f.write(data)

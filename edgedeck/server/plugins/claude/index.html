@@ -9,7 +9,7 @@
   h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
   .col { display: flex; flex-direction: column; gap: .7rem; min-height: 0; min-width: 0; }
   .list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: .7rem; }
-  .s { padding: .9rem 1.1rem; border-radius: 1.3rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: .4rem; flex: none; }
+  .s { padding: .9rem 1.1rem; border-radius: 1.3rem; background: var(--surface); border: 1px solid transparent; display: flex; flex-direction: column; gap: .4rem; flex: none; }
   .s .top { display: flex; align-items: center; gap: .7rem; min-width: 0; }
   .s .top b { font-size: 1.35rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s .top small { color: var(--muted); font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
@@ -21,7 +21,7 @@
   @keyframes pulse { 50% { opacity: .3; } }
   .s p { font-size: 1.12rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s p b { color: var(--text); font-weight: 500; }
-  .perm { margin-top: .3rem; padding: .8rem 1rem; border-radius: 1rem; background: rgba(240,136,106,.12); border: 1px solid rgba(240,136,106,.45); display: flex; align-items: center; gap: 1rem; }
+  .perm { margin-top: .3rem; padding: .8rem 1rem; border-radius: 1rem; background: rgba(240,136,106,.12); display: flex; align-items: center; gap: 1rem; }
   .perm div { flex: 1; min-width: 0; } .perm div b { display: block; font-size: 1.15rem; }
   .perm code { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, monospace; }
   .perm button { font-size: 1.2rem; padding: .6rem 1.3rem; border-radius: 1rem; }
@@ -32,14 +32,14 @@
   .bar .t { height: .8rem; border-radius: 1rem; background: rgba(255,255,255,.09); overflow: hidden; } .bar .t i { display: block; height: 100%; border-radius: 1rem; background: #f0886a; }
   .note, .empty { color: var(--muted); font-size: 1.1rem; line-height: 1.45; }
   .opt { display: flex; align-items: center; gap: .8rem; font-size: 1.15rem; } .opt select { margin-left: auto; }
-  select { font: inherit; font-size: 1.1rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: .8rem; padding: .35rem .6rem; color-scheme: dark; }
+  select { font: inherit; font-size: 1.1rem; color: var(--text); background: var(--surface); border: 1px solid transparent; border-radius: .8rem; padding: .35rem .6rem; color-scheme: dark; }
   .tog { margin-left: auto; width: 4.4rem; height: 2.4rem; border-radius: 2rem; padding: 0; position: relative; }
   .tog::after { content: ""; position: absolute; top: .3rem; left: .3rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--muted); transition: left .2s; }
-  .tog.on { background: rgba(74,222,128,.3); border-color: rgba(74,222,128,.6); } .tog.on::after { left: 2.3rem; background: var(--good); }
+  .tog.on { background: color-mix(in srgb, var(--accent) 35%, transparent); } .tog.on::after { left: 2.3rem; background: var(--accent); }
   #setup { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 1rem; padding: 0 10rem; justify-content: center; }
   #setup p { font-size: 1.25rem; line-height: 1.5; color: var(--muted); } #setup p b { color: var(--text); font-weight: 500; }
   #setup button.primary { align-self: flex-start; font-size: 1.4rem; padding: .9rem 1.8rem; }
-  .rc { display: flex; align-items: center; gap: 1.2rem; padding: .9rem 1.1rem; border-radius: 1.3rem; background: rgba(240,136,106,.1); border: 1px solid rgba(240,136,106,.4); flex: none; }
+  .rc { display: flex; align-items: center; gap: 1.2rem; padding: .9rem 1.1rem; border-radius: 1.3rem; background: linear-gradient(100deg, rgba(240,136,106,.16), rgba(240,136,106,.05)); flex: none; }
   .rc div { flex: 1; min-width: 0; } .rc b { font-weight: 600; font-size: 1.2rem; } .rc span { display: block; font-size: 1.02rem; color: var(--muted); margin-top: .2rem; } .rc span b { font-size: inherit; color: var(--text); }
   .rc button { flex: none; font-size: 1.2rem; padding: .7rem 1.3rem; }
   .err { color: var(--hot); font-size: 1.1rem; min-height: 1.3rem; }

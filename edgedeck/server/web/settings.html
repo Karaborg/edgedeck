@@ -57,7 +57,7 @@
   <section class="card">
     <h2>Quick actions</h2>
     <p class="hint">Up to 8 fit on the panel. Choose Tap or Hold for each: Hold needs a 1-second press, so a stray touch does nothing.
-      Sleep, Restart and Shut down use Hold unless you change them.</p>
+      Sleep, Restart and Shut down use Hold unless you change them. Buttons from the Macros plugin can go here too (turn the plugin on first).</p>
     <ol id="actions" class="list"></ol>
     <div class="row wrap" id="action-add"></div>
     <details class="custom">
@@ -189,6 +189,9 @@
       <label class="block">Card opacity: <b id="card-op-v"></b>
         <input type="range" id="card_opacity" min="0" max="100" step="5"></label>
       <p class="hint">0% shows the background through the cards, 100% makes them solid.</p>
+      <label class="block">Theme colour on the cards
+        <select id="card_tint"><option value="none">None: plain cards</option><option value="subtle">Subtle</option><option value="strong">Strong</option></select></label>
+      <label class="check"><input type="checkbox" id="card_dots"> Faint dot pattern on the cards <small>(the dots move when you swipe the middle)</small></label>
       <label class="check"><input type="checkbox" id="card_blur"> Frosted glass behind the cards <small>(uses more CPU)</small></label>
       <label class="check"><input type="checkbox" id="moving_background"> Moving background <small>(when there's no picture; uses more CPU)</small></label>
       <div class="row">

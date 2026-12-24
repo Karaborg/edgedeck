@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 WEB = os.path.join(ROOT, "edgedeck", "server", "web")
 PLUGINS = os.path.join(ROOT, "edgedeck", "server", "plugins")
-SKIP_PLUGINS = {"steam"}  # reads a real game library
+SKIP_PLUGINS = set()  # (Steam, OBS and the others answer with samples, see demo-more.js)
 SITE = "https://karaborg.github.io/edgedeck/"
 REPO = "https://github.com/Karaborg/edgedeck"
 # Google Search Console's "HTML tag" verification code (the content="..." value), empty when not used.
@@ -66,6 +66,10 @@ def main(out):
     shutil.copytree(os.path.join(HERE, "icons"), os.path.join(out, "icons"))
     shutil.copytree(os.path.join(WEB, "sounds"), os.path.join(out, "sounds"))  # the popup chime
     fixtures = json.load(open(os.path.join(HERE, "fixtures.json")))
+    # every built-in plugin, on, as the Apps page lists them
+    sys.path.insert(0, os.path.join(ROOT, "edgedeck", "server"))
+    import plugins as plugmod
+    fixtures["get"]["/api/plugins"] = [dict(m, enabled=True, icon_desktop=None) for m in plugmod.manifests() if m["id"] not in SKIP_PLUGINS]
     fixtures["icons"] = {f.rsplit(".", 1)[0]: "icons/" + f for f in os.listdir(os.path.join(HERE, "icons"))}
 
     def edit(name, pairs):
@@ -79,14 +83,16 @@ def main(out):
     edit("app.js", [('src="/api/icon/${encodeURIComponent(a.id)}"', 'src="${demoIcon(a.id)}"'),
                     ("`/plugins/${encodeURIComponent(homeId)}", "`plugins/${encodeURIComponent(homeId)}"),
                     ("`/plugins/${encodeURIComponent(p.id)}", "`plugins/${encodeURIComponent(p.id)}"),
-                    ("`/plugins/${encodeURIComponent(id)}", "`plugins/${encodeURIComponent(id)}")])
-    edit("index.html", [('<script src="themes.js"></script>', '<script src="themes.js"></script>\n<script src="demo-data.js"></script>\n<script src="demo-extra.js"></script>\n<script src="demo.js"></script>'),
+                    ("`/plugins/${encodeURIComponent(id)}", "`plugins/${encodeURIComponent(id)}"),
+                    ('s.src = "/plugins/macros/icons.js"', 's.src = "plugins/macros/icons.js"')])
+    edit("index.html", [('<script src="themes.js"></script>', '<script src="themes.js"></script>\n<script src="demo-data.js"></script>\n<script src="demo-extra.js"></script>\n<script src="demo-more.js"></script>\n<script src="demo.js"></script>'),
                         ("<title>EdgeDeck Panel</title>", HEAD + f"<title>{TITLE}</title>"),
                         ("<body>", "<body>\n" + NOSCRIPT)])
     with open(os.path.join(out, "demo-data.js"), "w") as f:
         f.write("window.DEMO = " + json.dumps(fixtures, separators=(",", ":")) + ";\n")
     shutil.copy(os.path.join(HERE, "demo.js"), out)
     shutil.copy(os.path.join(HERE, "demo-extra.js"), out)
+    shutil.copy(os.path.join(HERE, "demo-more.js"), out)
     shutil.copy(os.path.join(HERE, "edge.html"), out)
     edit("edge.html", [("<title>", f'<meta name="description" content="{DESC}">\n<link rel="canonical" href="{SITE}">\n<title>')])
     shutil.copy(os.path.join(ROOT, "docs", "images", "social-preview.png"), out)

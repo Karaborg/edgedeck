@@ -4,29 +4,37 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: grid; place-items: center; padding: 2rem 2.4rem 2rem 6.4rem; }
-  .box { display: flex; flex-direction: column; align-items: center; gap: 1.3rem; text-align: center; max-width: 56rem; }
-  img { width: 6rem; height: 6rem; }
-  h1 { font-size: 2.2rem; }
-  p { font-size: 1.2rem; color: var(--muted); line-height: 1.5; }
-  .go { display: flex; gap: 1.2rem; }
-  .go button { font-size: 1.4rem; padding: 1.1rem 2.4rem; border-radius: 999px; font-weight: 700; }
-  .go button.last { background: #ff4655; color: #fff; border: 0; }
-  label { font-size: 1.05rem; color: var(--muted); display: flex; gap: .6rem; align-items: center; }
+  .site:not(.last) i { visibility: hidden; }
+  body { display: flex; flex-direction: column; justify-content: center; gap: 2.2rem; padding: 2rem 4rem 2.6rem 8rem; }
+  .head { display: flex; align-items: center; gap: 1.4rem; }
+  .head img { width: 4.4rem; height: 4.4rem; }
+  .head h1 { font-size: 2rem; }
+  .head p { font-size: 1.15rem; color: var(--muted); margin-top: .2rem; }
+  .sites { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
+  .site { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; text-align: left; padding: 2rem 2.2rem;
+    border-radius: 2rem; background: var(--surface); overflow: hidden; }
+  .site::before { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 60%); pointer-events: none; }
+  .site b { font-size: 2rem; font-weight: 700; letter-spacing: -.01em; }
+  .site span { font-size: 1.15rem; color: var(--muted); line-height: 1.45; }
+  .site i { font-style: normal; font-size: 1rem; font-weight: 700; color: var(--c); letter-spacing: .14em; text-transform: uppercase; }
+  .site.last { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+  .site .arrow { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: 2.4rem; height: 2.4rem; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  label { font-size: 1.1rem; color: var(--muted); display: flex; gap: .7rem; align-items: center; }
+  label input { width: 1.6rem; height: 1.6rem; }
 </style>
 </head>
 <body>
-<div class="box">
+<div class="head">
   <img src="icon.svg" alt="">
-  <h1>Game stats</h1>
-  <p>Match history, ranks and stats for Valorant (and League, CS2, Fortnite and more) on the trackers' own sites.
-    Sign in with your Riot account there to see your own profile. ‹ Back goes to the panel's main view.</p>
-  <div class="go">
-    <button data-site="blitz">Blitz</button>
-    <button data-site="tracker">Tracker.gg</button>
-  </div>
-  <label><input type="checkbox" id="auto"> Open the one I used last right away</label>
+  <div><h1>Game stats</h1><p>Valorant, League, CS2, Fortnite and more, on the trackers' own sites. Sign in with Riot there to see your own profile.</p></div>
 </div>
+<div class="sites">
+  <button class="site" data-site="blitz" style="--c:#ff4655"><i>Last used</i><b>Blitz</b><span>Match history, ranks, agents and maps</span>
+    <svg class="arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="site" data-site="tracker" style="--c:#f59e0b"><i>Last used</i><b>Tracker.gg</b><span>Profiles, leaderboards and live match stats</span>
+    <svg class="arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
+<label><input type="checkbox" id="auto"> Open the one I used last right away</label>
 <script src="/plugin-sdk.js"></script>
 <script>
   // The site is drawn by EdgeDeck's app over the middle of the panel; this screen only picks which one.

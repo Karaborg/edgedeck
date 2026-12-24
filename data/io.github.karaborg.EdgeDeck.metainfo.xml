@@ -10,10 +10,12 @@
       with a panel for your desktop:</p>
     <ul>
       <li>CPU, GPU and memory usage with the top processes, temperatures, network and disks</li>
-      <li>Clock and a 7-day weather forecast</li>
-      <li>Now playing with media controls, for any player</li>
+      <li>Clock and a weather forecast up to 15 days ahead</li>
+      <li>Now playing with media controls, for any player, with lyrics beside it</li>
       <li>App buttons: tap to open or bring to the front, hold to close</li>
-      <li>Quick actions: mute the mic, switch audio output, screenshot, screens off, lock, sleep, restart, shut down</li>
+      <li>Quick actions: mute the mic, switch audio output, screenshot, screens off, lock, sleep, restart, shut down, or your own macros</li>
+      <li>Plugins: Macros, OBS, Spotify, Steam, YouTube, Discord, Kick, Lighting (OpenRGB), Cooling (liquidctl), Audio, Calendar, Reminders, Finance, Leagues, Claude Code, Pi-hole, Servers and more</li>
+      <li>Seven themes, your own picture or a Wallpaper Engine wallpaper as the background</li>
     </ul>
     <p>Everything is picked in a settings window. No terminal needed.</p>
   </description>
@@ -29,6 +31,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.23.0" date="2026-12-25">
+      <description><p>A new look: glass cards that take the theme's colour (none, subtle or strong) with an optional faint dot pattern, quick actions as their own cards with thin line icons. Macros buttons can sit with the quick actions, and any plugin becomes the main view from its tile on the Apps page. Audio, Cooling, Lighting, Calendar and Reminders are rebuilt on one shared set of controls; OBS is laid out like OBS Studio, with sources, an audio mixer with faders and the virtual camera. A quick look from a full-screen video too. Security: reads of your data need the app's token, imported settings ask before keeping commands, websites stay on their own addresses, updates must carry a checksum, plugin folders are private, and text typed by Macros stays out of clipboard history. Lighter: sensors read less often, no programs started every few seconds for audio and media, hidden screens and closed websites rest. New screenshots, guides and demo.</p></description>
+    </release>
     <release version="0.22.0" date="2026-12-24">
       <description><p>New Macros plugin: Stream Deck style buttons that press shortcuts, type text, open apps and links, run commands, control media and EdgeDeck actions, in the order you set. Square, glowing keys with line icons that fill the panel, so it works as the main view too.</p></description>
     </release>

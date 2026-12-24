@@ -4,48 +4,32 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.6rem 2.4rem 1.8rem 6.4rem; }
-  h1 { text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
-  #ui { display: contents; }
-  .tabs { display: flex; gap: .8rem; overflow-x: auto; scrollbar-width: none; flex: none; }
-  .tab { display: flex; align-items: center; gap: .8rem; padding: .7rem 1.3rem; border-radius: 1.3rem; white-space: nowrap; text-align: left; }
-  .tab small { display: block; color: var(--muted); font-size: .9rem; }
-  .tab b { font-size: 1.15rem; font-weight: 600; }
-  .tab.on { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.3); }
-  .dots { display: flex; gap: .25rem; } .dots i { width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); }
-  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.25fr; gap: 2rem; }
-  .col { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: .7rem; overflow-y: auto; align-content: flex-start; }
-  .chip { font-size: 1.1rem; padding: .7rem 1.3rem; border-radius: 999px; }
-  .chip.on { background: var(--cpu); color: #0a0a10; border-color: transparent; font-weight: 700; }
-  .sw { display: grid; grid-template-columns: repeat(9, 1fr); gap: .7rem; }
-  .sw button { aspect-ratio: 1.5; padding: 0; border-radius: 1rem; border: 2px solid rgba(255,255,255,.12); }
-  .sw button.on { border-color: #fff; box-shadow: 0 0 0 .25rem rgba(255,255,255,.18); }
-  .slots { display: inline-flex; gap: .5rem; margin-left: 1rem; vertical-align: middle; letter-spacing: 0; text-transform: none; }
-  .slots button { font-size: .95rem; padding: .3rem .9rem .3rem .4rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .5rem; }
-  .slots button i { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); }
-  .slots button.on { background: rgba(255,255,255,.2); border-color: #fff; color: var(--text); }
-  .row { display: flex; align-items: center; gap: 1.2rem; font-size: 1.1rem; }
-  .row span { width: 7rem; color: var(--muted); }
-  input[type=range] { flex: 1; height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; }
-  input[type=range]::-webkit-slider-runnable-track { height: 1.2rem; border-radius: 1rem; background: rgba(255,255,255,.12); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2.4rem; height: 2.4rem; margin-top: -.6rem; border-radius: 50%; background: #fff; border: 0; }
-  #hue::-webkit-slider-runnable-track { background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
-  input:disabled { opacity: .3; }
-  .bottom { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
-  .bottom .muted { font-size: 1rem; margin-right: .4rem; }
-  .note { font-size: 1.05rem; color: var(--muted); min-height: 1.3rem; }
-  .off { margin-left: auto; }
-  .warn { color: #ffc14d; }
-  .newbox { display: inline-flex; gap: .6rem; align-items: center; }
-  .newbox input { font: inherit; font-size: 1.1rem; padding: .6rem 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: var(--text); width: 14rem; }
-  .chip.cur { border-color: #fff; background: rgba(255,255,255,.16); }
-  .chip .x { margin-left: .6rem; opacity: .6; }
   [hidden] { display: none !important; }
-  /* symbolic preview: each device as a simple shape with its LEDs' colours and the effect's movement */
-  .pvw { display: flex; gap: 1.4rem; align-items: flex-end; min-height: 7.4rem; padding: .4rem .2rem .2rem; overflow-x: auto; scrollbar-width: none; flex: none; }
-  .pd { display: flex; flex-direction: column; align-items: center; gap: .35rem; background: none; border: 0; padding: .2rem; border-radius: 1rem; flex: none; }
-  .pd.on { background: rgba(255,255,255,.08); }
+  .ed-main { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem 2.4rem; }
+  /* the devices, drawn as shapes: tap one to change only it */
+  .stage { grid-column: 1 / -1; display: flex; gap: 1.2rem; align-items: stretch; overflow-x: auto; padding: .9rem; border-radius: 1.8rem;
+    background: radial-gradient(70% 120% at 50% 110%, rgba(var(--glow1),.1), transparent 70%), var(--surface); }
+  .pd { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .5rem; padding: .8rem 1rem .6rem; border-radius: 1.3rem;
+    background: transparent; box-shadow: none; flex: none; min-width: 8.6rem; }
+  .pd .shw { flex: 1; display: grid; place-items: center; zoom: 1.2; }
+  .pd b { font-size: 1rem; font-weight: 600; max-width: 10rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pd small { font-size: .85rem; color: var(--muted); max-width: 10rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pd.on { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .pd.all .shw { zoom: 1; display: flex; gap: .35rem; }
+  .pd.all .shw i { width: 1.1rem; height: 1.1rem; border-radius: 50%; box-shadow: 0 0 .6rem currentColor; background: currentColor; }
+  .sw { display: grid; grid-template-columns: repeat(9, 1fr); gap: .6rem; }
+  .sw button { aspect-ratio: 1.4; padding: 0; border-radius: 1rem; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .sw button.on { box-shadow: 0 0 0 .2rem rgb(var(--card-rgb)), 0 0 0 .4rem #fff; }
+  #hue::-webkit-slider-runnable-track { background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .slots { display: inline-flex; gap: .4rem; margin-left: .8rem; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+  .slots button { font-size: .95rem; height: 2.4rem; padding: 0 .8rem 0 .4rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .4rem; }
+  .slots button i { width: 1.5rem; height: 1.5rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+  .slots button.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+  .bar { display: flex; align-items: center; gap: .8rem; flex: none; min-height: var(--ctl); }
+  .bar .ed-chips { flex-wrap: nowrap; overflow-x: auto; }
+  .ed-chip .x { margin-left: .3rem; opacity: .6; }
+  .newbox { display: inline-flex; gap: .6rem; align-items: center; } .newbox input { width: 14rem; height: var(--ctl); }
+  .warn { color: var(--warn); }
   .pd small { font-size: .8rem; color: var(--muted); max-width: 6.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sh { position: relative; border: 2px solid rgba(255,255,255,.22); background: #12141b; display: flex; gap: .18rem; padding: .3rem; justify-content: center; align-items: center; }
   .sh i { display: block; border-radius: 50%; width: .55rem; height: .55rem; box-shadow: 0 0 .5rem currentColor; background: currentColor; }
@@ -74,8 +58,11 @@
   .setup .go button { font-size: 1.4rem; padding: 1.1rem 2rem; }
 </style>
 </head>
-<body>
-<h1>Lighting</h1>
+<body class="ed">
+<header class="ed-top"><h1>Lighting</h1><div class="ed-actions">
+  <button id="rescan" class="ed-btn sm ghost" hidden>Look for devices again</button>
+  <button id="alloff" class="ed-btn sm"><svg viewBox="0 0 24 24"><path d="M18.4 6.6a9 9 0 1 1-12.7 0M12 2v10"/></svg>Lights off</button>
+</div></header>
 <div id="setup" class="setup" hidden>
   <div>
     <h2>Connect OpenRGB</h2>
@@ -89,34 +76,32 @@
     <div class="note" id="smsg"></div>
   </div>
 </div>
-<div id="ui" hidden>
-  <div class="tabs" id="tabs"></div>
-  <div class="main">
-    <div class="col">
-      <div class="pvw" id="pvw"></div>
-      <div class="eyebrow">Effect</div>
-      <div class="chips" id="modes"></div>
-      <div class="eyebrow" id="zl">Part</div>
-      <div class="chips" id="zones"></div>
-    </div>
-    <div class="col">
-      <div class="eyebrow">Colour <span id="slots" class="slots"></span></div>
+<div id="ui" hidden style="display:contents">
+  <main class="ed-main">
+    <div class="stage" id="pvw"></div>
+    <section class="ed-col ed-scroll">
+      <div class="ed-label">Effect</div>
+      <div class="ed-chips" id="modes"></div>
+      <div class="ed-label" id="zl">Part</div>
+      <div class="ed-chips" id="zones"></div>
+    </section>
+    <section class="ed-col">
+      <div class="ed-label">Colour <span id="slots" class="slots"></span></div>
       <div class="sw" id="sw"></div>
-      <div class="row"><span>Hue</span><input type="range" id="hue" min="0" max="359" value="200"></div>
-      <div class="row"><span>Brightness</span><input type="range" id="bright" min="0" max="100" value="100"></div>
-      <div class="row"><span>Speed</span><input type="range" id="speed" min="0" max="100" value="50"></div>
-    </div>
+      <label class="ed-slider"><span>Hue</span><input type="range" id="hue" min="0" max="359" value="200"><output></output></label>
+      <label class="ed-slider"><span>Brightness</span><input type="range" id="bright" min="0" max="100" value="100"><output></output></label>
+      <label class="ed-slider"><span>Speed</span><input type="range" id="speed" min="0" max="100" value="50"><output></output></label>
+    </section>
+  </main>
+  <div class="bar">
+    <span class="ed-label" id="pl">Profile</span><span id="profiles" class="ed-chips"></span>
+    <span style="flex:1"></span>
+    <button id="newp" class="ed-btn">+ New</button>
+    <span id="newbox" class="newbox" hidden><input id="pname" maxlength="40" placeholder="Profile name"><button id="pok" class="ed-btn primary">Save</button><button id="pno" class="ed-btn ghost">Cancel</button></span>
+    <button id="save" class="ed-btn primary">Save</button>
   </div>
-  <div class="bottom">
-    <span class="muted" id="pl">Profiles</span><span id="profiles" class="chips" style="overflow:visible"></span>
-    <button id="save" class="chip primary">Save</button>
-    <button id="newp" class="chip">+ New profile</button>
-    <span id="newbox" class="newbox" hidden><input id="pname" maxlength="40" placeholder="Profile name"><button id="pok" class="chip primary">Save as new</button><button id="pno" class="chip">Cancel</button></span>
-    <button id="rescan" class="chip" hidden>Look for devices again</button>
-    <button id="alloff" class="chip off">Lights off</button>
-  </div>
-  <div class="note" id="msg"></div>
-  <div class="note warn" id="warn" hidden></div>
+  <div class="ed-note" id="msg"></div>
+  <div class="ed-note warn" id="warn" hidden></div>
 </div>
 <script src="/plugin-sdk.js"></script>
 <script>
@@ -142,7 +127,7 @@
 
   function draw() {
     if (!st) return;
-    $("setup").hidden = st.online; $("ui").hidden = !st.online;
+    $("setup").hidden = st.online; $("ui").hidden = !st.online; $("ui").style.display = st.online ? "contents" : "none";
     if (!st.online) {
       $("why").textContent = st.why ? "Right now: " + st.why + "." : "";
       $("steps").innerHTML = (st.openrgb ? "" : `<li>Install <b>OpenRGB</b> (Discover, or Flathub: org.openrgb.OpenRGB).</li>`) +
@@ -154,22 +139,21 @@
     }
     if (sel !== "all" && !st.devices.some((d) => d.i === sel)) sel = "all";
     const dots = (cs) => `<span class="dots">${(cs || []).slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</span>`;
-    $("tabs").innerHTML = `<button class="tab ${sel === "all" ? "on" : ""}" data-d="all"><span><b>All devices</b><small>${st.devices.length} found</small></span></button>` +
-      st.devices.map((d) => `<button class="tab ${sel === d.i ? "on" : ""}" data-d="${d.i}">${dots(d.colors)}<span><b>${esc(d.name)}</b><small>${esc(d.kind)}${d.vendor ? " · " + esc(d.vendor) : ""}</small></span></button>`).join("");
-    $("tabs").querySelectorAll(".tab").forEach((b) => b.onclick = () => { sel = b.dataset.d === "all" ? "all" : +b.dataset.d; zone = null; slot = 0; draw(); });
     // the preview row: tap a device to pick it
     const fx = (e) => /off/i.test(e) ? "off" : /rainbow|spectrum|cycle|colou?r wave|wave/i.test(e) ? "fx-rainbow" : /breath|pulse|flash/i.test(e) ? "fx-breath" :
       /rain|visor|marquee|sequential|shift|comet|star|strobe/i.test(e) ? "fx-move" : "";
     const shape = (k) => ({ RAM: "RAM", Motherboard: "Motherboard", Mouse: "Mouse", "Mouse pad": "Mousepad", Cooler: "Cooler", Keyboard: "Keyboard" }[k] || "other");
     const nLeds = (k) => ({ RAM: 6, Motherboard: 4, Mouse: 2, "Mouse pad": 4, Keyboard: 10 }[k] || 4);
-    $("pvw").innerHTML = st.devices.map((x) => {
+    const allCols = [...new Set(st.devices.flatMap((x) => (x.preview || []).slice(0, 2)))].slice(0, 5);
+    $("pvw").innerHTML = `<button class="pd all ${sel === "all" ? "on" : ""}" data-d="all"><span class="shw">${(allCols.length ? allCols : ["#555"]).map((c) => `<i style="color:${esc(c)}"></i>`).join("")}</span>` +
+      `<b>All devices</b><small>${st.devices.length} found</small></button>` + st.devices.map((x) => {
       const n = nLeds(x.kind), cols = x.preview && x.preview.length ? x.preview : ["#000000"];
       const dark = cols.every((c) => c === "#000000");
-      return `<button class="pd ${sel === x.i ? "on" : ""}" data-d="${x.i}"><span class="sh ${shape(x.kind)} ${dark ? "off" : fx(x.effect)}">` +
+      return `<button class="pd ${sel === x.i ? "on" : ""}" data-d="${x.i}"><span class="shw"><span class="sh ${shape(x.kind)} ${dark ? "off" : fx(x.effect)}">` +
         Array.from({ length: n }, (_, j) => `<i style="color:${esc(cols[Math.floor(j * cols.length / n)])}"></i>`).join("") +
-        `</span><small>${esc(x.effect || x.kind)}</small></button>`;
+        `</span></span><b>${esc(x.name)}</b><small>${esc(x.effect || x.kind)}</small></button>`;
     }).join("");
-    $("pvw").querySelectorAll(".pd").forEach((b) => b.onclick = () => { sel = +b.dataset.d; zone = null; slot = 0; draw(); });
+    $("pvw").querySelectorAll(".pd").forEach((b) => b.onclick = () => { sel = b.dataset.d === "all" ? "all" : +b.dataset.d; zone = null; slot = 0; draw(); });
     const d = dev();
     // effects: the device's own list, or for all devices the ones most of them share
     let modes;
@@ -179,23 +163,23 @@
       st.devices.forEach((x) => new Set(x.modes.map((m) => m.name)).forEach((n) => count[n] = (count[n] || 0) + 1));
       modes = Object.keys(count).filter((n) => count[n] > st.devices.length / 2 || st.devices.length === 1).map((n) => ({ name: n, byName: true }));
     }
-    $("modes").innerHTML = modes.map((m, k) => `<button class="chip ${m.on ? "on" : ""}" data-k="${k}">${esc(m.name)}</button>`).join("") ||
+    $("modes").innerHTML = modes.map((m, k) => `<button class="ed-chip ${m.on ? "on" : ""}" data-k="${k}">${esc(m.name)}</button>`).join("") ||
       `<span class="muted">No shared effects: pick a device above.</span>`;
-    $("modes").querySelectorAll(".chip").forEach((b) => b.onclick = () => {
+    $("modes").querySelectorAll(".ed-chip").forEach((b) => b.onclick = () => {
       const m = modes[+b.dataset.k];
       if (m.byName) setByName(m.name); else send({ mode: m.i });
     });
     const zs = d && d.zones.length > 1 ? d.zones : [];
     $("zl").hidden = !zs.length;
-    $("zones").innerHTML = zs.length ? `<button class="chip ${zone === null ? "on" : ""}" data-z="">Whole device</button>` +
-      zs.map((z) => `<button class="chip ${zone === z.i ? "on" : ""}" data-z="${z.i}">${esc(z.name)}</button>`).join("") : "";
-    $("zones").querySelectorAll(".chip").forEach((b) => b.onclick = () => { zone = b.dataset.z === "" ? null : +b.dataset.z; draw(); });
+    $("zones").innerHTML = zs.length ? `<button class="ed-chip ${zone === null ? "on" : ""}" data-z="">Whole device</button>` +
+      zs.map((z) => `<button class="ed-chip ${zone === z.i ? "on" : ""}" data-z="${z.i}">${esc(z.name)}</button>`).join("") : "";
+    $("zones").querySelectorAll(".ed-chip").forEach((b) => b.onclick = () => { zone = b.dataset.z === "" ? null : +b.dataset.z; draw(); });
     const am = d ? d.modes[d.active] : null;
     $("speed").disabled = !!d && !(am && am.speed);
     $("bright").disabled = !!d && !(am && am.bright);
     if (d && d.speed != null) $("speed").value = d.speed;
     if (d && d.bright != null) $("bright").value = d.bright;
-    $("save").textContent = st.active_profile ? `Save to “${st.active_profile}”` : "Save";
+    $("save").textContent = st.active_profile ? `Save “${st.active_profile}”` : "Save";
     $("rescan").hidden = !st.rescan;
     // Solaar set to control a device's light too: the two overwrite each other
     const both = (d ? [d] : st.devices).filter((x) => x.solaar);
@@ -203,10 +187,10 @@
     $("warn").textContent = both.length ? `Solaar also controls the light of ${both.map((x) => x.name).join(", ")}: colours may fight. ` +
       `Turn off “LED Control” for it in Solaar to leave the light to EdgeDeck.` : "";
     const mine = st.mine || [];
-    $("profiles").innerHTML = (st.profiles || []).map((p) => `<button class="chip ${p === st.active_profile ? "cur" : ""}" data-p="${esc(p)}">${esc(p)}` +
+    $("profiles").innerHTML = (st.profiles || []).map((p) => `<button class="ed-chip ${p === st.active_profile ? "on" : ""}" data-p="${esc(p)}">${esc(p)}` +
       (p === st.active_profile && mine.includes(p) ? `<span class="x" data-del="1" aria-label="Delete">✕</span>` : "") + `</button>`).join("");
     $("pl").hidden = !(st.profiles || []).length;
-    $("profiles").querySelectorAll(".chip").forEach((b) => b.onclick = async (ev) => {
+    $("profiles").querySelectorAll(".ed-chip").forEach((b) => b.onclick = async (ev) => {
       const del = ev.target.dataset.del;
       if (del && !confirmDel(b.dataset.p)) return;
       try { st = await edgedeck.call(del ? "delete_profile" : "profile", { name: b.dataset.p }); $("msg").textContent = del ? "Deleted “" + b.dataset.p + "”." : ""; draw(); }

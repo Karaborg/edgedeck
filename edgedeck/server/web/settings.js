@@ -1,12 +1,18 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const TOKEN = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+// Reads that return your own data (config, notifications, media…) need the token too: add it to every
+// request to the service, so other programs and other accounts on this computer can't read them.
+{ const f = window.fetch.bind(window);
+  window.fetch = (url, opt = {}) => typeof url === "string" && url.startsWith("/api/")
+    ? f(url, { ...opt, headers: { "X-EdgeDeck-Token": TOKEN, ...(opt.headers || {}) } }) : f(url, opt); }
+
 const HOST = window.EDGEDECK || {};        // injected by the EdgeDeck app: { monitors, firstRun }
 const tell = (msg) => window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify(msg));
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const GB = 1024 ** 3;
 
-let cfg = {}, catalog = {}, installed = [], dirty = false;
+let cfg = {}, catalog = {}, installed = [], macros = [], dirty = false;
 const markDirty = () => { dirty = true; status("Unsaved changes"); };
 function status(t, cls = "") { const s = $("status"); s.textContent = t; s.className = "status " + cls; }
 
@@ -60,11 +66,12 @@ function searchApps() {
 
 /* ---------- quick actions ---------- */
 const isHold = (a) => typeof a === "string" ? (cfg.action_hold && a in cfg.action_hold ? !!cfg.action_hold[a] : !!catalog[a]?.hold) : !!a.hold;
-const actLabel = (a) => typeof a === "string" ? (catalog[a]?.label || a) : (a.label || "Custom");
+const actLabel = (a) => typeof a === "string" ? (catalog[a]?.label || a)
+  : a.macro ? "Macro: " + (macros.find((m) => m.id === a.macro)?.label || a.label || "deleted button") : (a.label || "Custom");
 function renderActions() {
   const el = $("actions");
   el.innerHTML = cfg.actions.length ? cfg.actions.map((a, i) => `<li><span class="name">${esc(actLabel(a))}</span>` +
-    (typeof a === "string" ? "" : `<span class="tag">${esc(a.command)}</span>`) +
+    (typeof a === "string" || a.macro ? "" : `<span class="tag">${esc(a.command)}</span>`) +
     `<select data-hold="${i}" title="Tap: works at a touch. Hold: needs a 1-second press, so a stray touch does nothing.">` +
     `<option value="tap"${isHold(a) ? "" : " selected"}>Tap</option><option value="hold"${isHold(a) ? " selected" : ""}>Hold 1 s</option></select>` +
     `<button class="icon" data-mv="${i},-1">↑</button><button class="icon" data-mv="${i},1">↓</button><button class="icon" data-rm="${i}">✕</button></li>`).join("")
@@ -81,8 +88,14 @@ function renderActions() {
     markDirty();
   });
   const missing = Object.keys(catalog).filter((k) => !cfg.actions.includes(k));
-  $("action-add").innerHTML = missing.map((k) => `<button data-add="${k}">+ ${esc(catalog[k].label)}</button>`).join("");
-  $("action-add").querySelectorAll("button").forEach((b) => b.onclick = () => { cfg.actions.push(b.dataset.add); renderActions(); markDirty(); });
+  const mine = macros.filter((m) => !cfg.actions.some((a) => a && a.macro === m.id));
+  $("action-add").innerHTML = missing.map((k) => `<button data-add="${k}">+ ${esc(catalog[k].label)}</button>`).join("") +
+    mine.map((m) => `<button data-macro="${esc(m.id)}" class="macro-add"><i style="background:${esc(m.color)}"></i>+ ${esc(m.label)}</button>`).join("");
+  $("action-add").querySelectorAll("[data-add]").forEach((b) => b.onclick = () => { cfg.actions.push(b.dataset.add); renderActions(); markDirty(); });
+  $("action-add").querySelectorAll("[data-macro]").forEach((b) => b.onclick = () => {
+    const m = macros.find((x) => x.id === b.dataset.macro);
+    cfg.actions.push({ id: "macro", macro: m.id, label: m.label, hold: false }); renderActions(); markDirty();
+  });
 }
 $("c-add").onclick = () => {
   const label = $("c-label").value.trim(), command = $("c-cmd").value.trim();
@@ -271,10 +284,12 @@ function bindSound() {
 
 /* ---------- simple fields ---------- */
 const FIELDS = ["locale", "accent_cpu", "accent_gpu"];
-const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_blur", "alert_sound", "side_extra"];
+const CHECKS = ["keep_windows_off_panel", "autostart", "moving_background", "card_dots", "card_blur", "alert_sound", "side_extra"];
 function bindFields() {
   FIELDS.forEach((k) => { $(k).value = cfg[k] || ""; $(k).addEventListener("input", () => { cfg[k] = $(k).value.trim(); markDirty(); }); });
   CHECKS.forEach((k) => { $(k).checked = !!cfg[k]; $(k).addEventListener("change", () => { cfg[k] = $(k).checked; markDirty(); }); });
+  $("card_tint").value = cfg.card_tint || "subtle";
+  $("card_tint").addEventListener("change", () => { cfg.card_tint = $("card_tint").value; markDirty(); });
   const op = $("card_opacity");
   op.value = cfg.card_opacity ?? 80; $("card-op-v").textContent = op.value + "%";
   op.addEventListener("input", () => { cfg.card_opacity = +op.value; $("card-op-v").textContent = op.value + "%"; markDirty(); });
@@ -444,6 +459,11 @@ $("import-file").onchange = async () => {
   try {
     const r = await postJSON("/api/import", JSON.parse(await file.text()));
     if (!r.ok) throw new Error(r.error);
+    if (r.commands && r.commands.length && !confirm("This settings file runs these commands on this computer when you tap their buttons:\n\n" +
+        r.commands.map((c) => "• " + c).join("\n") + "\n\nOnly keep them if you trust where the file came from. Keep these commands?")) {
+      r.config.actions = (r.config.actions || []).filter((a) => !(a && typeof a === "object" && a.command));  // the rest of the settings still load
+      delete r.config.screenshot_command;
+    }
     cfg = { ...cfg, ...r.config };
     await init(true);
     dirty = true;
@@ -506,6 +526,7 @@ async function init(imported = false) {
     fetch("/api/config").then((r) => r.json()), fetch("/api/catalog").then((r) => r.json()),
     fetch("/api/installed-apps").then((r) => r.json()), fetch("/api/layout").then((r) => r.json()).catch(() => ({})),
   ]);
+  macros = await fetch("/api/macros").then((r) => r.json()).catch(() => []);
   if (!imported) cfg = c;
   catalog = cat; installed = inst;
   cfg.apps = cfg.apps || []; cfg.actions = cfg.actions || [];

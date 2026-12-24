@@ -182,7 +182,12 @@ def status(with_preview):
         "stream": {"active": stream.get("outputActive"), "time": stream.get("outputTimecode", "")[:8],
                    "skipped": stream.get("outputSkippedFrames", 0), "total": stream.get("outputTotalFrames", 0)},
         "scenes": [s["sceneName"] for s in reversed(scenes.get("scenes", []))], "current": current,
-        "audio": [{"name": n, "muted": (OBSC.try_request("GetInputMute", {"inputName": n}) or {}).get("inputMuted")} for n in audio_inputs()],
+        "audio": [{"name": n, "muted": (OBSC.try_request("GetInputMute", {"inputName": n}) or {}).get("inputMuted"),
+                   "db": round((OBSC.try_request("GetInputVolume", {"inputName": n}) or {}).get("inputVolumeDb", 0), 1)} for n in audio_inputs()],
+        # the current scene's sources, top first as OBS lists them, with the eye (shown or hidden)
+        "sources": [{"id": i.get("sceneItemId"), "name": i.get("sourceName", ""), "on": bool(i.get("sceneItemEnabled")), "kind": i.get("inputKind") or ""}
+                    for i in reversed((OBSC.try_request("GetSceneItemList", {"sceneName": current}) or {}).get("sceneItems", []))] if current else [],
+        "vcam": bool((OBSC.try_request("GetVirtualCamStatus") or {}).get("outputActive")),
         "stats": {"cpu": round(stats.get("cpuUsage", 0), 1), "fps": round(stats.get("activeFps", 0)),
                   "render_skipped": stats.get("renderSkippedFrames", 0), "render_total": stats.get("renderTotalFrames", 0)},
     }
@@ -202,13 +207,20 @@ def handle(action, payload, ctx):
         launch()
         return {"ok": True}
     simple = {"record_start": "StartRecord", "record_stop": "StopRecord", "record_pause": "ToggleRecordPause",
-              "stream_start": "StartStream", "stream_stop": "StopStream"}
+              "stream_start": "StartStream", "stream_stop": "StopStream", "vcam_start": "StartVirtualCam", "vcam_stop": "StopVirtualCam"}
     if action in simple:
         OBSC.request(simple[action])
     elif action == "scene":
         OBSC.request("SetCurrentProgramScene", {"sceneName": str(payload.get("name", ""))})
     elif action == "mute":
         OBSC.request("ToggleInputMute", {"inputName": str(payload.get("name", ""))})
+    elif action == "volume":  # the mixer's fader, in dB like OBS (-100 is silent, 0 is full)
+        db = max(-100.0, min(0.0, float(payload.get("db", 0))))
+        OBSC.request("SetInputVolume", {"inputName": str(payload.get("name", "")), "inputVolumeDb": db})
+        return {"ok": True}
+    elif action == "source":  # the eye beside a source in the current scene
+        OBSC.request("SetSceneItemEnabled", {"sceneName": str(payload.get("scene", "")), "sceneItemId": int(payload.get("id", 0)),
+                                             "sceneItemEnabled": bool(payload.get("on"))})
     else:
         raise ValueError("unknown action")
     time.sleep(0.15)

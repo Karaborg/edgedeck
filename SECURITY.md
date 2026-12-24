@@ -4,9 +4,13 @@ EdgeDeck runs a small service on your computer, so here is what it does and does
 
 - It listens only on `127.0.0.1` (your own machine), never on the network.
 - Every action (button presses, saving settings, updates) needs a secret token the app creates
-  each time it starts. Web pages and other programs can't press the buttons. Requests with a
+  each time it starts. Web pages and other programs can't press the buttons. Reads that return your
+  own data (settings, notifications, what's playing, devices) need the same token. Requests with a
   foreign `Host` header are refused, which blocks DNS-rebinding tricks.
-- Commands only come from your own settings file.
+- Commands only come from your own settings file. Importing a settings file lists the commands it would run
+  (custom quick actions, the screenshot command) and keeps them only if you say so.
+- Plugin folders are readable only by you. Text a Macros button types goes through the clipboard marked as
+  sensitive, so clipboard managers (KDE's Klipper and others) leave it out of their history.
 - To read device batteries it runs local tools only if you have them installed: `solaar show`,
   `headsetcontrol -o json`, and KDE Connect over D-Bus. Nothing is sent anywhere.
 - Plugins that sign in to something (AWS, Pi-hole, Calendar links, Servers) keep their keys, passwords and
@@ -23,11 +27,14 @@ EdgeDeck runs a small service on your computer, so here is what it does and does
   prompt and Claude's last reply, shortened) stay in the plugin's folder for three days.
 - Websites on the panel: the app can show claude.ai/code over the middle of the panel (Claude Code plugin). The
   list of sites is fixed in the app, a plugin can only ask for its own, and links to other sites open in your
-  normal browser. Its sign-in is kept in EdgeDeck's own folder (`~/.var/app/io.github.karaborg.EdgeDeck/data/edgedeck/web`).
+  normal browser. A page can't take the view to another site by itself either (a script or redirect is
+  stopped), since the panel shows no address bar to tell a look-alike page apart. Websites get no camera,
+  microphone, location or notifications. Its sign-in is kept in EdgeDeck's own folder (`~/.var/app/io.github.karaborg.EdgeDeck/data/edgedeck/web`).
 - Notifications plugin: it watches desktop notifications over D-Bus (only listening, unless you let it show
   them because nothing else does). Notifications stay in memory only and are never written to disk.
 - Network access: weather from Open-Meteo, and the update check/download from GitHub releases.
-  Updates are verified against the SHA-256 checksum GitHub publishes before they're installed.
+  Updates come only from this repository's releases and are verified against the SHA-256 checksum GitHub
+  publishes before they're installed; a release without a checksum isn't installed.
 - All code is in this repository. Release files are built by GitHub Actions from the tagged commit
   (see `.github/workflows/flatpak.yml`), so you can check exactly what went into them.
 

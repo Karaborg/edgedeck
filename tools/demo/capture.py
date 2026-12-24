@@ -39,7 +39,7 @@ def main():
     base = f"http://127.0.0.1:{port}"
 
     def get(path, raw=False):
-        with urllib.request.urlopen(base + path, timeout=30) as r:
+        with urllib.request.urlopen(urllib.request.Request(base + path, headers={"X-EdgeDeck-Token": TOKEN}), timeout=30) as r:
             return r.read() if raw else json.loads(r.read())
 
     def call(pid, action, payload=None):

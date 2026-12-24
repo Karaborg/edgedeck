@@ -16,8 +16,9 @@ A plugin is a folder in `edgedeck/server/plugins/<id>/` (`<id>`: lowercase lette
 
 `permissions` are shown to the user in Settings before they turn the plugin on: `network` (uses the
 internet), `apps` (starts or controls apps on this computer), `accounts` (signs in to an online account),
-`hooks` (receives events from other programs), `notifications` (reads desktop notifications) and
-`hardware` (changes the lighting or fan speeds of devices in this computer).
+`hooks` (receives events from other programs), `notifications` (reads desktop notifications),
+`hardware` (changes the lighting or fan speeds of devices in this computer), `keyboard` (presses keys and
+types text, as a keyboard would) and `commands` (runs commands the user set up).
 
 ## The screen
 
@@ -37,11 +38,13 @@ Touches inside your screen count as activity for the panel's "back to the main v
 The user can also pin your screen (the 📌 under the back button) to keep it open; you don't need to do anything for that.
 
 `edgedeck.openSite(name)` asks the app to show a website over the middle of the panel (a real browser view
-with its own sign-in, not inside your sandbox). The sites are a fixed list in `app.py` (`SITES`), and the panel
-only lets a plugin open its own: today that is `claude` → claude.ai/code for the Claude Code plugin.
+with its own sign-in, not inside your sandbox). The sites are a fixed list in `app.py` (`SITES`: claude.ai/code,
+YouTube, Discord, Kick, Blitz, Tracker.gg), and the panel only lets a plugin open its own.
 
-A plugin can be picked as the panel's main view (Settings → Behaviour). It then sits on the first page, and a
-sideways swipe inside it goes to the Apps page. The SDK sends those swipes for you, except when the swipe starts on
+A plugin can be picked as the panel's main view (Settings → Behaviour, or **Make main view** on its tile). It
+then sits on the first page (its page gets the `#home` hash and the `home` class on `<html>`: there's no ‹ Back,
+so the left gap goes), and a sideways swipe inside it goes to the Apps page. While the panel shows another page,
+the SDK holds your `setInterval` timers, so a main view nobody sees doesn't keep polling. The SDK sends those swipes for you, except when the swipe starts on
 something that scrolls sideways itself, a slider (`touch-action: none`), a text field, or an element marked
 `data-noswipe`. A swipe that starts at the right edge always counts.
 
@@ -82,11 +85,38 @@ the same computer: they `POST /api/hook/<plugin id>` with the header `X-EdgeDeck
 in `config/edgedeck/hook.json` (which also holds the current port), and EdgeDeck calls
 `handle("hook", payload, ctx)`. See `plugins/claude/` (its `hook.py`) for a complete example.
 
-### Theme
+### Layout, controls and theme
 
-Plugin screens get the panel's theme colours as CSS variables (`--cpu`, `--gpu`, `--ram`, `--card-rgb`…)
-from the SDK. Use `var(--cpu)` (or `color-mix(in srgb, var(--cpu) 20%, transparent)`) for your accent
-instead of a fixed colour, and the plugin follows the theme the user picks.
+`plugin-sdk.css` has one set of pieces (Audio, Cooling, Lighting, Calendar and Reminders are built with them), so plugins look and work alike and follow the
+theme (the panel sends `--cpu`, `--gpu`, `--glow1…5` and `--card-rgb`; `--accent` is the theme's main colour):
+
+```html
+<body class="ed">
+  <header class="ed-top"><h1>My plugin</h1><div class="ed-actions">
+    <button class="ed-icon" data-sheet="settings" aria-label="Settings">⚙</button></div></header>
+  <main class="ed-main">…what the plugin shows…</main>
+  <aside class="ed-sheet" id="settings" hidden><div class="ed-sheet-box">
+    <header><b>Settings</b><button class="ed-icon" data-close>✕</button></header>
+    …options used once in a while…</div></aside>
+</body>
+```
+
+| Piece | For |
+| --- | --- |
+| `ed-top`, `ed-actions` | The name, and a few buttons for the whole page on the right. |
+| `ed-main`, `ed-col`, `ed-scroll`, `ed-label` | The page's columns (set `grid-template-columns`), a column, a scrolling list, a section label. |
+| `ed-btn` (`sm`, `primary`, `ghost`), `ed-icon` | Buttons, all one height; round icon buttons. |
+| `ed-seg` | One choice out of a few (put `.on` on the chosen button). |
+| `ed-chips` + `ed-chip` | One choice out of many. |
+| `ed-slider` (or `input.ed-range`) | A slider that fills in the theme's colour; the SDK keeps `--p` up to date. |
+| `ed-switch` in an `ed-opt` row | On/off with its label. |
+| `ed-list` + `ed-row` (`ed-t` with `b` and `small`) | List rows; `.on` marks the chosen one. |
+| `ed-empty` | A screen with nothing to show yet (an icon, a sentence, a button). |
+| `ed-sheet` | Rarely used settings: a `data-sheet="<id>"` button opens it, ✕, the dimmed part or Escape closes it. |
+
+Use `var(--accent)` (or `color-mix(in srgb, var(--accent) 20%, transparent)`) instead of a fixed colour.
+Boxes inside the page are a faint fill (`var(--surface)`), not outlines. A plugin for a well-known program
+may look like that program instead (the OBS plugin has OBS Studio's docks and colours), so it feels familiar.
 
 Return anything JSON can hold. Raise an exception to send an error back to `edgedeck.call()`.
 Keep long work in a thread and let the screen poll (see `plugins/speedtest/` for a complete example).
@@ -97,5 +127,10 @@ user's existing sign-in (for example `~/.aws` profiles) or the system keyring.
 
 `tools/demo/` builds the demo on GitHub Pages: the real panel and plugin screens, with recorded sample
 answers instead of the service. `capture.py` records them from a demo profile (never your own),
-`build.py` makes the site, and `demo.js` answers the panel's requests. A new plugin shows up there once its
-answers are recorded; add its actions to `plugin_calls` in `capture.py`.
+`build.py` makes the site, and `demo.js` answers the panel's requests. Plugins that need an account or a
+program running (Spotify, OBS, Steam, Pi-hole…) answer with made-up samples from `demo-extra.js` and
+`demo-more.js`. A new plugin shows up once its answers are recorded (add its actions to `plugin_calls` in
+`capture.py`) or written there.
+
+The screenshots in the docs come from the demo too: `docshots.py` lists them and `shoot.py` takes them with
+WebKit at an exact size (see their headers), so they can be retaken after a change.

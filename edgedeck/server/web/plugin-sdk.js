@@ -2,10 +2,15 @@
 // The plugin runs in a sandboxed frame; edgedeck.call() asks the panel to run an action of this
 // plugin's backend (backend.py: handle(action, payload, ctx)) and resolves with its result.
 (() => {
-  let seq = 0;
+  let seq = 0, shown = true;
+  // While the panel shows something else over this plugin (it's the main view and you're on the apps page, or a
+  // website is up), its repeating timers wait: no polling for a screen nobody sees. They pick up on the next tick.
+  const every = window.setInterval.bind(window);
+  window.setInterval = (fn, ms, ...args) => every(() => { if (shown) typeof fn === "function" ? fn(...args) : 0; }, ms);
   const waiting = new Map();
   window.addEventListener("message", (e) => {
     if (e.source !== window.parent || !e.data) return;
+    if (e.data.edgedeck === "visible") { shown = !!e.data.on; return; }
     if (e.data.edgedeck === "theme") {  // the panel's theme colours
       for (const [k, v] of Object.entries(e.data.vars || {})) if (/^--[a-z0-9-]+$/.test(k)) document.documentElement.style.setProperty(k, String(v));
       return;
@@ -43,6 +48,21 @@
   }, { passive: true, capture: true });
   window.addEventListener("pointercancel", () => { sw = null; }, { passive: true, capture: true });
   window.parent.postMessage({ edgedeck: "hello" }, "*");
+  // Shared pieces (see plugin-sdk.css): the home-screen class, filled sliders and the settings sheet.
+  if (location.hash === "#home") document.documentElement.classList.add("home");  // no ‹ Back on the main view
+  const fill = (r) => { const min = r.min === "" ? 0 : +r.min, max = r.max === "" ? 100 : +r.max; r.style.setProperty("--p", ((+r.value - min) / (max - min || 1)) * 100 + "%"); };
+  window.addEventListener("input", (e) => { if (e.target.matches?.('input[type="range"]')) fill(e.target); }, true);
+  const fillAll = () => document.querySelectorAll('input[type="range"]').forEach(fill);
+  new MutationObserver(fillAll).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["value"] });
+  document.addEventListener("DOMContentLoaded", fillAll);
+  // <button data-sheet="id"> opens <aside class="ed-sheet" id="id">; its ✕, the dimmed part or Escape closes it
+  document.addEventListener("click", (e) => {
+    const open = e.target.closest?.("[data-sheet]");
+    if (open) { const sh = document.getElementById(open.dataset.sheet); if (sh) { sh.hidden = false; fillAll(); } return; }
+    const sh = e.target.closest?.(".ed-sheet");
+    if (sh && (e.target === sh || e.target.closest("[data-close]"))) sh.hidden = true;
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".ed-sheet:not([hidden])").forEach((s) => { s.hidden = true; }); });
   window.edgedeck = {
     call(action, payload = {}) {
       return new Promise((resolve, reject) => {

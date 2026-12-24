@@ -80,6 +80,23 @@ def backend(pid):
         return mod
 
 
+_made_private = set()
+
+
+def _private(folder):
+    """A plugin's own folder, readable by you only: what's inside (notification history, your macros, reminders)
+    is yours, whatever each file's own permissions say."""
+    if folder in _made_private:
+        return
+    _made_private.add(folder)
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    for d in (folder, os.path.dirname(folder)):
+        try:
+            os.chmod(d, 0o700)
+        except OSError:
+            pass
+
+
 def call(pid, action, payload, cfg, data_root):
     if not any(m["id"] == pid for m in enabled(cfg)):
         raise PermissionError("this plugin is turned off")
@@ -87,7 +104,7 @@ def call(pid, action, payload, cfg, data_root):
     if not mod or not hasattr(mod, "handle"):
         raise LookupError("this plugin has no backend")
     data_dir = os.path.join(data_root, "plugins", pid)  # the plugin's own folder for saved data
-    os.makedirs(data_dir, exist_ok=True)
+    _private(data_dir)
     ctx = {"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(pid, {})}
     return mod.handle(action, payload if isinstance(payload, dict) else {}, ctx)
 
@@ -102,7 +119,7 @@ def start_all(cfg, data_root):
         mod = backend(m["id"])
         if mod and hasattr(mod, "start"):
             data_dir = os.path.join(data_root, "plugins", m["id"])
-            os.makedirs(data_dir, exist_ok=True)
+            _private(data_dir)
             try:
                 mod.start({"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(m["id"], {})})
             except Exception as ex:
@@ -119,7 +136,7 @@ def alerts(cfg, data_root):
         if not mod or not hasattr(mod, "alerts"):
             continue
         data_dir = os.path.join(data_root, "plugins", m["id"])
-        os.makedirs(data_dir, exist_ok=True)
+        _private(data_dir)
         try:
             for a in mod.alerts({"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(m["id"], {})}) or []:
                 out.append({**a, "plugin": m["id"], "plugin_name": m["name"]})

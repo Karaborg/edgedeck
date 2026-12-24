@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
   [hidden] { display: none !important; }
-  body { display: flex; flex-direction: column; gap: 1rem; padding: 1.4rem 2.4rem 1.6rem 6.4rem; }
+  body { display: flex; flex-direction: column; gap: 1rem; padding: 1.4rem 2.4rem 2.6rem 6.4rem; }
   header { display: flex; align-items: center; gap: .6rem; min-height: 3.2rem; }
   .tabs { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; min-width: 0; }
   .tabs button { flex: none; font-size: 1.15rem; padding: .5rem 1.1rem; border-radius: 1rem; color: var(--muted); }
@@ -25,13 +25,13 @@
   .tr .n { color: var(--muted); text-align: right; }
   .tr b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tr.head { font-size: .95rem; color: var(--muted); padding-top: 0; padding-bottom: 0; } .tr.head span:last-child { color: var(--muted); font-weight: 400; }
-  .tr.mine { background: rgba(96,165,250,.14); }
-  .tr:not(.head):nth-child(odd) { background-color: rgba(255,255,255,.025); } .tr.mine:nth-child(odd) { background: rgba(96,165,250,.14); }
+  .tr.mine { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .tr:not(.head):nth-child(odd) { background-color: rgba(255,255,255,.025); } .tr.mine:nth-child(odd) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .grp { font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; margin: .6rem 0 .2rem .6rem; }
   /* matches */
   .day { font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; margin: .7rem 0 .1rem .2rem; flex: none; }
   .day:first-child { margin-top: 0; }
-  .m { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5rem; padding: .45rem .5rem; border-radius: .9rem; background: rgba(255,255,255,.04); font-size: 1.15rem; flex: none; }
+  .m { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5rem; padding: .45rem .5rem; border-radius: .9rem; background: var(--surface); font-size: 1.15rem; flex: none; }
   .m .t { font-size: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .m .t.live { color: var(--hot); font-weight: 700; }
   .m .side { display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -39,10 +39,10 @@
   .m .side b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m .sc { font-weight: 700; font-size: 1.3rem; min-width: 3.4rem; text-align: center; font-variant-numeric: tabular-nums; }
   .m .sc.vs { color: var(--muted); font-weight: 400; font-size: 1.05rem; }
-  .m.mine { background: rgba(96,165,250,.13); }
+  .m.mine { background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .m.live { box-shadow: inset 0 0 0 1px rgba(248,113,113,.5); }
   /* my teams */
-  .team { padding: .9rem 1rem; border-radius: 1.3rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: .55rem; flex: none; }
+  .team { padding: .9rem 1rem; border-radius: 1.3rem; background: var(--surface); border: 1px solid transparent; display: flex; flex-direction: column; gap: .55rem; flex: none; }
   .team .top { display: flex; align-items: center; gap: .7rem; } .team .top .logo { width: 2.6rem; height: 2.6rem; }
   .team .top b { font-size: 1.35rem; font-weight: 600; } .team .top small { margin-left: auto; color: var(--muted); font-size: .95rem; }
   .team .nx { font-size: 1.15rem; } .team .nx small { display: block; color: var(--muted); font-size: 1rem; }
@@ -58,11 +58,11 @@
   .chips button { font-size: 1.12rem; padding: .5rem .9rem; border-radius: 1rem; }
   .chips button.on { border-color: rgba(74,222,128,.55); background: rgba(74,222,128,.12); }
   .chips button.on::before { content: "✓ "; color: var(--good); font-weight: 700; }
-  select { font: inherit; font-size: 1.15rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: .8rem; padding: .4rem .6rem; color-scheme: dark; }
+  select { font: inherit; font-size: 1.15rem; color: var(--text); background: var(--surface); border: 1px solid transparent; border-radius: .8rem; padding: .4rem .6rem; color-scheme: dark; }
   .tgrid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-content: start; }
   .tgrid button { display: flex; align-items: center; gap: .6rem; font-size: 1.1rem; padding: .45rem .7rem; border-radius: .9rem; text-align: left; min-width: 0; }
   .tgrid button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tgrid button.on { border-color: rgba(96,165,250,.7); background: rgba(96,165,250,.16); }
+  .tgrid button.on { border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .hint { color: var(--muted); font-size: 1.05rem; }
 </style>
 </head>

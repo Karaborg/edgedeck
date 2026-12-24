@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 
 C_ENV = {**os.environ, "LC_ALL": "C"}  # parse tool output in English (avoids e.g. Turkish "I"/"ı" issues)
@@ -45,7 +46,58 @@ def has_bus_name(name):
 
 
 # ---------- audio ----------
+# The buttons' audio state (volume, mute, microphone, output) is read again only after PipeWire/PulseAudio says
+# something changed (`pactl subscribe`), not with several programs every few seconds.
+_audio = {"gen": 0, "cache": {}, "watch": None, "lock": threading.Lock()}
+
+
+def _audio_watch():
+    while True:
+        try:
+            p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=C_ENV,
+                                 preexec_fn=_die_with_us)
+            for line in p.stdout:
+                if "sink" in line or "source" in line or "server" in line or "card" in line:
+                    _audio["gen"] += 1
+        except Exception:
+            pass
+        _audio["gen"] += 1  # it stopped (audio server restarted): read again, then listen again
+        time.sleep(5)
+
+
+def _die_with_us():
+    """In the child: end when the service ends (Linux), so no listener is left behind after a restart."""
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, 15)  # PR_SET_PDEATHSIG, SIGTERM
+    except Exception:
+        pass
+
+
+def _cached(key, fn):
+    if not shutil.which("pactl"):
+        return fn()
+    with _audio["lock"]:
+        if _audio["watch"] is None:
+            _audio["watch"] = threading.Thread(target=_audio_watch, daemon=True)
+            _audio["watch"].start()
+    gen, hit = _audio["gen"], _audio["cache"].get(key)
+    if hit and hit[0] == gen and time.time() - hit[1] < 60:  # (and once a minute anyway)
+        return hit[2]
+    v = fn()
+    _audio["cache"][key] = (gen, time.time(), v)
+    return v
+
+
+def _changed():
+    _audio["gen"] += 1
+
+
 def mic_state():
+    return _cached("mic", _mic_state)
+
+
+def _mic_state():
     if shutil.which("pactl"):
         ok, out = run(["pactl", "get-source-mute", "@DEFAULT_SOURCE@"])
         if ok:
@@ -54,6 +106,7 @@ def mic_state():
 
 
 def mic_toggle():
+    _changed()
     if shutil.which("pactl"):
         run(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"])
     elif shutil.which("wpctl"):
@@ -62,6 +115,10 @@ def mic_toggle():
 
 
 def volume_state():
+    return _cached("vol", _volume_state)
+
+
+def _volume_state():
     """System output volume: {"percent": 0-150, "muted": bool}, or None without PulseAudio/PipeWire."""
     ok, out = run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
     m = re.search(r"(\d+)%", out) if ok else None
@@ -72,6 +129,7 @@ def volume_state():
 
 
 def set_volume(arg):
+    _changed()
     if arg == "mute":
         run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"])
     elif arg.isdigit():
@@ -118,6 +176,10 @@ def short_sink_name(s, names):
 
 
 def output_state(names):
+    return _cached(("out", json.dumps(names, sort_keys=True)), lambda: _output_state(names))
+
+
+def _output_state(names):
     ok, cur = run(["pactl", "get-default-sink"])
     cur = cur.strip()
     for s in sinks():
@@ -127,6 +189,7 @@ def output_state(names):
 
 
 def output_cycle(names):
+    _changed()
     lst = sinks()
     if not lst:
         return "no output"

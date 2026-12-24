@@ -18,7 +18,7 @@
   .chips button { font-size: 1.3rem; padding: .7rem 1.3rem; }
   .chips button.on { background: rgba(96,165,250,.22); border-color: #60a5fa; }
   .row { display: flex; gap: 1rem; align-items: center; font-size: 1.3rem; color: var(--muted); }
-  input[type=time] { font: inherit; font-size: 1.4rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
+  input[type=time] { font: inherit; font-size: 1.4rem; color: var(--text); background: var(--surface); border: 1px solid transparent; border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
   .toggle { display: flex; align-items: center; gap: .8rem; font-size: 1.4rem; }
   .toggle input { width: 2rem; height: 2rem; accent-color: #60a5fa; }
 </style>
@@ -28,7 +28,7 @@
   <div class="glass">
     <svg viewBox="0 0 100 120">
       <defs><clipPath id="cup"><path d="M18 10h64l-8 100H26z"/></clipPath></defs>
-      <path d="M18 10h64l-8 100H26z" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.25)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M18 10h64l-8 100H26z" fill="rgba(96,165,250,.06)" stroke="rgba(147,197,253,.45)" stroke-width="2.5" stroke-linejoin="round"/>
       <rect id="water" x="0" y="110" width="100" height="0" fill="rgba(96,165,250,.55)" clip-path="url(#cup)" style="transition: y .6s, height .6s"/>
     </svg>
     <div class="count"><span id="n">0</span> <small>of <span id="goal">8</span> glasses today</small></div>
