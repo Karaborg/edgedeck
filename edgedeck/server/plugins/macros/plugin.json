@@ -1,0 +1,9 @@
+{
+  "id": "macros",
+  "name": "Macros",
+  "description": "Stream Deck style buttons: each one presses keys, types text, opens apps or links, runs commands, media keys and more, in the order you set. Nice as the panel's main view too.",
+  "version": "1.0",
+  "icon": "icon.svg",
+  "permissions": ["keyboard", "apps", "commands"],
+  "default_on": false
+}

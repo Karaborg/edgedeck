@@ -921,7 +921,7 @@ function setupHome() {
   homeId = homePlugin();
   $("home-page").hidden = !homeId;
   if (homeId) {
-    $("home-frame").src = `/plugins/${encodeURIComponent(homeId)}/index.html`;
+    $("home-frame").src = `/plugins/${encodeURIComponent(homeId)}/index.html#home`;  // no ‹ Back there: a plugin can use the space
     $("sys-slot").appendChild($("sys-page"));  // parked on the apps page, shown from its tile
   } else {
     $("home-frame").src = "about:blank";

@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/plugin-sdk.css">
+<style>
+  body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.4rem 2rem 1.4rem 6.4rem; }
+  body.home { padding-left: 2rem; }
+  /* ---------- top: pages and edit ---------- */
+  .top { display: flex; align-items: center; gap: .7rem; flex: none; min-height: 3.2rem; }
+  .pages { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .pg { font-size: 1rem; padding: .55rem 1.3rem; border-radius: 999px; white-space: nowrap; background: transparent; border-color: transparent; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  .pg.on { background: rgba(255,255,255,.1); color: var(--text); border-color: rgba(255,255,255,.12); }
+  .ic { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); color: var(--muted); }
+  .ic { width: 3.2rem; height: 3.2rem; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; flex: none; }
+  .ic svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .done { background: var(--cpu); color: #0a0a10; border: 0; font-weight: 700; padding: .6rem 1.6rem; border-radius: 999px; font-size: 1.05rem; }
+  /* ---------- the keys ---------- */
+  .grid { flex: 1; min-height: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols), var(--ks)); grid-template-rows: repeat(var(--rows), var(--ks));
+    justify-content: center; align-content: center; --ks: 10rem; --gap: 1.1rem; }
+  .key { --c: #3b82f6; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: calc(var(--ks) * .07); border-radius: calc(var(--ks) * .17); padding: calc(var(--ks) * .08); min-width: 0; min-height: 0; overflow: hidden;
+    background: linear-gradient(165deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 60%), #0e1118;
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1.2rem 2.6rem -1rem rgba(0,0,0,.7);
+    transition: transform .14s cubic-bezier(.3,.7,.4,1.4), border-color .25s, box-shadow .25s; isolation: isolate; }
+  /* the button's colour as a soft light from above */
+  .key::before { content: ""; position: absolute; inset: -30% -10% 35%; z-index: -1; pointer-events: none; transition: opacity .3s;
+    background: radial-gradient(60% 70% at 50% 20%, color-mix(in srgb, var(--c) 38%, transparent), transparent 72%); opacity: .75; }
+  .key .badge { position: relative; width: calc(var(--ks) * .42); aspect-ratio: 1; border-radius: 30%; display: grid; place-items: center; flex: none;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--c) 92%, #fff) 0%, var(--c) 45%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+    box-shadow: 0 calc(var(--ks) * .05) calc(var(--ks) * .14) -.2rem color-mix(in srgb, var(--c) 65%, transparent),
+      inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 6px rgba(0,0,0,.18);
+    transition: transform .14s cubic-bezier(.3,.7,.4,1.4); }
+  .key .badge svg { width: 50%; height: 50%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+  .key .badge .em { font-size: calc(var(--ks) * .21); line-height: 1; }
+  .key .txt { display: flex; flex-direction: column; align-items: center; gap: .15rem; max-width: 100%; }
+  .key .lb { font-size: clamp(.9rem, calc(var(--ks) * .095), 1.45rem); font-weight: 650; letter-spacing: .01em; text-align: center; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f4f6fa; }
+  .key .sub { font-size: clamp(.7rem, calc(var(--ks) * .066), 1rem); color: rgba(238,241,246,.42); max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .02em; }
+  .key:active, .key.hit { transform: scale(.95); border-color: color-mix(in srgb, var(--c) 60%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent), 0 0 3rem -.4rem color-mix(in srgb, var(--c) 70%, transparent); }
+  .key:active::before, .key.hit::before { opacity: 1; }
+  .key:active .badge, .key.hit .badge { transform: scale(.9); }
+  /* running: a light travelling around the badge */
+  .key.run .badge::after { content: ""; position: absolute; inset: -5px; border-radius: 34%; padding: 2px;
+    background: conic-gradient(from var(--a, 0deg), transparent 0 70%, #fff 85%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: spin 1s linear infinite; }
+  @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  @keyframes spin { to { --a: 360deg; } }
+  .key.ok .badge { animation: pop .5s ease; }
+  @keyframes pop { 40% { transform: scale(1.08); } }
+  .key.empty { background: rgba(255,255,255,.018); border: 1px solid rgba(255,255,255,.035); box-shadow: none; }
+  .key.empty::before { display: none; }
+  .key.add { background: transparent; border: 2px dashed rgba(255,255,255,.16); box-shadow: none; color: var(--muted); }
+  .key.add::before { display: none; }
+  .key.add .badge { background: rgba(255,255,255,.06); box-shadow: none; }
+  .key.add .badge svg { stroke: var(--muted); }
+  body.editing .key:not(.add):not(.empty) { animation: wob 1.6s ease-in-out infinite; }
+  body.editing .key:not(.add):not(.empty):nth-child(2n) { animation-delay: -.8s; }
+  body.editing .key .pen { display: grid; }
+  .key .pen { display: none; position: absolute; top: .6rem; right: .6rem; width: 2rem; height: 2rem; border-radius: 50%; place-items: center;
+    background: rgba(0,0,0,.45); font-size: .9rem; }
+  @keyframes wob { 0%, 100% { transform: rotate(-.6deg); } 50% { transform: rotate(.6deg); } }
+  .toast { position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%); padding: .7rem 1.4rem; border-radius: 999px;
+    background: rgba(239,68,68,.92); color: #fff; font-size: 1rem; max-width: 80%; text-align: center; z-index: 9; }
+  [hidden] { display: none !important; }
+  /* ---------- the editor ---------- */
+  .sheet { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 19rem 1fr; gap: 1.6rem;
+    padding: 1.4rem 2rem 1.4rem 6.4rem; background: rgba(8,10,16,.94); backdrop-filter: blur(10px); }
+  body.home .sheet { padding-left: 2rem; }
+  .side { display: flex; flex-direction: column; gap: .9rem; min-height: 0; }
+  .side .key { flex: none; height: 12rem; --ks: 12rem; animation: none !important; }
+  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  input.tx, select { font: inherit; font-size: 1.05rem; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+    border-radius: .9rem; padding: .55rem .9rem; min-width: 0; }
+  input.tx { flex: 1; }
+  .side input.tx { flex: none; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 1.8rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 1rem) 55%, calc(100% - .65rem) 55%; background-size: .35rem .35rem; background-repeat: no-repeat; }
+  select option { background: #151821; }
+  .emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: .25rem; overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: none; }
+  .emojis button { padding: 0; height: 2.5rem; font-size: 1.3rem; border-radius: .7rem; background: transparent; border: 0; display: grid; place-items: center; }
+  .emojis button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .emojis button.on { background: rgba(255,255,255,.18); }
+  .colors { display: grid; grid-template-columns: repeat(9, 1fr); gap: .35rem; }
+  .colors button { padding: 0; aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; }
+  .colors button.on { border-color: #fff; }
+  .main { display: flex; flex-direction: column; gap: .8rem; min-height: 0; }
+  .steps { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .55rem; scrollbar-width: none; }
+  .step { display: flex; gap: .6rem; align-items: center; padding: .55rem .7rem; border-radius: 1rem; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .step .n { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); font-size: .85rem; flex: none; }
+  .step .kind { width: 6.2rem; flex: none; font-size: .95rem; color: var(--muted); }
+  .step .body { flex: 1; display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; min-width: 0; }
+  .step .x { width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%; flex: none; font-size: .9rem; }
+  .mod { padding: .45rem .8rem; border-radius: .7rem; font-size: .95rem; }
+  .mod.on { background: var(--cpu); color: #0a0a10; border-color: transparent; font-weight: 700; }
+  .adds { display: flex; gap: .45rem; flex-wrap: wrap; flex: none; }
+  .adds button { font-size: .95rem; padding: .5rem 1rem; border-radius: 999px; }
+  .bar { display: flex; gap: .6rem; align-items: center; flex: none; }
+  .bar .sp { flex: 1; }
+  .danger { color: #fca5a5; }
+  .hint { font-size: .9rem; color: var(--muted); }
+  /* ---------- on-screen keyboard ---------- */
+  .kb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; padding: .7rem 1rem .9rem; background: #0d1017; border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: .4rem; }
+  .kb div { display: flex; gap: .4rem; justify-content: center; }
+  .kb button { flex: 1; max-width: 4.4rem; height: 2.9rem; padding: 0; font-size: 1.2rem; border-radius: .7rem; }
+  .kb button.w { max-width: 7.5rem; font-size: 1rem; }
+  .kb button.sp { max-width: 26rem; flex: 5; }
+  .kb button.on { background: rgba(255,255,255,.22); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="pages" id="pages"></div>
+  <button class="ic" id="addpage" hidden aria-label="Add page">＋</button>
+  <button class="ic" id="edit" aria-label="Edit buttons"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>
+  <button class="done" id="done" hidden>Done</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="toast" id="toast" hidden></div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="side">
+    <div class="key" id="pv"><span class="badge" id="pv-em"></span><span class="txt"><span class="lb" id="pv-lb"></span><span class="sub" id="pv-sub"></span></span></div>
+    <input class="tx" id="label" maxlength="40" placeholder="Name on the button">
+    <div class="colors" id="colors"></div>
+    <div class="row"><button class="pg on" id="t-ic">Icons</button><button class="pg" id="t-em">Emoji</button></div>
+    <div class="emojis" id="emojis"></div>
+  </div>
+  <div class="main">
+    <div class="bar">
+      <span class="eyebrow">When you tap it, in order</span><span class="sp"></span>
+      <button id="left" class="ic" aria-label="Move left">‹</button><button id="right" class="ic" aria-label="Move right">›</button>
+      <button id="test">Try it</button>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="adds" id="adds"></div>
+    <div class="bar">
+      <button id="del" class="danger">Delete button</button>
+      <span class="hint" id="ehint"></span><span class="sp"></span>
+      <button id="cancel">Cancel</button><button id="ok" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+<div class="kb" id="kb" hidden></div>
+
+<script src="/plugin-sdk.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  if (location.hash === "#home") document.body.classList.add("home");
+
+  const P = {
+    mic: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
+    micoff: "M2 2l20 20M18.9 13.2A7 7 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v3a3 3 0 0 0 5.1 2.1M12 19v3",
+    play: "M7 4.5v15l12-7.5z", pause: "M7 4h3v16H7zM14 4h3v16h-3z", next: "M5 4l10 8-10 8V4zM19 5v14", prev: "M19 20L9 12l10-8v16zM5 19V5",
+    vol: "M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14", mute: "M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6",
+    music: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+    headphones: "M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z",
+    camera: "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+    video: "M23 7l-7 5 7 5V7zM14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z",
+    rec: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    stream: "M21 2H3v16h5v4l4-4h5l4-4V2zM11 11V7M16 11V7",
+    copy: "M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
+    clipboard: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6v4H9z",
+    cut: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12",
+    undo: "M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 8", save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8",
+    search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.4-4.4", type: "M4 7V4h16v3M9 20h6M12 4v16",
+    terminal: "M4 17l6-6-6-6M12 19h8", code: "M16 18l6-6-6-6M8 6l-6 6 6 6",
+    globe: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z",
+    link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
+    folder: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z",
+    monitor: "M20 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8 21h8M12 17v4",
+    keyboard: "M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 15h8",
+    gamepad: "M6 12h4M8 10v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 1.8L9 15h6l1.6 1.8A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5z",
+    trophy: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1 1.2 1.2.6 2 2 2 3.8M18 2H6v7a6 6 0 0 0 12 0V2z",
+    chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+    bell: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+    zap: "M13 2L3 14h9l-1 8 10-12h-9l1-8z", star: "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2L7 14.2 2 9.3l6.9-1z",
+    heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z",
+    rocket: "M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2zM9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5",
+    lock: "M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4",
+    moon: "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z",
+    sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+    power: "M18.4 6.6a9 9 0 1 1-12.7 0M12 2v10", refresh: "M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15",
+    settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+    clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", home: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10",
+    layers: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5", coffee: "M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3",
+    plus: "M12 5v14M5 12h14",
+  };
+  const ICONS = Object.keys(P).filter((k) => k !== "plus");
+  const svg = (k) => `<svg viewBox="0 0 24 24"><path d="${P[k] || P.zap}"/></svg>`;
+  const iconHtml = (ic) => String(ic || "").startsWith("i:") ? svg(String(ic).slice(2)) : ic ? `<span class="em">${esc(ic)}</span>` : svg("zap");
+  const EMOJI = "🎙️ 🔇 🔊 🔉 ⏯️ ⏭️ ⏮️ 🎵 🎧 📸 🎬 🔴 🟢 💬 📋 📄 ✂️ ↩️ 💾 🔍 🌐 📁 🖥️ 💻 ⌨️ 🖱️ 🎮 🕹️ 🏆 ⚡ 🔥 ⭐ 💡 🔒 🌙 ☕ 🚀 🧠 🛠️ ⚙️ 📝 📅 📧 🔔 ❤️ 👍 😂 🎉 🐱 👾 🎯 🧹 🔁 ⏱️ 📈 💰 🏠".split(" ");
+  const COLORS = ["#3b82f6", "#06b6d4", "#14b8a6", "#22c55e", "#84cc16", "#eab308", "#f59e0b", "#f97316", "#ef4444",
+                  "#ec4899", "#d946ef", "#a855f7", "#8b5cf6", "#6366f1", "#64748b", "#78716c", "#0ea5e9", "#f43f5e"];
+  const KINDS = { keys: "Keys", text: "Type text", app: "Open app", url: "Open link", cmd: "Command", media: "Media", action: "EdgeDeck", wait: "Wait" };
+  const MEDIA = { playpause: "Play / Pause", next: "Next", previous: "Previous", stop: "Stop", volup: "Volume up", voldown: "Volume down", mute: "Mute sound", micmute: "Mute mic key" };
+  const ACTS = { mic: "Microphone on/off", output: "Next audio output", screenshot: "Screenshot", night: "Screens off", lock: "Lock", playpause: "Play / Pause" };
+  const KEYLIST = [..."abcdefghijklmnopqrstuvwxyz0123456789"].concat(["ç", "ğ", "ı", "ö", "ş", "ü"],
+    Array.from({ length: 24 }, (_, i) => "f" + (i + 1)), ["enter", "esc", "tab", "space", "backspace", "delete", "insert", "home", "end",
+    "pageup", "pagedown", "up", "down", "left", "right", "print", "pause", "minus", "equal", "playpause", "nextsong", "previoussong", "volumeup", "volumedown", "mute"]);
+  const WAITS = [100, 250, 500, 1000, 2000, 3000, 5000, 10000];
+
+  let iconTab = "ic";
+  let data = { pages: [] }, apps = [], page = 0, editing = false, ed = null, edIndex = -1, field = null;
+
+  async function load() {
+    try { const r = await edgedeck.call("load"); data = { pages: r.pages }; apps = r.apps || []; if (r.error) toast(r.error); }
+    catch (e) { toast(e.message); }
+    if (page >= data.pages.length) page = 0;
+    draw();
+  }
+  async function persist() {
+    try { const r = await edgedeck.call("save", data); data = { pages: r.pages }; } catch (e) { toast(e.message); }
+  }
+  let tT = 0;
+  function toast(t) { $("toast").textContent = t; $("toast").hidden = !t; clearTimeout(tT); tT = setTimeout(() => $("toast").hidden = true, 5000); }
+
+  /* ---------- the deck ---------- */
+  function layout(n) {
+    // square keys, as big as the space allows for this many
+    const g = $("grid"), W = g.clientWidth, H = g.clientHeight, gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.1;
+    let best = { cols: 3, rows: 2, ks: 100 };
+    for (let cols = 1; cols <= 10; cols++) {
+      const rows = Math.ceil(n / cols), ks = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows);
+      if (ks > best.ks || cols === 1) best = { cols, rows, ks };
+    }
+    best.ks = Math.max(40, Math.floor(best.ks));
+    return best;
+  }
+  // a few words on what the button does, under its name
+  function summary(b) {
+    const one = (s) => s.t === "keys" ? s.keys.split("+").map((k) => k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1)).join(" + ")
+      : s.t === "app" ? (s.name || "App") : s.t === "url" ? s.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]
+      : s.t === "media" ? MEDIA[s.what] : s.t === "action" ? ACTS[s.what] : s.t === "text" ? "Types text" : s.t === "cmd" ? "Command" : "";
+    const real = b.steps.filter((s) => s.t !== "wait");
+    return !real.length ? "Not set up" : one(real[0]) + (real.length > 1 ? ` · +${real.length - 1}` : "");
+  }
+  function keyHtml(b, i) {
+    return `<button class="key" data-i="${i}" style="--c:${esc(b.color)}"><span class="pen">✎</span>` +
+      `<span class="badge">${iconHtml(b.icon)}</span><span class="txt"><span class="lb">${esc(b.label || "Button")}</span>` +
+      `<span class="sub">${esc(summary(b))}</span></span></button>`;
+  }
+  function draw() {
+    document.body.classList.toggle("editing", editing);
+    $("edit").hidden = editing; $("done").hidden = !editing; $("addpage").hidden = !editing;
+    const pg = data.pages[page] || { buttons: [] };
+    $("pages").innerHTML = data.pages.length > 1 || editing ? data.pages.map((p, i) =>
+      `<button class="pg ${i === page ? "on" : ""}" data-p="${i}">${esc(p.name)}</button>`).join("") : "";
+    $("pages").querySelectorAll(".pg").forEach((b) => b.onclick = () => {
+      const i = +b.dataset.p;
+      if (editing && i === page) return renamePage();
+      page = i; draw();
+    });
+    const btns = pg.buttons || [];
+    const n = btns.length + (editing ? 1 : 0);
+    const { cols, rows, ks } = layout(Math.max(n, 4));
+    $("grid").style.setProperty("--cols", cols); $("grid").style.setProperty("--rows", rows); $("grid").style.setProperty("--ks", ks + "px");
+    let html = btns.map(keyHtml).join("");
+    if (editing) html += `<button class="key add" id="addkey"><span class="badge">${svg("plus")}</span><span class="txt"><span class="lb">New button</span></span></button>`;
+    for (let k = n; k < cols * rows; k++) html += `<div class="key empty"></div>`;
+    $("grid").innerHTML = html;
+    $("grid").querySelectorAll(".key[data-i]").forEach((el) => el.onclick = () => tap(+el.dataset.i, el));
+    if (editing) $("addkey").onclick = () => openEditor(-1);
+  }
+  async function tap(i, el) {
+    if (editing) return openEditor(i);
+    const b = data.pages[page].buttons[i];
+    el.classList.add("hit", "run"); setTimeout(() => el.classList.remove("hit"), 160);
+    try { await edgedeck.call("run", { id: b.id }); } catch (e) { toast(e.message); }
+    const ms = Math.min(4000, 300 + b.steps.reduce((a, s) => a + (s.t === "wait" ? s.ms : 80), 0));
+    setTimeout(async () => { el.classList.remove("run"); el.classList.add("ok"); setTimeout(() => el.classList.remove("ok"), 600);
+      try { const r = await edgedeck.call("status"); if (r.error) toast(r.error); } catch (e) {} }, ms);
+  }
+  $("edit").onclick = () => { editing = true; draw(); };
+  $("done").onclick = () => { editing = false; draw(); };
+  $("addpage").onclick = async () => {
+    if (data.pages.length >= 10) return toast("Ten pages at most");
+    data.pages.push({ name: "Page " + (data.pages.length + 1), buttons: [] }); page = data.pages.length - 1; await persist(); draw();
+  };
+  // in edit mode, tapping the page you're on renames it (or deletes it when you empty the name)
+  function renamePage() {
+    const p = data.pages[page];
+    editText(p.name, async (v) => {
+      if (!v.trim()) {
+        if (data.pages.length === 1) return toast("The last page stays");
+        if (p.buttons.length) return toast("Empty the page first, then delete it by clearing its name");
+        data.pages.splice(page, 1); page = 0;
+      } else p.name = v.trim();
+      await persist(); draw();
+    });
+  }
+
+  /* ---------- editor ---------- */
+  function openEditor(i) {
+    edIndex = i;
+    const src = i >= 0 ? data.pages[page].buttons[i] : { id: "b" + Date.now().toString(36), label: "", icon: "⚡", color: COLORS[(data.pages[page].buttons.length * 3) % COLORS.length], steps: [] };
+    ed = JSON.parse(JSON.stringify(src));
+    $("label").value = ed.label;
+    $("del").hidden = i < 0; $("left").hidden = $("right").hidden = i < 0;
+    $("sheet").hidden = false;
+    drawEditor();
+  }
+  function closeEditor() { $("sheet").hidden = true; kb(null); ed = null; }
+  function drawPreview() {
+    $("pv").style.setProperty("--c", ed.color); $("pv-em").innerHTML = iconHtml(ed.icon); $("pv-lb").textContent = ed.label || "Name"; $("pv-sub").textContent = summary(ed);
+  }
+  function drawEditor() {
+    drawPreview();
+    $("colors").innerHTML = COLORS.map((c) => `<button data-c="${c}" class="${c === ed.color ? "on" : ""}" style="background:${c}"></button>`).join("");
+    $("colors").querySelectorAll("button").forEach((b) => b.onclick = () => { ed.color = b.dataset.c; drawEditor(); });
+    const list = iconTab === "ic" ? ICONS.map((k) => ["i:" + k, svg(k)]) : EMOJI.map((e) => [e, e]);
+    $("t-ic").classList.toggle("on", iconTab === "ic"); $("t-em").classList.toggle("on", iconTab === "em");
+    $("emojis").innerHTML = list.map(([v, h]) => `<button data-v="${esc(v)}" class="${v === ed.icon ? "on" : ""}">${h}</button>`).join("");
+    $("emojis").querySelectorAll("button").forEach((b) => b.onclick = () => { ed.icon = b.dataset.v; drawEditor(); });
+    $("adds").innerHTML = Object.entries(KINDS).map(([k, v]) => `<button data-k="${k}">＋ ${v}</button>`).join("");
+    $("adds").querySelectorAll("button").forEach((b) => b.onclick = () => { if (ed.steps.length < 30) { ed.steps.push(newStep(b.dataset.k)); drawSteps(); } });
+    drawSteps();
+  }
+  function newStep(t) {
+    return { keys: { t, keys: "ctrl+c" }, text: { t, text: "", terminal: false }, app: { t, desktop: apps[0]?.desktop || "", name: apps[0]?.name || "" },
+      url: { t, url: "https://" }, cmd: { t, cmd: "" }, media: { t, what: "playpause" }, action: { t, what: "mic" }, wait: { t, ms: 500 } }[t];
+  }
+  const opts = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${esc(k)}" ${k === String(cur) ? "selected" : ""}>${esc(v)}</option>`).join("");
+  function stepBody(s, i) {
+    if (s.t === "keys") {
+      const parts = s.keys.split("+"), mods = ["ctrl", "shift", "alt", "meta"], key = parts.filter((p) => !mods.includes(p)).pop() || "";
+      return mods.map((m) => `<button class="mod ${parts.includes(m) ? "on" : ""}" data-mod="${m}">${{ ctrl: "Ctrl", shift: "Shift", alt: "Alt", meta: "Meta" }[m]}</button>`).join("") +
+        `<span class="muted">+</span><select data-f="key">${opts(Object.fromEntries(KEYLIST.map((k) => [k, k.length === 1 ? k.toUpperCase() : k])), key)}</select>`;
+    }
+    if (s.t === "text") return `<input class="tx" data-f="text" value="${esc(s.text)}" placeholder="Text to type" readonly>` +
+      `<button class="mod ${s.terminal ? "on" : ""}" data-f="terminal">In a terminal</button>`;
+    if (s.t === "app") return `<select data-f="desktop" style="flex:1">${opts(Object.fromEntries(apps.map((a) => [a.desktop, a.name])), s.desktop)}</select>`;
+    if (s.t === "url") return `<input class="tx" data-f="url" value="${esc(s.url)}" readonly>`;
+    if (s.t === "cmd") return `<input class="tx" data-f="cmd" value="${esc(s.cmd)}" placeholder="e.g. notify-send hi" readonly>`;
+    if (s.t === "media") return `<select data-f="what">${opts(MEDIA, s.what)}</select>`;
+    if (s.t === "action") return `<select data-f="what">${opts(ACTS, s.what)}</select>`;
+    if (s.t === "wait") return `<select data-f="ms">${opts(Object.fromEntries(WAITS.map((w) => [w, w < 1000 ? w + " ms" : w / 1000 + " s"])), s.ms)}</select>`;
+    return "";
+  }
+  function drawSteps() {
+    if (ed) $("pv-sub").textContent = summary(ed);
+    $("steps").innerHTML = ed.steps.map((s, i) => `<div class="step" data-i="${i}"><span class="n">${i + 1}</span><span class="kind">${KINDS[s.t]}</span>` +
+      `<div class="body">${stepBody(s, i)}</div><button class="x" data-up="1" aria-label="Move up">▲</button><button class="x" data-x="1" aria-label="Remove">✕</button></div>`).join("") ||
+      `<div class="hint" style="padding:1rem 0">Add what the button does, below. Steps run one after another; add a Wait between them if an app needs a moment.</div>`;
+    $("steps").querySelectorAll(".step").forEach((row) => {
+      const i = +row.dataset.i, s = ed.steps[i];
+      row.querySelector("[data-x]").onclick = () => { ed.steps.splice(i, 1); drawSteps(); };
+      row.querySelector("[data-up]").onclick = () => { if (i > 0) { [ed.steps[i - 1], ed.steps[i]] = [ed.steps[i], ed.steps[i - 1]]; drawSteps(); } };
+      row.querySelectorAll("[data-mod]").forEach((b) => b.onclick = () => {
+        const mods = new Set(s.keys.split("+").filter((p) => ["ctrl", "shift", "alt", "meta"].includes(p))), key = s.keys.split("+").pop();
+        mods.has(b.dataset.mod) ? mods.delete(b.dataset.mod) : mods.add(b.dataset.mod);
+        s.keys = [...["ctrl", "shift", "alt", "meta"].filter((m) => mods.has(m)), ["ctrl", "shift", "alt", "meta"].includes(key) ? "c" : key].join("+"); drawSteps();
+      });
+      row.querySelectorAll("select").forEach((sel) => sel.onchange = () => {
+        const f = sel.dataset.f;
+        if (f === "key") { const mods = s.keys.split("+").slice(0, -1); s.keys = [...mods, sel.value].join("+"); }
+        else if (f === "desktop") { s.desktop = sel.value; s.name = apps.find((a) => a.desktop === sel.value)?.name || ""; }
+        else if (f === "ms") s.ms = +sel.value;
+        else s[f] = sel.value;
+      });
+      row.querySelectorAll("input.tx").forEach((inp) => inp.onclick = () => editText(s[inp.dataset.f], (v) => { s[inp.dataset.f] = v; }, inp, true));
+      const term = row.querySelector('[data-f="terminal"]');
+      if (term) term.onclick = () => { s.terminal = !s.terminal; drawSteps(); };
+    });
+  }
+  $("label").onclick = () => editText(ed.label, (v) => { ed.label = v.slice(0, 40); $("label").value = ed.label; drawPreview(); }, $("label"), true);
+  $("label").readOnly = true;
+  $("cancel").onclick = closeEditor;
+  $("t-ic").onclick = () => { iconTab = "ic"; drawEditor(); }; $("t-em").onclick = () => { iconTab = "em"; drawEditor(); };
+  $("ok").onclick = async () => {
+    const btns = data.pages[page].buttons;
+    if (edIndex >= 0) btns[edIndex] = ed; else btns.push(ed);
+    closeEditor(); await persist(); draw();
+  };
+  let delAt = 0;
+  $("del").onclick = async () => {
+    if (Date.now() - delAt > 3000) { delAt = Date.now(); $("ehint").textContent = "Tap again to delete"; setTimeout(() => $("ehint").textContent = "", 3000); return; }
+    data.pages[page].buttons.splice(edIndex, 1); closeEditor(); await persist(); draw();
+  };
+  const move = (d) => {
+    const btns = data.pages[page].buttons, j = edIndex + d;
+    if (edIndex < 0 || j < 0 || j >= btns.length) return;
+    btns[edIndex] = ed; [btns[edIndex], btns[j]] = [btns[j], btns[edIndex]]; edIndex = j; $("ehint").textContent = `Place ${j + 1} of ${btns.length}`;
+  };
+  $("left").onclick = () => move(-1); $("right").onclick = () => move(1);
+  $("test").onclick = async () => {
+    try { for (const s of ed.steps) await edgedeck.call("test", { step: s }); } catch (e) { toast(e.message); }
+  };
+
+  /* ---------- on-screen keyboard (a real keyboard works too) ---------- */
+  const ROWS = { a: ["1234567890", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"], s: ["!@#$%^&*()", "-_=+[]{};:", "'\"/\\|<>?~`", ".,"] };
+  let kbMode = "a", shift = false;
+  function editText(value, done, input, live) {
+    field = { value: String(value ?? ""), done, input, live };
+    if (input) { input.readOnly = false; input.focus(); input.oninput = () => { field.value = input.value; if (live) done(field.value); }; }
+    kb(true);
+  }
+  function kb(on) {
+    if (!on) { if (field && field.input) { field.input.readOnly = true; field.input.blur(); } if (on === null) field = null; $("kb").hidden = true; return; }
+    const rows = ROWS[kbMode].map((r, n) => `<div>${(n === 0 && kbMode === "a" ? "" : "") + [...r].map((c) => `<button data-k="${esc(c)}">${esc(shift ? c.toLocaleUpperCase("tr") : c)}</button>`).join("")}` +
+      (n === 3 ? `<button class="w" data-k="back">⌫</button>` : "") + `</div>`).join("");
+    $("kb").innerHTML = (field?.input ? "" : `<div><input class="tx" id="kbval" readonly style="max-width:40rem"></div>`) + rows +
+      `<div><button class="w ${shift ? "on" : ""}" data-k="shift">⇧</button><button class="w" data-k="mode">${kbMode === "a" ? "#+=" : "abc"}</button>` +
+      `<button class="sp" data-k=" ">space</button><button class="w" data-k="clear">Clear</button><button class="w" data-k="ok">Done</button></div>`;
+    $("kb").hidden = false;
+    show();
+  }
+  function show() { if (field?.input) field.input.value = field.value; else if ($("kbval")) $("kbval").value = field.value; }
+  $("kb").addEventListener("pointerdown", (e) => e.preventDefault());
+  $("kb").addEventListener("click", (e) => {
+    const k = e.target.closest("button")?.dataset.k;
+    if (k == null || !field) return;
+    if (k === "ok") { const f = field; kb(null); f.done(f.value); return; }
+    if (k === "shift") { shift = !shift; return kb(true); }
+    if (k === "mode") { kbMode = kbMode === "a" ? "s" : "a"; return kb(true); }
+    field.value = k === "back" ? field.value.slice(0, -1) : k === "clear" ? "" : field.value + (shift ? k.toLocaleUpperCase("tr") : k);
+    if (shift && k.length === 1) { shift = false; kb(true); }
+    show(); if (field.live) field.done(field.value);
+  });
+
+  let rT = 0;
+  addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(draw, 120); });
+  load();
+</script>
+</body>
+</html>

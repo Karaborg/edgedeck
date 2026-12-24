@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.22.0" date="2026-12-24">
+      <description><p>New Macros plugin: Stream Deck style buttons that press shortcuts, type text, open apps and links, run commands, control media and EdgeDeck actions, in the order you set. Square, glowing keys with line icons that fill the panel, so it works as the main view too.</p></description>
+    </release>
     <release version="0.21.0" date="2026-12-24">
       <description><p>Wallpaper Engine wallpapers from Steam as the panel's background (video and web ones move; scenes show their preview). Lighting: Save keeps every light in your profile, at every start and in devices that can store it, and new profiles are saved in EdgeDeck. Spotify plays on this computer, starting the app in the background when needed. New Game stats plugin: Blitz or Tracker.gg for Valorant and other games.</p></description>
     </release>

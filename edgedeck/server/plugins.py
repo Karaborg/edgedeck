@@ -24,6 +24,8 @@ PERMISSIONS = {
     "hooks": "Receives events from other programs on this computer",
     "notifications": "Reads the notifications apps show on your desktop",
     "hardware": "Changes the lighting or fan speeds of devices in this computer",
+    "keyboard": "Presses keys and types text on this computer, as a keyboard would",
+    "commands": "Runs commands you set up on this computer",
 }
 
 _backends, _lock = {}, threading.Lock()

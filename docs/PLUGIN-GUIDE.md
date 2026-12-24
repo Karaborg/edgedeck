@@ -237,6 +237,21 @@ Setup: install OpenRGB, then start its SDK server (in OpenRGB: *SDK Server → S
 **Start OpenRGB** button). Once you've set a colour here, EdgeDeck starts OpenRGB by itself at login. A device missing means OpenRGB can't reach it yet: it needs its
 udev rules (and for RAM, the SMBus `i2c` access); see OpenRGB's Linux setup page.
 
+## Macros
+
+Stream Deck style buttons. Each one does its steps in order: **keys** (a shortcut like Ctrl + Shift + R, F13–F24
+too), **text** (typed by pasting, so Turkish and other letters come out right; *In a terminal* uses
+Ctrl + Shift + V), **open an app**, **open a link**, **run a command**, **media keys**, an **EdgeDeck action**
+(mute the mic, switch speakers, screenshot, night light, lock) or a short **wait**.
+
+Tap ✎ to edit: tap a button to change its name, colour, icon (line icons or an emoji) and steps, **Try it**,
+move it with ‹ ›, or **+ New button**. **＋** adds a page; tapping the page in use renames it. Buttons stay
+square and grow to fill the space, so it looks good as the panel's main view (Settings → Home screen).
+
+Keys and text go through a virtual keyboard EdgeDeck makes in `/dev/uinput`, into the window in front.
+That needs write access to `/dev/uinput` (most desktops give it to the signed-in user; if a button says it
+can't, see your distro's uinput or ydotool setup).
+
 ## Notifications
 
 ![Notifications plugin](images/plugins/notifications.webp)
