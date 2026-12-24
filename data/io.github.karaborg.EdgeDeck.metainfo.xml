@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.20.2" date="2026-12-24">
+      <description><p>Lighting keeps your colours: EdgeDeck remembers what you set on each device and sets it again after a restart, when a device shows up and after a receiver is plugged back in (for mice, pads and headsets that can't store a colour). It starts OpenRGB at login once you use it, has a button to look for devices again, and warns when Solaar controls the same light.</p></description>
+    </release>
     <release version="0.20.1" date="2026-12-24">
       <description><p>A quiet start: no popups for the first few minutes after the computer or EdgeDeck starts (3 minutes by default, set in the settings). Reminders that are due wait until then.</p></description>
     </release>

@@ -4,7 +4,12 @@ EdgeDeck doesn't touch the hardware itself. It talks to OpenRGB's SDK server (on
 the documented network protocol OpenRGB offers to other programs. OpenRGB knows the devices (ASUS Aura,
 Corsair RAM, NZXT, MSI, Gigabyte, ...) and needs no root once its udev rules are installed.
 
-Only standard library: a small client for the parts of the protocol used here (protocol version 4)."""
+Only standard library: a small client for the parts of the protocol used here (protocol version 4).
+
+Many devices (most Logitech mice, pads and headsets) can't store a colour, so it's gone after a restart. EdgeDeck
+remembers what you last set on each device (by its name, maker and serial, never its place in the list) and sets it
+again when OpenRGB comes up, when the device shows up, and after a receiver is plugged back in."""
+import json
 import os
 import shutil
 import socket
@@ -19,6 +24,7 @@ FLATPAK_ID = "org.openrgb.OpenRGB"
 
 # packet ids
 COUNT, DATA, PROTO, NAME, LIST_UPDATED = 0, 1, 40, 50, 100
+RESCAN = 140              # protocol 5 (OpenRGB 1.0) and later: look for devices again
 PROFILES, LOAD_PROFILE = 150, 152
 UPDATE_LEDS, UPDATE_ZONE_LEDS, SET_CUSTOM, UPDATE_MODE, SAVE_MODE = 1050, 1051, 1100, 1101, 1102
 
@@ -32,7 +38,7 @@ DEVICE_TYPES = ["Motherboard", "RAM", "Graphics card", "Cooler", "LED strip", "K
                 "Accessory", "Keypad"]
 
 _lock = threading.Lock()
-_conn = {"sock": None, "proto": 0}
+_conn = {"sock": None, "proto": 0, "server": 0}
 _cache = {"at": 0, "devices": None}
 
 
@@ -176,7 +182,7 @@ def _open():
     except (OSError, struct.error):
         s.close()
         raise Offline("OpenRGB didn't answer")
-    _conn["sock"], _conn["proto"] = s, min(server, CLIENT_PROTOCOL)
+    _conn["sock"], _conn["proto"], _conn["server"] = s, min(server, CLIENT_PROTOCOL), server
     return s
 
 
@@ -265,11 +271,15 @@ def state():
     except Offline:
         profiles = []
     out = [_summary(i, d) for i, d in enumerate(devs)]
+    kept, solaar = _load(), _solaar_rgb()
+    for x, k, d in zip(out, _keys(devs), devs):
+        x["kept"] = k in kept  # EdgeDeck sets it again after a restart
+        x["solaar"] = d["name"].lower() in solaar
     names = [x["name"] for x in out]
     for x in out:  # two RAM sticks of the same kind: "… 1" and "… 2"
         if names.count(x["name"]) > 1:
             x["name"] += f" {sum(1 for y in out[:out.index(x) + 1] if y['name'].startswith(x['name']))}"
-    return {"online": True, "devices": out, "profiles": profiles}
+    return {"online": True, "devices": out, "profiles": profiles, "rescan": _conn["server"] >= 5}
 
 
 def _profiles(s, proto):
@@ -428,13 +438,25 @@ def _installed():
     return ""
 
 
-def start_openrgb():
+def _launch():
     how = _installed()
     if not how:
         raise ValueError("OpenRGB isn't installed")
     cmd = ["openrgb"] if how == "openrgb" else ["flatpak", "run", FLATPAK_ID]
     subprocess.Popen(cmd + ["--server", "--startminimized"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _reachable():
+    try:
+        socket.create_connection((HOST, PORT), timeout=0.5).close()
+        return True
+    except OSError:
+        return False
+
+
+def start_openrgb():
+    _launch()
     for _ in range(40):  # it scans for devices first; that takes a few seconds
         time.sleep(0.5)
         try:
@@ -444,6 +466,229 @@ def start_openrgb():
         except OSError:
             pass
     return state()
+
+
+# ---------- remembering what you set ----------
+_mem = {"dir": None, "watch": False, "last": {}}
+_mem_lock = threading.Lock()
+
+
+def _keys(devs):
+    """A name for each device that stays the same after a restart: maker, kind, name and serial (two RAM sticks
+    without a serial: by their order)."""
+    seen, out = {}, []
+    for d in devs:
+        base = "|".join((d.get("vendor", ""), str(d["type"]), d["name"], d.get("serial", "")))
+        n = seen.get(base, 0)
+        seen[base] = n + 1
+        out.append(base + (f"#{n}" if n else ""))
+    return out
+
+
+def _mem_path():
+    return os.path.join(_mem["dir"], "remembered.json") if _mem["dir"] else None
+
+
+def _load():
+    p = _mem_path()
+    try:
+        with open(p) as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def _snap(d):
+    m = d["modes"][d["active"]]
+    return {"name": d["name"], "mode": m["name"], "mode_i": d["active"], "speed": m["speed"], "bright": m.get("bright", 0),
+            "direction": m["direction"], "color_mode": m["color_mode"], "colors": m["colors"], "leds": d["colors"]}
+
+
+def _remember(dev_is=None):
+    """Store the current effect of these devices (all when None), as OpenRGB now has it."""
+    if not _mem["dir"]:
+        return
+    try:
+        devs = _devices(force=True)
+    except Offline:
+        return
+    keys = _keys(devs)
+    with _mem_lock:
+        data = _load()
+        for i, d in enumerate(devs):
+            if (dev_is is None or i in dev_is) and 0 <= d["active"] < len(d["modes"]):
+                data[keys[i]] = _snap(d)
+        p = _mem_path()
+        tmp = p + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(data, f)
+        os.replace(tmp, p)
+
+
+def _restore_one(dev_i, d, snap):
+    names = [m["name"] for m in d["modes"]]
+    mi = snap.get("mode_i")
+    if not (isinstance(mi, int) and 0 <= mi < len(names) and names[mi] == snap.get("mode")):
+        if snap.get("mode") not in names:
+            return False
+        mi = names.index(snap["mode"])
+    m = dict(d["modes"][mi])
+    for k in ("speed", "bright", "direction", "color_mode"):
+        if isinstance(snap.get(k), int):
+            m[k] = snap[k]
+    cols = snap.get("colors")
+    if isinstance(cols, list) and len(cols) == len(m["colors"]) and all(isinstance(c, int) for c in cols):
+        m["colors"] = cols
+    leds = snap.get("leds")
+    leds = leds if m["color_mode"] == CM_PER_LED and isinstance(leds, list) and len(leds) == len(d["colors"]) \
+        and all(isinstance(c, int) for c in leds) else None
+
+    def go(s, proto):
+        body = struct.pack("<i", mi) + _pack_mode(m, proto)
+        _send(s, dev_i, UPDATE_MODE, struct.pack("<I", len(body) + 4) + body)
+        if leds:
+            body = struct.pack("<H", len(leds)) + struct.pack(f"<{len(leds)}I", *leds)
+            _send(s, dev_i, UPDATE_LEDS, struct.pack("<I", len(body) + 4) + body)
+    _talk(go)
+    return True
+
+
+def _restore(devs=None, only=None):
+    """Set the remembered effect again on the devices OpenRGB has now (only: those keys). Returns how many."""
+    data = _load()
+    if not data:
+        return 0
+    devs = devs or _devices(force=True)
+    done = 0
+    for i, (k, d) in enumerate(zip(_keys(devs), devs)):
+        if k in data and (only is None or k in only):
+            try:
+                done += bool(_restore_one(i, d, data[k]))
+            except (Offline, struct.error, ValueError):
+                pass
+    _cache["at"] = 0
+    return done
+
+
+def rescan():
+    """Ask OpenRGB to look for devices again (a receiver plugged into another port), then wait until it's done."""
+    def go(s, proto):
+        if _conn["server"] < 5:
+            raise ValueError("this OpenRGB can't look again by itself: update it, or close and open it")
+        _send(s, 0, RESCAN)
+        s.settimeout(9)  # it reports each device it finds; a quiet while means it's done
+        t = time.time()
+        try:
+            while time.time() - t < 45:
+                head = _recv_exact(s, 16)
+                size, = struct.unpack("<I", head[12:16])
+                if size:
+                    _recv_exact(s, min(size, 8 << 20))
+        except socket.timeout:
+            pass
+        finally:
+            s.settimeout(4)
+    _talk(go)
+    _cache["at"] = 0
+    return _restore()
+
+
+def _usb():
+    """The USB devices with an input part (receivers, mice, keyboards, headsets), each plugging-in counted apart."""
+    out = set()
+    base = "/sys/bus/usb/devices"
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return frozenset()
+    for n in names:
+        if ":" in n:
+            continue
+        p = os.path.join(base, n)
+        try:
+            hid = any(open(os.path.join(p, i, "bInterfaceClass")).read().strip() == "03"
+                      for i in os.listdir(p) if i.startswith(n + ":"))
+            if hid:
+                out.add((n, open(os.path.join(p, "devnum")).read().strip()))
+        except OSError:
+            pass
+    return frozenset(out)
+
+
+def _watch():
+    """In the background: start OpenRGB if you use it here, and put your colours back whenever they may be gone."""
+    started = False
+    seen, usb, usb_at = None, _usb(), 0
+    while True:
+        if not _load():  # nothing set from EdgeDeck yet: nothing to keep
+            time.sleep(10)
+            continue
+        if not started:
+            started = True
+            if not _reachable() and _installed():
+                try:
+                    _launch()
+                except (OSError, ValueError):
+                    pass
+        time.sleep(4)
+        u = _usb()
+        if u != usb:
+            usb, usb_at = u, time.time()
+        if usb_at and time.time() - usb_at > 3:  # something was plugged in or out: let OpenRGB look again
+            usb_at = 0
+            try:
+                rescan()
+                seen = None
+            except (Offline, ValueError):
+                pass
+        try:
+            devs = _devices(force=True)
+        except Offline:
+            seen = None
+            continue
+        keys = set(_keys(devs))
+        new = keys if seen is None else keys - seen
+        if new:
+            time.sleep(1)  # a device that just showed up: give it a moment
+            try:
+                _restore(only=new)
+            except Offline:
+                continue
+        seen = keys
+
+
+def _ensure_watch(ctx):
+    if ctx and ctx.get("data_dir"):
+        _mem["dir"] = ctx["data_dir"]
+    if _mem["dir"] and not _mem["watch"]:
+        _mem["watch"] = True
+        threading.Thread(target=_watch, name="lighting-keep", daemon=True).start()
+
+
+def start(ctx):
+    _ensure_watch(ctx)
+
+
+# ---------- Solaar ----------
+SOLAAR_CONFIGS = ("~/.var/app/io.github.pwr_solaar.solaar/config/solaar/config.yaml", "~/.config/solaar/config.yaml")
+
+
+def _solaar_rgb():
+    """Names of devices whose light Solaar is set to control too (rgb_control on in its settings)."""
+    out = set()
+    for p in SOLAAR_CONFIGS:
+        try:
+            with open(os.path.expanduser(p)) as f:
+                name = None
+                for line in f:
+                    if line.startswith("- _NAME:"):
+                        name = line.split(":", 1)[1].strip().strip("'\"")
+                    elif name and line.strip().replace(" ", "") == "rgb_control:true":
+                        out.add(name.lower())
+        except OSError:
+            pass
+    return out
 
 
 def _int(v, name, lo=0, hi=100):
@@ -456,6 +701,7 @@ def _int(v, name, lo=0, hi=100):
 
 def handle(action, payload, ctx):
     payload = payload if isinstance(payload, dict) else {}
+    _ensure_watch(ctx)
     if action == "state":
         return state()
     if action == "start":
@@ -476,6 +722,7 @@ def handle(action, payload, ctx):
                 if len(targets) == 1:
                     raise
                 errors.append(str(ex))
+        _remember({t for t in targets[:64] if isinstance(t, int)})
         st = state()
         st["note"] = "; ".join(errors[:2])
         return st
@@ -490,6 +737,7 @@ def handle(action, payload, ctx):
                     apply(i, None, "#000000", devs=devs)
                 except ValueError:
                     pass
+        _remember()
         return state()
     if action == "save":
         save(_int(payload.get("device"), "device", 0, 63))
@@ -497,5 +745,11 @@ def handle(action, payload, ctx):
     if action == "profile":
         load_profile(payload.get("name"))
         time.sleep(0.4)
+        _remember()
         return state()
+    if action == "rescan":
+        n = rescan()
+        st = state()
+        st["note"] = f"Looked again: {len(st.get('devices') or [])} found" + (f", colours set again on {n}." if n else ".")
+        return st
     raise ValueError("unknown action")
