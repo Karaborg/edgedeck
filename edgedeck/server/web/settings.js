@@ -300,6 +300,8 @@ function bindFields() {
   bindSound();
   $("site_leave").value = cfg.site_leave === "pause" ? "pause" : "keep";
   $("site_leave").onchange = () => { cfg.site_leave = $("site_leave").value; markDirty(); };
+  $("quiet_start").value = String(cfg.quiet_start ?? 3);
+  $("quiet_start").onchange = () => { cfg.quiet_start = +$("quiet_start").value; markDirty(); };
   $("idle_home").value = String(cfg.idle_home ?? 60);
   $("idle_home").onchange = () => { cfg.idle_home = +$("idle_home").value; markDirty(); };
   $("orientation").value = cfg.orientation || "auto";

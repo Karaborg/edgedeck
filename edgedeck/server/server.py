@@ -53,6 +53,7 @@ DEFAULT_CONFIG = {
     "plugin_order": [],           # the apps page's order (the user drags tiles); "system" is the system monitor tile
     "plugin_favs": [],            # starred tiles, shown first
     "home_screen": "system",      # what the middle of the panel shows by default: "system" or a plugin id
+    "quiet_start": 3,             # minutes after the computer (or EdgeDeck) starts with no popups; 0 = none
     "idle_home": 60,              # seconds without a touch before the panel goes back to its main view; 0 = never
     "moving_background": False,
     "side_pages": ["media", "devices"],  # pages of the swipeable card above the quick actions
@@ -241,6 +242,27 @@ def uninstall():
                       f"flatpak uninstall {scope} -y --noninteractive --delete-data {updater.APP_ID}"],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return {"ok": True, "removed": "everything"}
+
+
+# ---------- a quiet start: no popups for a few minutes after the computer or EdgeDeck starts ----------
+SERVICE_START = time.monotonic()
+
+
+def quiet_start(cfg):
+    """You just switched the computer on: the first thing to see isn't a popup. Counted from whichever came
+    later, the computer starting or this service starting (e.g. after an update)."""
+    try:
+        mins = max(0, min(30, int(cfg.get("quiet_start", 3) or 0)))
+    except (TypeError, ValueError):
+        mins = 3
+    if not mins:
+        return False
+    try:
+        with open("/proc/uptime") as f:
+            up = float(f.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        up = 1e9
+    return min(up, time.monotonic() - SERVICE_START) < mins * 60
 
 
 # ---------- media (MPRIS over busctl) ----------
@@ -602,7 +624,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/devices":
             return self.send_json(devmod.all_devices())
         if path == "/api/alerts":
-            return self.send_json(plugmod.alerts(load_config(), os.path.dirname(STATE["config_path"])))
+            cfg = load_config()
+            if quiet_start(cfg):  # just started: no popups yet (a water reminder counts from after this)
+                return self.send_json([])
+            return self.send_json(plugmod.alerts(cfg, os.path.dirname(STATE["config_path"])))
         if path == "/api/plugins":
             cfg = load_config()
             on = {m["id"] for m in plugmod.enabled(cfg)}

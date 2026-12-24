@@ -29,6 +29,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.20.1" date="2026-12-24">
+      <description><p>A quiet start: no popups for the first few minutes after the computer or EdgeDeck starts (3 minutes by default, set in the settings). Reminders that are due wait until then.</p></description>
+    </release>
     <release version="0.20.0" date="2026-12-23">
       <description><p>A quick look while a website is open: swipe up on its bar and the site slides away, still playing, so you can open another plugin or the apps page. It slides back after a while unless you pin what you opened, or at once with the button at the top or a swipe down; the player card and chat beside it stay.</p></description>
     </release>

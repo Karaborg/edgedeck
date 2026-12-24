@@ -53,6 +53,9 @@ panel shows them in pages; nearly full disks always come first. **Order:** as li
 - **Start EdgeDeck when I log in.**
 - **Main view in the middle of the panel:** the system monitor, or any plugin (Steam, Finance, Leagues…).
   A plugin takes the system monitor's place as the first page; swipe it sideways for the Apps page.
+- **After the computer starts, no popups for:** (default 3 minutes) nothing pops up right after you switch the
+  computer on (or EdgeDeck restarts, e.g. after an update): no reminders, water or copied notifications. Reminders
+  that are due wait until then; the water reminder counts its time from then.
 - **Back to the main view when not touched for:** after this long without a touch, the panel closes what
   you opened and goes back to the main view (or never). To keep a plugin open while you follow something,
   tap its pin button on the panel: it stays until you unpin it or go back.
