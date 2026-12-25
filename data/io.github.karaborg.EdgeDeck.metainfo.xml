@@ -31,6 +31,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.23.2" date="2026-12-26">
+      <description><p>Speed test: ping is now the real round trip to the server. It used to time a whole web request, which showed tens of milliseconds too many.</p></description>
+    </release>
     <release version="0.23.1" date="2026-12-26">
       <description><p>Fixed: after deleting the last reminder, its card stayed beside the clock.</p></description>
     </release>

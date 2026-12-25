@@ -2,6 +2,7 @@
 The test runs in a background thread; the screen polls "status"."""
 import json
 import os
+import socket
 import threading
 import time
 import urllib.error
@@ -18,14 +19,23 @@ def _set(**kw):
         _state.update(kw)
 
 
-def _ping():
+def _ping(tries=10):
+    """Round trip to the server in ms: how long a plain TCP connection takes to open (the quickest).
+    Timing a whole web request would add DNS, encryption and the server's own work, tens of ms;
+    and some connections take a longer way through the internet, which made the median jump about."""
+    host = BASE.split("//", 1)[1]
+    with socket.create_connection((host, 443), timeout=5) as s:  # finds an address that works
+        family, addr = s.family, s.getpeername()
     times = []
-    for _ in range(6):
-        t = time.perf_counter()
-        urllib.request.urlopen(urllib.request.Request(f"{BASE}/__down?bytes=0", headers=UA), timeout=5).read()
-        times.append((time.perf_counter() - t) * 1000)
-    times.sort()
-    return round(times[len(times) // 2])  # median
+    for _ in range(tries):
+        with socket.socket(family, socket.SOCK_STREAM) as s:
+            s.settimeout(5)
+            t = time.perf_counter()
+            s.connect(addr)
+            times.append((time.perf_counter() - t) * 1000)
+        time.sleep(0.05)
+    ms = min(times)
+    return round(ms, 1) if ms < 10 else round(ms)
 
 
 class Limited(Exception):
