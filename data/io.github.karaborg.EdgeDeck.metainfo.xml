@@ -31,6 +31,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.23.1" date="2026-12-26">
+      <description><p>Fixed: after deleting the last reminder, its card stayed beside the clock.</p></description>
+    </release>
     <release version="0.23.0" date="2026-12-25">
       <description><p>A new look: glass cards that take the theme's colour (none, subtle or strong) with an optional faint dot pattern, quick actions as their own cards with thin line icons. Macros buttons can sit with the quick actions, and any plugin becomes the main view from its tile on the Apps page. Audio, Cooling, Lighting, Calendar and Reminders are rebuilt on one shared set of controls; OBS is laid out like OBS Studio, with sources, an audio mixer with faders and the virtual camera. A quick look from a full-screen video too. Security: reads of your data need the app's token, imported settings ask before keeping commands, websites stay on their own addresses, updates must carry a checksum, plugin folders are private, and text typed by Macros stays out of clipboard history. Lighter: sensors read less often, no programs started every few seconds for audio and media, hidden screens and closed websites rest. New screenshots, guides and demo.</p></description>
     </release>
