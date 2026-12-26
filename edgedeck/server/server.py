@@ -544,6 +544,7 @@ def run_action(index):
         "sleep": lambda: actions.session("sleep"),
         "restart": lambda: actions.session("restart"),
         "shutdown": lambda: actions.session("shutdown"),
+        "windows": actions.restart_to_windows,
     }.get(entry, lambda: None)()
 
 
@@ -725,7 +726,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/macros":
             return self.send_json(macro_list(load_config()))
         if path == "/api/catalog":
-            return self.send_json({k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in actions.CATALOG.items()})
+            return self.send_json(actions.catalog())
         if path == "/api/mounts":
             return self.send_json(mounts())
         if path.startswith("/api/icon/"):
@@ -883,6 +884,8 @@ class Handler(BaseHTTPRequestHandler):
             res = run_action(int(parts[2]))
         elif len(parts) == 3 and parts[:2] == ["api", "force"] and parts[2] in ("restart", "shutdown"):
             res = actions.force(parts[2])
+        elif len(parts) == 3 and parts[:2] == ["api", "windows"] and parts[2] in ("cancel", "undo"):
+            res = actions.cancel_password() if parts[2] == "cancel" else actions.undo_windows()
         elif len(parts) == 3 and parts[:2] == ["api", "volume"]:
             return self.send_json({"ok": True, "volume": actions.set_volume(parts[2])})
         elif len(parts) == 3 and parts[:2] == ["api", "media"]:

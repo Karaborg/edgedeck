@@ -381,6 +381,7 @@ const ICONS = {
   sleep: '<path d="M10 3H6v18h4zM18 3h-4v18h4z"/>',
   restart: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',
+  windows: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
   terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 };
@@ -433,6 +434,7 @@ async function pollState() {
 }
 
 async function doAction(btn) {
+  if (btn.dataset.kind === "windows") return restartToWindows(btn);
   if (btn.dataset.kind === "restart" || btn.dataset.kind === "shutdown") showPower(btn.dataset.kind);
   btn.classList.add("done");
   setTimeout(() => btn.classList.remove("done"), 700);
@@ -881,26 +883,63 @@ function renderReminders() {
 // The desktop first asks every app to close; one that wants to save something can hold that up.
 // Say what's happening, and after a while offer to skip the wait.
 let powerT = null;
-function showPower(op) {
-  const box = $("power");
-  box.dataset.op = op;
-  $("power-title").textContent = op === "restart" ? "Restarting…" : "Shutting down…";
-  $("power-msg").textContent = "Closing your apps first";
-  $("power-force").hidden = true;
-  box.hidden = false;
+function powerBox(op, title, msg, { spin = true, undo = false } = {}) {
   clearTimeout(powerT);
+  $("power").dataset.op = op;
+  $("power-title").textContent = title;
+  $("power-msg").textContent = msg;
+  $("power-spin").hidden = !spin;
+  $("power-undo").hidden = !undo;
+  $("power-force").hidden = true;
+  $("power").hidden = false;
+}
+function showPower(op) {
+  powerBox(op, { restart: "Restarting…", windows: "Restarting to Windows…" }[op] || "Shutting down…", "Closing your apps first");
   powerT = setTimeout(() => {
     $("power-msg").textContent = "Still waiting for an app to close. One may be asking to save something on your main screen.";
     $("power-force").hidden = false;
   }, 12000);
 }
-$("power-close").onclick = () => { clearTimeout(powerT); $("power").hidden = true; };
+// Windows, once: the password comes first, and only when the next start is really set does the computer restart.
+async function restartToWindows(btn) {
+  powerBox("password", "Restart to Windows", "Enter your password on the main screen");
+  let r = null;
+  try { r = await post(`/api/action/${btn.dataset.index}`); } catch {}
+  const out = (r && r.out) || { error: "No answer from the service" };
+  if (out.restarting) showPower("windows");
+  else if (out.armed) windowsStillSet(out.error);
+  else { $("power").hidden = true; flashError(btn, out.error); }
+  if (r) applyState(r.state);
+}
+function windowsStillSet(why) {
+  powerBox("armed", "The next start will open Windows", (why ? why + ". " : "") +
+    "Even if the restart is stopped, Windows stays set for the next start. Undo may ask for your password on the main screen.", { spin: false, undo: true });
+}
+$("power-undo").onclick = async () => {
+  powerBox("password", "Undoing…", "If asked, enter your password on the main screen");
+  let r = null;
+  try { r = await post("/api/windows/undo"); } catch {}
+  const out = (r && r.out) || { error: "No answer from the service" };
+  if (!out.undone) return windowsStillSet(out.error);
+  powerBox("undone", "Undone", "The next start is back to normal", { spin: false });
+  powerT = setTimeout(() => { $("power").hidden = true; }, 4000);
+};
+$("power-close").onclick = () => {
+  const op = $("power").dataset.op;
+  if (op === "windows") return windowsStillSet();
+  if (op === "password") {  // the waiting request answers and changes the screen
+    $("power-msg").textContent = "Canceling…";
+    post("/api/windows/cancel").catch(() => { $("power").hidden = true; });
+    return;
+  }
+  clearTimeout(powerT); $("power").hidden = true;
+};
 (() => {  // forcing skips saving in open apps: hold 1.5 s
   const b = $("power-force"); let t = null;
   const cancel = () => { clearTimeout(t); b.classList.remove("holding"); };
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault(); b.classList.add("holding");
-    t = setTimeout(() => { cancel(); $("power-msg").textContent = "Forcing it now…"; b.hidden = true; post(`/api/force/${$("power").dataset.op}`).catch(() => {}); }, 1500);
+    t = setTimeout(() => { cancel(); $("power-msg").textContent = "Forcing it now…"; b.hidden = true; post(`/api/force/${$("power").dataset.op === "windows" ? "restart" : $("power").dataset.op}`).catch(() => {}); }, 1500);
   });
   ["pointerup", "pointerleave", "pointercancel"].forEach((n) => b.addEventListener(n, cancel));
   b.addEventListener("contextmenu", (e) => e.preventDefault());

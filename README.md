@@ -46,8 +46,8 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 - **App buttons:** up to 8 apps. Tap to open one, bring it to the front, or (when it's already in front)
   minimize it; hold to close it.
 - **Quick actions:** mute the mic, switch the audio output, screenshot, screens off, lock, play/pause,
-  sleep, restart, shut down, your own command, or any button from the Macros plugin. Each one is Tap or
-  Hold, so a stray touch does nothing.
+  sleep, restart, shut down, restart to Windows once (dual boot), your own command, or any button from the
+  Macros plugin. Each one is Tap or Hold, so a stray touch does nothing.
 - **Apps page:** swipe the middle panel sideways for the plugins. Star the ones you use most to keep
   them first, and hold a tile to move it, like on a phone. Pin an open plugin to keep it on the panel
   instead of going back to the main view.

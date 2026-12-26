@@ -87,7 +87,7 @@ function renderActions() {
     }
     markDirty();
   });
-  const missing = Object.keys(catalog).filter((k) => !cfg.actions.includes(k));
+  const missing = Object.keys(catalog).filter((k) => !cfg.actions.includes(k) && catalog[k].available !== false);
   const mine = macros.filter((m) => !cfg.actions.some((a) => a && a.macro === m.id));
   $("action-add").innerHTML = missing.map((k) => `<button data-add="${k}">+ ${esc(catalog[k].label)}</button>`).join("") +
     mine.map((m) => `<button data-macro="${esc(m.id)}" class="macro-add"><i style="background:${esc(m.color)}"></i>+ ${esc(m.label)}</button>`).join("");

@@ -20,6 +20,7 @@ CATALOG = {
     "sleep":      ("Sleep", "sleep", True),
     "restart":    ("Restart", "restart", True),
     "shutdown":   ("Shut down", "power", True),
+    "windows":    ("Windows", "windows", True),  # only offered where it can work, see catalog()
 }
 DEFAULT_ACTIONS = ["mic", "output", "screenshot", "night", "lock", "sleep", "restart", "shutdown"]
 
@@ -286,6 +287,152 @@ def force(op):
     if op in ("restart", "shutdown"):
         run(["systemctl", "reboot" if op == "restart" else "poweroff"])
     return ""
+
+
+# ---------- restart to Windows, once ----------
+# UEFI's BootNext picks the system for the next start only; the normal boot order is never touched. Writing it needs
+# root: sudo when it asks nothing, otherwise the desktop's own password window (pkexec).
+EFI_DIR = "/sys/firmware/efi"
+SBIN = ("/usr/sbin", "/sbin", "/usr/local/sbin")  # often not in a normal user's PATH
+PASSWORD_WAIT = 120
+_efi = {"busy": threading.Lock(), "proc": None, "cancel": False}
+
+
+def efibootmgr():
+    found = shutil.which("efibootmgr")
+    return found or next((p for p in (os.path.join(d, "efibootmgr") for d in SBIN) if os.access(p, os.X_OK)), None)
+
+
+def windows_entry():
+    """(efibootmgr's path, Windows' boot number, "") or (None, None, why not)."""
+    if not os.path.isdir(EFI_DIR):
+        return None, None, "This computer doesn't start with UEFI"
+    tool = efibootmgr()
+    if not tool:
+        return None, None, "efibootmgr isn't installed"
+    ok, out = run([tool])
+    if not ok:
+        return None, None, "Couldn't read the boot entries"
+    found = re.findall(r"^Boot([0-9A-Fa-f]{4})([* ])\s*Windows", out, re.M)
+    if not found:
+        return None, None, "No Windows boot entry found"
+    return tool, next((n for n, mark in found if mark == "*"), found[0][0]), ""
+
+
+def _boot_next(tool):
+    """The number set for the next start, "" when none is, None when it can't be read."""
+    ok, out = run([tool])
+    if not ok:
+        return None
+    m = re.search(r"^BootNext:\s*([0-9A-Fa-f]{4})\s*$", out, re.M)
+    return m.group(1).upper() if m else ""
+
+
+def _root_step(cmd, timeout):
+    """Exit code, or None if it was canceled or took too long. cancel_password() can end it from another request."""
+    if _efi["cancel"]:
+        return None
+    try:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             env=C_ENV, start_new_session=True)
+    except OSError:
+        return 127
+    _efi["proc"] = p
+    try:
+        if _efi["cancel"]:  # canceled while it was starting
+            _stop(p)
+        code = p.wait(timeout)
+        return None if _efi["cancel"] else code
+    except subprocess.TimeoutExpired:
+        _stop(p)
+        return None
+    finally:
+        _efi["proc"] = None
+
+
+def _stop(p):
+    try:
+        p.terminate()
+        p.wait(3)
+    except (OSError, subprocess.TimeoutExpired):
+        pass  # already past the password and running as root: the caller reads back what it did
+
+
+def _as_root(cmd):
+    """Run it as root. Returns "" or a short reason."""
+    if shutil.which("sudo") and _root_step(["sudo", "-n", *cmd], 10) == 0:
+        return ""
+    if not _efi["cancel"]:
+        if not shutil.which("pkexec"):
+            return "pkexec isn't installed"
+        code = _root_step(["pkexec", *cmd], PASSWORD_WAIT)
+        if code == 0:
+            return ""
+        if code is None and not _efi["cancel"]:
+            return "No password entered in time"
+        if code == 127:
+            return "Not authorized"
+        if code not in (None, 126):  # 126: the password window was closed
+            return "Couldn't change the next start"
+    return "Canceled"
+
+
+def restart_to_windows():
+    """Restarts only after BootNext is really set. "armed" in an error: the next start opens Windows all the same."""
+    if not _efi["busy"].acquire(False):
+        return {"error": "Already waiting for the password"}
+    try:
+        _efi["cancel"] = False
+        tool, num, why = windows_entry()
+        if why:
+            return {"error": why}
+        why = _as_root([tool, "-n", num])
+        now = _boot_next(tool)
+        armed = now == num.upper()
+        if not why and _efi["cancel"]:
+            why = "Canceled"
+        if why or not armed:
+            return {"error": why or "Couldn't change the next start", "armed": armed or (now is None and not why)}
+        session("restart")
+        return {"restarting": True}
+    finally:
+        _efi["busy"].release()
+
+
+def undo_windows():
+    """Back to the normal boot order, if Windows is still set for the next start."""
+    if not _efi["busy"].acquire(False):
+        return {"error": "Already waiting for the password"}
+    try:
+        _efi["cancel"] = False
+        tool, num, why = windows_entry()
+        if why:
+            return {"error": why}
+        if _boot_next(tool) not in (num.upper(), None):
+            return {"undone": True}
+        why = _as_root([tool, "-N"])
+        if _boot_next(tool) in (num.upper(), None):
+            return {"error": why or "Couldn't change the next start", "armed": True}
+        return {"undone": True}
+    finally:
+        _efi["busy"].release()
+
+
+def cancel_password():
+    """✕ while the password window is open: close it, so a password typed later doesn't restart the computer."""
+    _efi["cancel"] = True
+    p = _efi["proc"]
+    if p:
+        _stop(p)
+    return ""
+
+
+def catalog():
+    """For the settings page. Windows is marked when it can't work here, so it isn't offered."""
+    out = {k: {"label": v[0], "icon": v[1], "hold": v[2]} for k, v in CATALOG.items()}
+    if windows_entry()[2]:
+        out["windows"]["available"] = False
+    return out
 
 
 def describe(entry, hold_overrides=None):

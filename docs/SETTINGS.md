@@ -25,14 +25,25 @@ and hold it to close the app. A green dot shows
 which apps are running. Use the arrows to change the order and ✕ to remove one.
 
 **Quick actions.** Up to 8 buttons at the bottom right: mute the mic, switch the audio output, take a
-screenshot, turn the screens off, lock, play/pause, sleep, restart and shut down. Choose **Tap** or
-**Hold** for each: Hold needs a 1-second press, so a stray touch does nothing (Sleep, Restart and Shut
-down use Hold unless you change them). **Add your own command** makes a button that runs any command,
+screenshot, turn the screens off, lock, play/pause, sleep, restart, shut down and restart to Windows. Choose **Tap** or
+**Hold** for each: Hold needs a 1-second press, so a stray touch does nothing (Sleep, Restart, Shut
+down and Windows use Hold unless you change them). **Add your own command** makes a button that runs any command,
 with a label of your choice. With the Macros plugin on, each of its buttons is offered too (**+ *its name***,
 with its colour): it keeps its icon and colour on the panel, and runs its steps when tapped.
 
 When you shut down or restart from the panel, it says so while your apps close. If an app keeps the
 computer waiting (for example one asking to save a file), **Hold to force** skips the wait.
+
+**Windows** (dual boot) restarts the computer into Windows once, without going through the BIOS. The restart
+after that opens Linux again, because only the next start is changed (UEFI's *BootNext*), never the normal boot
+order. It's offered under **+** only when the computer starts with UEFI, `efibootmgr` is installed and there's a
+Windows boot entry.
+
+- It asks for your password on the main screen. If you close that window, or tap ✕ on the panel, nothing restarts.
+- If the restart is stopped, for example by an app that wants to save something, Windows stays set for the next
+  start. Tap ✕ on the panel and it says so, with an **Undo** button (it may ask for your password again).
+- If Windows restarts itself, for example to finish an update, Linux opens. Start Windows again from the panel to
+  let the update finish.
 
 ## Weather, disks, audio, behaviour and devices
 

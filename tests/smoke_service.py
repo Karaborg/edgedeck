@@ -44,6 +44,10 @@ def main():
         except py_compile.PyCompileError as ex:
             check("compiles " + os.path.relpath(f, ROOT), False, str(ex))
 
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "test_windows_action.py")], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
+    check("restart to Windows (fake commands)", r.returncode == 0, r.stdout[-3000:])
+
     tmp = tempfile.mkdtemp(prefix="edgedeck-smoke-")
     cfg = os.path.join(tmp, "edgedeck", "config.json")
     os.makedirs(os.path.dirname(cfg))
@@ -96,6 +100,7 @@ def main():
         check("an action without the token is refused", req("/api/plugin/finance/catalog", {})[0] == 403)
         check("a wrong Host header is refused", req("/api/ping", headers={"Host": "evil.example"})[0] == 403)
         auth = {"X-EdgeDeck-Token": token}
+        check("undoing Windows without the token is refused", req("/api/windows/undo", {})[0] == 403)
         code, r = req("/api/plugin/finance/catalog", {}, auth)
         check("plugin action with the token (finance catalog)", code == 200 and r and r.get("ok"), str(r)[:120])
         code, r = req("/api/plugin/reminders/list", {}, auth)
