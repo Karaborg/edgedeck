@@ -13,7 +13,7 @@
       <li>Clock and a weather forecast up to 15 days ahead</li>
       <li>Now playing with media controls, for any player, with lyrics beside it</li>
       <li>App buttons: tap to open or bring to the front, hold to close</li>
-      <li>Quick actions: mute the mic, switch audio output, screenshot, screens off, lock, sleep, restart, shut down, or your own macros</li>
+      <li>Quick actions: mute the mic, switch audio output, screenshot, screens off, lock, sleep, restart, shut down, restart to Windows once, or your own macros</li>
       <li>Plugins: Macros, OBS, Spotify, Steam, YouTube, Discord, Kick, Lighting (OpenRGB), Cooling (liquidctl), Audio, Calendar, Reminders, Finance, Leagues, Claude Code, Pi-hole, Servers and more</li>
       <li>Seven themes, your own picture or a Wallpaper Engine wallpaper as the background</li>
     </ul>
@@ -31,6 +31,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.24.0" date="2026-12-26">
+      <description><p>New Windows quick action for dual boot: hold it to restart into Windows once, without going through the BIOS; the restart after that opens Linux again. It asks for your password, and can be undone if the restart is stopped. Fixed: on KDE Plasma, shutting down, restarting or logging out waited for EdgeDeck's own panel to close.</p></description>
+    </release>
     <release version="0.23.2" date="2026-12-26">
       <description><p>Speed test: ping is now the real round trip to the server. It used to time a whole web request, which showed tens of milliseconds too many.</p></description>
     </release>

@@ -911,8 +911,8 @@ async function restartToWindows(btn) {
   else { $("power").hidden = true; flashError(btn, out.error); }
   if (r) applyState(r.state);
 }
-function windowsStillSet(why) {
-  powerBox("armed", "The next start will open Windows", (why ? why + ". " : "") +
+function windowsStillSet(why, title = "The next start will open Windows") {
+  powerBox("armed", title, (why ? why + ". " : "") +
     "Even if the restart is stopped, Windows stays set for the next start. Undo may ask for your password on the main screen.", { spin: false, undo: true });
 }
 $("power-undo").onclick = async () => {
@@ -920,7 +920,7 @@ $("power-undo").onclick = async () => {
   let r = null;
   try { r = await post("/api/windows/undo"); } catch {}
   const out = (r && r.out) || { error: "No answer from the service" };
-  if (!out.undone) return windowsStillSet(out.error);
+  if (!out.undone) return windowsStillSet(out.error, "Not undone");
   powerBox("undone", "Undone", "The next start is back to normal", { spin: false });
   powerT = setTimeout(() => { $("power").hidden = true; }, 4000);
 };

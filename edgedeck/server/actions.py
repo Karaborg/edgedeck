@@ -328,6 +328,14 @@ def _boot_next(tool):
     return m.group(1).upper() if m else ""
 
 
+def _usual_start(tool):
+    """The entry the computer starts with when BootNext isn't set: the first usable one in the boot order."""
+    ok, out = run([tool])
+    m = re.search(r"^BootOrder:\s*([0-9A-Fa-f,]+)", out, re.M) if ok else None
+    usable = {n.upper() for n in re.findall(r"^Boot([0-9A-Fa-f]{4})\*", out, re.M)}
+    return next((n for n in (m.group(1).upper().split(",") if m else []) if n in usable), None)
+
+
 def _root_step(cmd, timeout):
     """Exit code, or None if it was canceled or took too long. cancel_password() can end it from another request."""
     if _efi["cancel"]:
@@ -400,7 +408,8 @@ def restart_to_windows():
 
 
 def undo_windows():
-    """Back to the normal boot order, if Windows is still set for the next start."""
+    """Back to the usual system, if Windows is still set for the next start. It sets the next start to that system
+    instead of clearing BootNext: `efibootmgr -N` (version 18) fails on computers without a Boot0001 entry."""
     if not _efi["busy"].acquire(False):
         return {"error": "Already waiting for the password"}
     try:
@@ -410,7 +419,10 @@ def undo_windows():
             return {"error": why}
         if _boot_next(tool) not in (num.upper(), None):
             return {"undone": True}
-        why = _as_root([tool, "-N"])
+        usual = _usual_start(tool)
+        if usual == num.upper():
+            return {"undone": True}  # Windows is what this computer starts anyway
+        why = _as_root([tool, "-n", usual]) if usual else "No other system in the boot order"
         if _boot_next(tool) in (num.upper(), None):
             return {"error": why or "Couldn't change the next start", "armed": True}
         return {"undone": True}

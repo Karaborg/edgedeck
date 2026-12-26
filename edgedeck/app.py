@@ -297,8 +297,16 @@ class EdgeDeck(Gtk.Application):
         self.panel_web = web
         self.overlay = Gtk.Overlay(child=web)
         win.set_child(self.overlay)
-        win.connect("close-request", lambda *a: True)  # the panel can't be closed by accident
+        win.connect("close-request", self.on_panel_close)
         return win
+
+    def on_panel_close(self, win):
+        """The panel can't be closed by accident, but it mustn't refuse either: when you log out or shut down, KDE
+        asks every window to close and waits for the ones that don't. So it goes away and comes straight back: KDE
+        only waits for the windows it asked, and the panel can still show what's going on (and "Hold to force")."""
+        win.set_visible(False)
+        GLib.timeout_add(300, lambda: self.place_panel() and False)
+        return True
 
     # ---------- a real website over the middle of the panel (e.g. claude.ai/code) ----------
     # Only these sites, chosen here, never by a page: a plugin asks for one by name.

@@ -58,7 +58,7 @@ def setup(entries=WINDOWS, sudo="exit 1", pkexec='exec "$@"', efi=True, tool=Tru
             f.write(entries)
         fake("efibootmgr", f'''case "$1" in
 -n) echo "$2" > "{NEXT}" ;;
--N) : > "{NEXT}" ;;
+-N) echo "Boot entry 0001 does not exist" >&2; exit 17 ;;  # what efibootmgr 18 does without a Boot0001
 "") if [ -s "{NEXT}" ]; then read n < "{NEXT}"; echo "BootNext: $n"; fi
     while IFS= read -r l; do printf '%s\\n' "$l"; done < "{TMP}/entries" ;;
 *) exit 9 ;;
@@ -145,10 +145,14 @@ actions.PASSWORD_WAIT = 120
 setup()
 actions.restart_to_windows()
 r = actions.undo_windows()
-check("undo clears BootNext", r == {"undone": True} and actions._boot_next(tool) == "" and calls("pkexec")[-1] == f"pkexec {tool} -N", r)
+check("undo: the next start is the usual system again", r == {"undone": True} and actions._boot_next(tool) == "0002"
+      and calls("pkexec")[-1] == f"pkexec {tool} -n 0002", (r, calls("pkexec")))
 n = len(calls("pkexec"))
 check("nothing to undo: no password", actions.undo_windows() == {"undone": True} and len(calls("pkexec")) == n)
 actions.restart_to_windows()
+with open(os.path.join(TMP, "entries"), "w") as f:
+    f.write(WINDOWS.replace("BootOrder: 0002", "BootOrder: 0009,0002"))
+check("undo skips an entry that's gone", actions._usual_start(tool) == "0002", actions._usual_start(tool))
 fake("pkexec", "exit 126")
 check("undo canceled: Windows is still set", actions.undo_windows() == {"error": "Canceled", "armed": True})
 
