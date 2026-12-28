@@ -16,6 +16,8 @@ import tempfile
 import threading
 import time
 
+import store  # the service's own safe file saving (server/store.py)
+
 HWMON = "/sys/class/hwmon"
 CPU_NAMES = ("k10temp", "coretemp", "zenpower")
 RAM_NAMES = ("spd5118", "jc42", "ee1004")
@@ -510,20 +512,11 @@ def _path(ctx):
 
 
 def _load(ctx):
-    try:
-        with open(_path(ctx)) as f:
-            d = json.load(f)
-            return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return store.read(_path(ctx), {}, dict)
 
 
 def _save(ctx, data):
-    os.makedirs(ctx["data_dir"], exist_ok=True)
-    tmp = _path(ctx) + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(data, f)
-    os.replace(tmp, _path(ctx))
+    store.write(_path(ctx), data)
 
 
 def _boot_reapply(ctx):
@@ -602,9 +595,10 @@ def handle(action, payload, ctx):
             if not choice:
                 raise ValueError("pick a speed")
         apply(dev, choice)
-        data = _load(ctx)
-        data.setdefault("choices", {})[dev] = choice
-        _save(ctx, data)
+        with store.lock(_path(ctx)):
+            data = _load(ctx)
+            data.setdefault("choices", {})[dev] = choice
+            _save(ctx, data)
         return state(ctx)
     if action == "gallery":  # open a GIF gallery in your normal browser, to copy a link from
         subprocess.Popen(["xdg-open", "https://nzxt-esc.com/gallery/gif/"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -643,9 +637,10 @@ def handle(action, payload, ctx):
             cur.pop("path", None)
 
         def finish(note=""):
-            data = _load(ctx)
-            data.setdefault("screens", {})[dev] = cur
-            _save(ctx, data)
+            with store.lock(_path(ctx)):
+                data = _load(ctx)
+                data.setdefault("screens", {})[dev] = cur
+                _save(ctx, data)
             _job.update(state="done", msg=note or "Done.")
 
         if payload.get("picture") or payload.get("url"):

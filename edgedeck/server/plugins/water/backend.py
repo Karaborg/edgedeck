@@ -1,18 +1,20 @@
 """Water reminder: a popup every `interval` minutes during active hours, and a glass counter."""
-import json
 import os
 import time
+
+import store  # the service's own safe file saving (server/store.py)
 
 DEFAULTS = {"interval": 120, "start": "09:00", "end": "23:00", "goal": 8, "on": True}
 FRESH_GAP = 10 * 60  # no popup check for this long: the computer was off or asleep, or EdgeDeck just started
 _last_check = 0      # when the panel last asked for popups (it asks every few seconds while it runs)
 
 
+def _path(ctx):
+    return os.path.join(ctx["data_dir"], "state.json")
+
+
 def _load(ctx):
-    try:
-        st = json.load(open(os.path.join(ctx["data_dir"], "state.json")))
-    except (OSError, ValueError):
-        st = {}
+    st = store.read(_path(ctx), {}, dict)
     st.setdefault("settings", dict(DEFAULTS))
     for k, v in DEFAULTS.items():
         st["settings"].setdefault(k, v)
@@ -24,10 +26,7 @@ def _load(ctx):
 
 
 def _save(ctx, st):
-    tmp = os.path.join(ctx["data_dir"], ".state.json")
-    with open(tmp, "w") as f:
-        json.dump(st, f)
-    os.replace(tmp, os.path.join(ctx["data_dir"], "state.json"))
+    store.write(_path(ctx), st)
 
 
 def _active(s):
@@ -44,11 +43,12 @@ def alerts(ctx):
     global _last_check
     now = time.time()
     fresh, _last_check = now - _last_check > FRESH_GAP, now
-    st = _load(ctx)
-    if fresh and _due(st):  # don't greet a fresh start with "it's been 2 hours": count from now instead
-        st["last"] = now
-        _save(ctx, st)
-        return []
+    with store.lock(_path(ctx)):
+        st = _load(ctx)
+        if fresh and _due(st):  # don't greet a fresh start with "it's been 2 hours": count from now instead
+            st["last"] = now
+            _save(ctx, st)
+            return []
     if not _due(st):
         return []
     hours = st["settings"]["interval"] / 60
@@ -59,6 +59,11 @@ def alerts(ctx):
 
 
 def handle(action, payload, ctx):
+    with store.lock(_path(ctx)):
+        return _change(action, payload, ctx)
+
+
+def _change(action, payload, ctx):
     st = _load(ctx)
     s = st["settings"]
     if action == "alert":

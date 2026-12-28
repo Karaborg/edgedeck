@@ -11,6 +11,8 @@ import threading
 import time
 import urllib.request
 
+import store  # the service's own safe file saving (server/store.py)
+
 try:
     from zoneinfo import ZoneInfo
 except ImportError:  # very old Python: times without a zone are taken as local
@@ -28,20 +30,14 @@ def _path(ctx, name="calendar.json"):
 
 
 def _load(ctx):
-    try:
-        c = json.load(open(_path(ctx)))
-    except (OSError, ValueError):
-        c = {}
+    c = store.read(_path(ctx), {}, dict)
     c.setdefault("calendars", [])
     c.setdefault("lead", 10)
     return c
 
 
 def _save(ctx, c):
-    fd = os.open(_path(ctx) + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(c, f)
-    os.replace(_path(ctx) + ".tmp", _path(ctx))
+    store.write(_path(ctx), c)
 
 
 # ---------- iCal parsing ----------
@@ -260,10 +256,7 @@ def events(ctx, force=False):
 
 
 def _dismissed(ctx):
-    try:
-        return set(json.load(open(_path(ctx, "dismissed.json"))))
-    except (OSError, ValueError):
-        return set()
+    return set(store.read(_path(ctx, "dismissed.json"), [], list))
 
 
 def alerts(ctx):
@@ -297,21 +290,28 @@ def handle(action, payload, ctx):
         text = _fetch(url)
         if "BEGIN:VCALENDAR" not in text.upper():
             raise ValueError("that link doesn't return a calendar (iCal) file")
-        conf["calendars"].append({"name": str(payload.get("name") or "Calendar")[:40], "url": url,
-                                  "color": COLORS[len(conf["calendars"]) % len(COLORS)]})
-        _save(ctx, conf)
+        with store.lock(_path(ctx)):
+            conf = _load(ctx)
+            conf["calendars"].append({"name": str(payload.get("name") or "Calendar")[:40], "url": url,
+                                      "color": COLORS[len(conf["calendars"]) % len(COLORS)]})
+            _save(ctx, conf)
         _cache["key"] = None
         return {"ok": True}
     if action == "remove":
         i = int(payload.get("index", -1))
-        if 0 <= i < len(conf["calendars"]):
-            conf["calendars"].pop(i)
-            _save(ctx, conf)
-            _cache["key"] = None
+        with store.lock(_path(ctx)):
+            conf = _load(ctx)
+            if 0 <= i < len(conf["calendars"]):
+                conf["calendars"].pop(i)
+                _save(ctx, conf)
+                _cache["key"] = None
         return {"ok": True}
     if action == "lead":
-        conf["lead"] = max(0, min(120, int(payload.get("minutes", 10))))
-        _save(ctx, conf)
+        lead = max(0, min(120, int(payload.get("minutes", 10))))
+        with store.lock(_path(ctx)):
+            conf = _load(ctx)
+            conf["lead"] = lead
+            _save(ctx, conf)
         return {"ok": True}
     if action in ("events", "upcoming"):
         evs, errors = events(ctx, force=bool(payload.get("refresh")))
@@ -325,9 +325,10 @@ def handle(action, payload, ctx):
             out["all"] = evs  # past ones too, for the month view
         return out
     if action == "alert":
-        gone = _dismissed(ctx)
-        gone.add(str(payload.get("alert")))
-        with open(_path(ctx, "dismissed.json"), "w") as f:
-            json.dump(sorted(gone)[-500:], f)
+        p = _path(ctx, "dismissed.json")
+        with store.lock(p):
+            gone = _dismissed(ctx)
+            gone.add(str(payload.get("alert")))
+            store.write(p, sorted(gone)[-500:])
         return {"ok": True}
     raise ValueError("unknown action")

@@ -5,10 +5,11 @@ early (minutes before to warn, 0 = no warning), early_for (the due time the warn
 Older files may have daily: true instead of repeat: "daily"."""
 import calendar
 import datetime
-import json
 import os
 import time
 import uuid
+
+import store  # the service's own safe file saving (server/store.py)
 
 REPEATS = ("", "daily", "weekly", "monthly", "yearly")
 MAX_EARLY = 7 * 24 * 60  # a week, in minutes
@@ -19,17 +20,11 @@ def _path(ctx):
 
 
 def _load(ctx):
-    try:
-        return json.load(open(_path(ctx)))
-    except (OSError, ValueError):
-        return []
+    return store.read(_path(ctx), [], list)
 
 
 def _save(ctx, items):
-    tmp = _path(ctx) + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(items, f)
-    os.replace(tmp, _path(ctx))
+    store.write(_path(ctx), items)
 
 
 def _at(day, hhmm):
@@ -123,6 +118,13 @@ def _public(items):
 
 
 def handle(action, payload, ctx):
+    if action == "list":  # only reads: the panel asks often, and must not write back what was just deleted
+        return _public(_load(ctx))
+    with store.lock(_path(ctx)):
+        return _change(action, payload, ctx)
+
+
+def _change(action, payload, ctx):
     items = _load(ctx)
     if action == "add":
         text = str(payload.get("text", "")).strip()[:120] or "Reminder"
@@ -177,7 +179,7 @@ def handle(action, payload, ctx):
             else:
                 r["done"] = True
         items = [r for r in items if not r.get("done")]
-    elif action != "list":
+    else:
         raise ValueError("unknown action")
     _save(ctx, items)
     return _public(items)

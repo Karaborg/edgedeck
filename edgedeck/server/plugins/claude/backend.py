@@ -8,6 +8,8 @@ import shutil
 import threading
 import time
 
+import store  # the service's own safe file saving (server/store.py)
+
 SETTINGS = os.environ.get("EDGEDECK_CLAUDE_SETTINGS") or os.path.expanduser("~/.claude/settings.json")  # override: tests only
 EVENTS = ("SessionStart", "UserPromptSubmit", "Stop", "Notification", "SessionEnd")
 MARK = "edgedeck"  # our hook commands contain the plugin folder path, which contains this
@@ -22,18 +24,12 @@ def _conf_path(ctx):
 
 
 def _conf(ctx):
-    try:
-        with open(_conf_path(ctx)) as f:
-            c = json.load(f)
-    except (OSError, ValueError):
-        c = {}
+    c = store.read(_conf_path(ctx), {}, dict)
     return {"wait": 30, "popup_waiting": True, "popup_done": False, **c}
 
 
 def _save_conf(ctx, c):
-    with open(_conf_path(ctx) + ".tmp", "w") as f:
-        json.dump(c, f)
-    os.replace(_conf_path(ctx) + ".tmp", _conf_path(ctx))
+    store.write(_conf_path(ctx), c)
 
 
 def _load_state(ctx):
@@ -55,10 +51,7 @@ def _save_state(ctx):
     keep = {k: v for k, v in _sessions.items() if v.get("updated", 0) > cut}
     _sessions.clear(); _sessions.update(keep)
     path = os.path.join(ctx["data_dir"], "sessions.json")
-    fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump({"sessions": _sessions, "usage": _usage}, f)
-    os.replace(path + ".tmp", path)
+    store.write(path, {"sessions": _sessions, "usage": _usage}, sync=False)  # written on every event
 
 
 def _read_settings():
@@ -294,13 +287,14 @@ def handle(action, payload, ctx):
         disconnect(ctx)
         return overview(ctx)
     if action == "settings":
-        c = _conf(ctx)
-        if payload.get("wait") in (0, 15, 30, 60, 120):
-            c["wait"] = payload["wait"]
-        for k in ("popup_waiting", "popup_done"):
-            if k in payload:
-                c[k] = bool(payload[k])
-        _save_conf(ctx, c)
+        with store.lock(_conf_path(ctx)):
+            c = _conf(ctx)
+            if payload.get("wait") in (0, 15, 30, 60, 120):
+                c["wait"] = payload["wait"]
+            for k in ("popup_waiting", "popup_done"):
+                if k in payload:
+                    c[k] = bool(payload[k])
+            _save_conf(ctx, c)
         if connected() and "wait" in payload:  # the hook's own time limit follows the waiting time
             connect(ctx, overview(ctx)["usage_on"])
         return overview(ctx)

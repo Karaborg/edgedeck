@@ -11,6 +11,8 @@ import time
 import urllib.error
 import urllib.request
 
+import store  # the service's own safe file saving (server/store.py)
+
 _sess = {"key": None, "sid": None}
 _lock = threading.Lock()
 CTX = ssl.create_default_context()
@@ -23,17 +25,11 @@ def _path(ctx):
 
 
 def _load(ctx):
-    try:
-        return json.load(open(_path(ctx)))
-    except (OSError, ValueError):
-        return None
+    return store.read(_path(ctx), None, dict)
 
 
 def _save(ctx, conf):
-    fd = os.open(_path(ctx) + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(conf, f)
-    os.replace(_path(ctx) + ".tmp", _path(ctx))
+    store.write(_path(ctx), conf)
 
 
 def _base(addr):

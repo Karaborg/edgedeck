@@ -20,6 +20,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import store  # the service's own safe file saving (server/store.py)
+
 API = "https://api.spotify.com/v1"
 AUTH = "https://accounts.spotify.com/authorize"
 TOKEN = "https://accounts.spotify.com/api/token"
@@ -31,6 +33,7 @@ URI = re.compile(r"^spotify:(track|episode|album|playlist|show|artist):[A-Za-z0-
 ID = re.compile(r"^[A-Za-z0-9]{1,40}$")
 
 _lock = threading.Lock()
+_refreshing = threading.Lock()
 _login = {"server": None, "state": None, "verifier": None, "error": "", "ctx": None}
 _cache = {}
 
@@ -41,22 +44,11 @@ def _path(ctx):
 
 
 def _load(ctx):
-    try:
-        with open(_path(ctx)) as f:
-            d = json.load(f)
-            return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return store.read(_path(ctx), {}, dict)
 
 
 def _save(ctx, d):
-    os.makedirs(ctx["data_dir"], exist_ok=True)
-    tmp = _path(ctx) + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(d, f)
-    os.replace(tmp, _path(ctx))
-    os.chmod(_path(ctx), 0o600)
+    store.write(_path(ctx), d)
 
 
 def _post_form(url, fields):
@@ -157,25 +149,45 @@ class NotSignedIn(Exception):
     pass
 
 
+def _fresh(acct):
+    return acct.get("access") and time.time() <= acct.get("expires", 0)
+
+
 def _token(ctx, force=False):
-    acct = _load(ctx)
-    if not acct.get("refresh") and not acct.get("access"):
+    before = _load(ctx)
+    if not before.get("refresh") and not before.get("access"):
         raise NotSignedIn("not signed in")
-    if force or not acct.get("access") or time.time() > acct.get("expires", 0):
+    if not force and _fresh(before):
+        return before["access"]
+    # One refresh at a time: Spotify may take each refresh token only once, so a second one with the same token
+    # would be turned down and look like you were signed out.
+    with _refreshing:
+        acct = _load(ctx)
+        if _fresh(acct) and acct["access"] != before.get("access"):
+            return acct["access"]  # another request just did it
         if not acct.get("refresh"):
             raise NotSignedIn("signed out")
+        used, new = acct["refresh"], None
         try:
-            tok = _post_form(TOKEN, {"grant_type": "refresh_token", "refresh_token": acct["refresh"], "client_id": acct["client_id"]})
+            new = _post_form(TOKEN, {"grant_type": "refresh_token", "refresh_token": used, "client_id": acct["client_id"]})
         except urllib.error.HTTPError as ex:
-            if ex.code in (400, 401):
+            if ex.code not in (400, 401):
+                raise
+        with store.lock(_path(ctx)):
+            acct = _load(ctx)
+            if acct.get("refresh") != used:  # you signed out, or in again, meanwhile: leave that as it is
+                if _fresh(acct):
+                    return acct["access"]
+                raise NotSignedIn("signed out")
+            if new is None:
                 acct.pop("access", None)
                 acct.pop("refresh", None)
-                _save(ctx, acct)
-                raise NotSignedIn("Spotify signed EdgeDeck out; sign in again")
-            raise
-        acct.update(access=tok["access_token"], refresh=tok.get("refresh_token", acct["refresh"]),
-                    expires=time.time() + int(tok.get("expires_in", 3600)) - 60)
-        _save(ctx, acct)
+            else:
+                acct.update(access=new["access_token"], refresh=new.get("refresh_token", used),
+                            expires=time.time() + int(new.get("expires_in", 3600)) - 60)
+            _save(ctx, acct)
+    if new is None:
+        raise NotSignedIn("Spotify signed EdgeDeck out; sign in again")
     return acct["access"]
 
 

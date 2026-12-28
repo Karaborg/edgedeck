@@ -52,6 +52,10 @@ def main():
                        stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
     check("the service lives through sleep", r.returncode == 0, r.stdout[-3000:])
 
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "test_saved_data.py")], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
+    check("plugins' saved data survives", r.returncode == 0, r.stdout[-3000:])
+
     tmp = tempfile.mkdtemp(prefix="edgedeck-smoke-")
     cfg = os.path.join(tmp, "edgedeck", "config.json")
     os.makedirs(os.path.dirname(cfg))

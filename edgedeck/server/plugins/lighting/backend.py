@@ -9,7 +9,6 @@ Only standard library: a small client for the parts of the protocol used here (p
 Many devices (most Logitech mice, pads and headsets) can't store a colour, so it's gone after a restart. EdgeDeck
 remembers what you last set on each device (by its name, maker and serial, never its place in the list) and sets it
 again when OpenRGB comes up, when the device shows up, and after a receiver is plugged back in."""
-import json
 import os
 import shutil
 import socket
@@ -17,6 +16,8 @@ import struct
 import subprocess
 import threading
 import time
+
+import store  # the service's own safe file saving (server/store.py)
 
 HOST, PORT = "127.0.0.1", 6742
 CLIENT_PROTOCOL = 4       # OpenRGB 0.9 and later; a newer server talks this version with us
@@ -494,20 +495,11 @@ def _mem_path(name="remembered.json"):
 
 def _load(name="remembered.json"):
     p = _mem_path(name)
-    try:
-        with open(p) as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError, TypeError):
-        return {}
+    return store.read(p, {}, dict) if p else {}
 
 
 def _write(data, name="remembered.json"):
-    p = _mem_path(name)
-    tmp = p + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(data, f)
-    os.replace(tmp, p)
+    store.write(_mem_path(name), data)
 
 
 def _snap(d):
@@ -620,7 +612,7 @@ def use_profile(name):
     if name in lst:
         _restore(data=lst[name])
         with _mem_lock:
-            _write({"profiles": lst, "active": name}, "profiles.json")
+            _write(dict(_load("profiles.json"), active=name), "profiles.json")
             _write(lst[name])
         return
     load_profile(name)

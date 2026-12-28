@@ -11,6 +11,8 @@ import time
 import urllib.parse
 import urllib.request
 
+import store  # the service's own safe file saving (server/store.py)
+
 SITE = "https://site.api.espn.com/apis/site/v2/sports"
 TABLES = "https://site.api.espn.com/apis/v2/sports"
 UA = {"User-Agent": "EdgeDeck-leagues", "Accept-Encoding": "gzip"}
@@ -64,10 +66,8 @@ def _path(ctx):
 
 
 def _load(ctx):
-    try:
-        with open(_path(ctx)) as f:
-            s = json.load(f)
-    except (OSError, ValueError):
+    s = store.read(_path(ctx), None, dict)
+    if s is None:
         lang = (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").lower()
         s = {"leagues": ["tur.1", "uefa.champions"] if lang.startswith("tr") else ["eng.1", "uefa.champions"], "teams": []}
     s["leagues"] = [l for l in s.get("leagues", []) if l in LEAGUES]
@@ -76,10 +76,7 @@ def _load(ctx):
 
 
 def _save(ctx, s):
-    os.makedirs(ctx["data_dir"], exist_ok=True)
-    with open(_path(ctx) + ".tmp", "w") as f:
-        json.dump(s, f)
-    os.replace(_path(ctx) + ".tmp", _path(ctx))
+    store.write(_path(ctx), s)
 
 
 # ---------- data ----------
@@ -213,11 +210,7 @@ def alerts(ctx):
     if not s["teams"]:
         return []
     seen_path = os.path.join(ctx["data_dir"], "seen.json")
-    try:
-        with open(seen_path) as f:
-            seen = json.load(f)
-    except (OSError, ValueError):
-        seen = {}
+    seen = store.read(seen_path, {}, dict)
     out = []
     for t in s["teams"]:
         g = _safe(team_games, t["league"], t["id"])
@@ -264,14 +257,9 @@ def handle(action, payload, ctx):
     if action == "alert":
         if payload.get("alert"):
             seen_path = os.path.join(ctx["data_dir"], "seen.json")
-            try:
-                with open(seen_path) as f:
-                    seen = json.load(f)
-            except (OSError, ValueError):
-                seen = {}
-            seen[str(payload["alert"])] = time.time()
-            seen = {k: v for k, v in seen.items() if time.time() - v < 7 * 86400}
-            with open(seen_path, "w") as f:
-                json.dump(seen, f)
+            with store.lock(seen_path):
+                seen = store.read(seen_path, {}, dict)
+                seen[str(payload["alert"])] = time.time()
+                store.write(seen_path, {k: v for k, v in seen.items() if time.time() - v < 7 * 86400})
         return {}
     raise ValueError("unknown action")

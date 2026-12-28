@@ -1,12 +1,13 @@
 """Speed test against Cloudflare's public speed-test server (speed.cloudflare.com). No account.
 The test runs in a background thread; the screen polls "status"."""
-import json
 import os
 import socket
 import threading
 import time
 import urllib.error
 import urllib.request
+
+import store  # the service's own safe file saving (server/store.py)
 
 BASE = "https://speed.cloudflare.com"
 UA = {"User-Agent": "EdgeDeck-speedtest"}
@@ -128,18 +129,14 @@ def _hist_path(data_dir):
 
 
 def _history(data_dir):
-    try:
-        return json.load(open(_hist_path(data_dir)))
-    except (OSError, ValueError):
-        return []
+    return store.read(_hist_path(data_dir), [], list)
 
 
 def _save(data_dir):
-    h = _history(data_dir)
     with _lock:
-        h.append({k: _state[k] for k in ("when", "ping", "down", "up")})
-    with open(_hist_path(data_dir), "w") as f:
-        json.dump(h[-30:], f)
+        new = {k: _state[k] for k in ("when", "ping", "down", "up")}
+    with store.lock(_hist_path(data_dir)):
+        store.write(_hist_path(data_dir), (_history(data_dir) + [new])[-30:])
 
 
 def handle(action, payload, ctx):

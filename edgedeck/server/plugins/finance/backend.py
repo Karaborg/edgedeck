@@ -9,6 +9,8 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
 
+import store  # the service's own safe file saving (server/store.py)
+
 UA = {"User-Agent": "EdgeDeck-finance"}
 # Truncgil rewrites these files every minute (an empty answer meanwhile) and they don't always share a format:
 # try each one, and read both the English/number and the Turkish/text styles.
@@ -101,22 +103,14 @@ def _default_list():
 
 
 def _load(ctx):
-    try:
-        with open(_path(ctx)) as f:
-            items = json.load(f).get("items")
-        if isinstance(items, list):
-            return [i for i in items if _info(i)]
-    except (OSError, ValueError):
-        pass
+    items = store.read(_path(ctx), {}, dict).get("items")
+    if isinstance(items, list):
+        return [i for i in items if _info(i)]
     return _default_list()
 
 
 def _save(ctx, items):
-    os.makedirs(ctx["data_dir"], exist_ok=True)
-    tmp = _path(ctx) + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"items": items}, f)
-    os.replace(tmp, _path(ctx))
+    store.write(_path(ctx), {"items": items})
 
 
 def _good_map(ctx):
@@ -353,9 +347,10 @@ def handle(action, payload, ctx):
                 _bn(m.group(1) + "USDT")
             except Exception:
                 raise ValueError(f"Binance doesn't list {m.group(1)} against the dollar")
-        mine = _load(ctx)
-        if item not in mine:
-            mine.append(item)
-        _save(ctx, mine[:16])
+        with store.lock(_path(ctx)):
+            mine = _load(ctx)
+            if item not in mine:
+                mine.append(item)
+            _save(ctx, mine[:16])
         return quotes(ctx)
     raise ValueError("unknown action")

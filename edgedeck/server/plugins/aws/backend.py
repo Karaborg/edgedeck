@@ -26,6 +26,8 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+import store  # the service's own safe file saving (server/store.py)
+
 HOME = os.path.expanduser("~")
 REGIONS = ["us-east-1", "us-east-2", "us-west-1", "us-west-2", "ca-central-1", "sa-east-1", "eu-west-1", "eu-west-2",
            "eu-west-3", "eu-central-1", "eu-central-2", "eu-north-1", "eu-south-1", "me-central-1", "il-central-1",
@@ -41,19 +43,11 @@ def _cred_path(ctx):
 
 
 def _load_setup(ctx):
-    try:
-        return json.load(open(_cred_path(ctx)))
-    except (OSError, ValueError):
-        return None
+    return store.read(_cred_path(ctx), None, dict)
 
 
 def _save_setup(ctx, setup):
-    path = _cred_path(ctx)
-    fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(setup, f)
-    os.replace(path + ".tmp", path)
-    os.chmod(path, 0o600)
+    store.write(_cred_path(ctx), setup)
 
 
 def aws_profiles():

@@ -77,6 +77,20 @@ def alerts(ctx):
 Pressing a button calls `handle("alert", {"alert": "<id>", "action": "<button id>"}, ctx)`; the ✕ sends
 the action `"close"`. Stop returning the alert once it's handled. See `plugins/water/` and `plugins/reminders/`.
 
+### Saving data
+
+Requests come in several at a time, so save through `store` (part of the service): change a file under its lock,
+and it is replaced in one step, private to the user, with a damaged file put aside instead of overwritten.
+
+```python
+import store
+path = os.path.join(ctx["data_dir"], "mine.json")
+with store.lock(path):              # nothing slow in here (no network)
+    data = store.read(path, {}, dict)
+    data["count"] = data.get("count", 0) + 1
+    store.write(path, data)
+```
+
 ### Working in the background and events from other programs
 
 `start(ctx)`, if a backend has it, runs once when the EdgeDeck service starts (for listeners; return quickly

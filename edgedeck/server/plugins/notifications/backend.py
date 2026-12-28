@@ -3,11 +3,12 @@ Usually it only listens (the desktop keeps showing them as before). When no app 
 shows notifications at all, you can let EdgeDeck be the one that shows them.
 Notifications stay in memory only; nothing is written to disk."""
 import html
-import json
 import os
 import re
 import threading
 import time
+
+import store  # the service's own safe file saving (server/store.py)
 
 try:
     import gi
@@ -37,18 +38,12 @@ def _conf_path(ctx):
 
 
 def _conf(ctx):
-    try:
-        with open(_conf_path(ctx)) as f:
-            c = json.load(f)
-    except (OSError, ValueError):
-        c = {}
+    c = store.read(_conf_path(ctx), {}, dict)
     return {"popups": True, "muted": [], "server": False, "popup_secs": 20, **c}
 
 
 def _save_conf(ctx, c):
-    with open(_conf_path(ctx) + ".tmp", "w") as f:
-        json.dump(c, f)
-    os.replace(_conf_path(ctx) + ".tmp", _conf_path(ctx))
+    store.write(_conf_path(ctx), c)
 
 
 def _clean(t):
@@ -232,16 +227,17 @@ def handle(action, payload, ctx):
                     pass
         return overview(ctx)
     if action == "settings":
-        c = _conf(ctx)
-        if "popups" in payload:
-            c["popups"] = bool(payload["popups"])
-        if "mute" in payload:
-            app = str(payload["mute"])[:80]
-            c["muted"] = [a for a in c["muted"] if a != app] if app in c["muted"] else c["muted"] + [app]
-        restart = "server" in payload and bool(payload["server"]) != c["server"]
-        if "server" in payload:
-            c["server"] = bool(payload["server"])
-        _save_conf(ctx, c)
+        with store.lock(_conf_path(ctx)):
+            c = _conf(ctx)
+            if "popups" in payload:
+                c["popups"] = bool(payload["popups"])
+            if "mute" in payload:
+                app = str(payload["mute"])[:80]
+                c["muted"] = [a for a in c["muted"] if a != app] if app in c["muted"] else c["muted"] + [app]
+            restart = "server" in payload and bool(payload["server"]) != c["server"]
+            if "server" in payload:
+                c["server"] = bool(payload["server"])
+            _save_conf(ctx, c)
         if restart:
             if not c["server"] and _state["mode"] == "showing":
                 return {**overview(ctx), "restart_needed": True}

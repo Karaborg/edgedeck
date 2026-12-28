@@ -6,7 +6,6 @@ installed there. One SSH login is kept open for a few minutes (ControlMaster) so
 sent every few seconds. Devices are trusted on first connect and remembered in EdgeDeck's own
 known_hosts file, so ~/.ssh is never touched. Passwords and keys stay in the plugin folder (0600).
 """
-import json
 import os
 import re
 import shutil
@@ -15,6 +14,8 @@ import threading
 import time
 import urllib.request
 import uuid
+
+import store  # the service's own safe file saving (server/store.py)
 
 POLL = 15
 _state, _lock = {}, threading.Lock()
@@ -41,17 +42,11 @@ def _path(ctx, name="servers.json"):
 
 
 def _load(ctx):
-    try:
-        return json.load(open(_path(ctx)))
-    except (OSError, ValueError):
-        return []
+    return store.read(_path(ctx), [], list)
 
 
 def _save(ctx, devs):
-    fd = os.open(_path(ctx) + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(devs, f)
-    os.replace(_path(ctx) + ".tmp", _path(ctx))
+    store.write(_path(ctx), devs)
 
 
 def _public(d):
@@ -221,7 +216,7 @@ def status(ctx):
 
 def alerts(ctx):
     """A popup when a device stops answering (twice in a row) or runs hot."""
-    gone = set(json.load(open(_path(ctx, "dismissed.json")))) if os.path.exists(_path(ctx, "dismissed.json")) else set()
+    gone = set(store.read(_path(ctx, "dismissed.json"), [], list))
     for d in status(ctx):
         s = d["state"]
         if s.get("fails", 0) >= 2:
@@ -239,7 +234,6 @@ def alerts(ctx):
 
 
 def handle(action, payload, ctx):
-    devs = _load(ctx)
     if action == "status":
         return status(ctx)
     if action == "add":
@@ -272,12 +266,12 @@ def handle(action, payload, ctx):
                 if "PRIVATE KEY" not in d["key"]:
                     raise ValueError("that file doesn't look like an SSH private key")
             _parse_ssh(_ssh(ctx, d, REMOTE))  # test it before saving
-        devs.append(d)
-        _save(ctx, devs)
+        with store.lock(_path(ctx)):
+            _save(ctx, _load(ctx) + [d])
         return {"ok": True}
     if action == "remove":
-        devs = [d for d in devs if d["id"] != payload.get("id")]
-        _save(ctx, devs)
+        with store.lock(_path(ctx)):
+            _save(ctx, [d for d in _load(ctx) if d["id"] != payload.get("id")])
         key = os.path.join(ctx["data_dir"], "ssh", f"{payload.get('id')}.key")
         if os.path.exists(key):
             os.remove(key)
@@ -285,8 +279,9 @@ def handle(action, payload, ctx):
         return {"ok": True}
     if action == "alert":
         p = _path(ctx, "dismissed.json")
-        gone = set(json.load(open(p))) if os.path.exists(p) else set()
-        gone.add(str(payload.get("alert")))
-        json.dump(sorted(gone)[-200:], open(p, "w"))
+        with store.lock(p):
+            gone = set(store.read(p, [], list))
+            gone.add(str(payload.get("alert")))
+            store.write(p, sorted(gone)[-200:])
         return {"ok": True}
     raise ValueError("unknown action")

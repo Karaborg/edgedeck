@@ -16,6 +16,8 @@ import subprocess
 import threading
 import time
 
+import store  # the service's own safe file saving (server/store.py)
+
 # ---------- a virtual keyboard (uinput) ----------
 EV_SYN, EV_KEY, SYN_REPORT = 0, 1, 0
 UI_SET_EVBIT, UI_SET_KEYBIT, UI_DEV_SETUP, UI_DEV_CREATE = 0x40045564, 0x40045565, 0x405C5503, 0x5501
@@ -239,13 +241,9 @@ STARTER = {"pages": [{"name": "Main", "buttons": [
 
 
 def load(ctx):
-    try:
-        with open(_path(ctx)) as f:
-            d = json.load(f)
-        if isinstance(d, dict) and isinstance(d.get("pages"), list):
-            return d
-    except (OSError, ValueError):
-        pass
+    d = store.read(_path(ctx), {}, dict)
+    if isinstance(d.get("pages"), list):
+        return d
     return json.loads(json.dumps(STARTER))
 
 
@@ -293,11 +291,7 @@ def save(ctx, data):
                          "color": b.get("color") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(b.get("color") or "")) else "#3b82f6",
                          "steps": [_clean_step(s) for s in (b.get("steps") or [])[:30]]})
         clean.append({"name": str(p.get("name") or "Page")[:30], "buttons": btns})
-    os.makedirs(ctx["data_dir"], exist_ok=True)
-    tmp = _path(ctx) + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"pages": clean}, f, ensure_ascii=False)
-    os.replace(tmp, _path(ctx))
+    store.write(_path(ctx), {"pages": clean}, ensure_ascii=False)
     return {"pages": clean}
 
 

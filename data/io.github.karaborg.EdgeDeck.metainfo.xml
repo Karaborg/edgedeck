@@ -31,6 +31,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.24.2" date="2026-12-28">
+      <description><p>Safer saving in every plugin: two changes at the same moment are both kept, a deleted reminder can't come back, and a damaged file is put aside instead of being overwritten. Fixed: Spotify could sign you out when two requests renewed the sign-in at once, and server warnings could stop for good.</p></description>
+    </release>
     <release version="0.24.1" date="2026-12-28">
       <description><p>Fixed: after the computer slept, the panel stayed on "Can't reach the service" and stopped responding. EdgeDeck now carries on where it was, starts its background service again if it ever ends, and sets the pump screen and your lights again after waking.</p></description>
     </release>
