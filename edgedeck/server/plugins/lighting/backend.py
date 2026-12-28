@@ -702,6 +702,8 @@ def _watch():
         u = _usb()
         if u != usb:
             usb, usb_at = u, time.time()
+        if _mem.pop("woke", False):  # after sleep devices may have lost their colours, even if none went away
+            usb_at = time.time()
         if usb_at and time.time() - usb_at > 3:  # something was plugged in or out: let OpenRGB look again
             usb_at = 0
             try:
@@ -734,6 +736,11 @@ def _ensure_watch(ctx):
 
 
 def start(ctx):
+    _ensure_watch(ctx)
+
+
+def resume(ctx):
+    _mem["woke"] = True
     _ensure_watch(ctx)
 
 

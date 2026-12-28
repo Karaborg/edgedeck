@@ -113,17 +113,22 @@ def allows(pid, perm):
     return any(m["id"] == pid and any(p["id"] == perm for p in m["permissions"]) for m in manifests())
 
 
-def start_all(cfg, data_root):
+def start_all(cfg, data_root, hook="start"):
     """Backends that keep working in the background (start(ctx)) begin when the service starts."""
     for m in enabled(cfg):
         mod = backend(m["id"])
-        if mod and hasattr(mod, "start"):
+        if mod and hasattr(mod, hook):
             data_dir = os.path.join(data_root, "plugins", m["id"])
             _private(data_dir)
             try:
-                mod.start({"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(m["id"], {})})
+                getattr(mod, hook)({"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(m["id"], {})})
             except Exception as ex:
-                print(f"plugin {m['id']} start:", ex, flush=True)
+                print(f"plugin {m['id']} {hook}:", ex, flush=True)
+
+
+def resume_all(cfg, data_root):
+    """The computer woke up: backends that hold a device open (resume(ctx)) set it up again."""
+    start_all(cfg, data_root, "resume")
 
 
 def alerts(cfg, data_root):

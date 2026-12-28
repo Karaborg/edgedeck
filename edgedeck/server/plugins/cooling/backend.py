@@ -558,6 +558,21 @@ def start(ctx):
     _boot_reapply(ctx)
 
 
+def resume(ctx):
+    """After sleep the cooler may have been without power and its connection is stale: a new helper, and everything
+    you chose set again."""
+    with _helper["lock"]:
+        p, _helper["proc"] = _helper["proc"], None
+        if p and p.poll() is None:
+            try:
+                p.stdin.close()
+                p.wait(timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                p.kill()
+    _applied_boot["done"] = False
+    _boot_reapply(ctx)
+
+
 def state(ctx):
     _boot_reapply(ctx)
     data = _load(ctx)

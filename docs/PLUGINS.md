@@ -80,7 +80,8 @@ the action `"close"`. Stop returning the alert once it's handled. See `plugins/w
 ### Working in the background and events from other programs
 
 `start(ctx)`, if a backend has it, runs once when the EdgeDeck service starts (for listeners; return quickly
-and use a thread). A plugin with the `"hooks"` permission can also receive events from other programs on
+and use a thread). `resume(ctx)`, if a backend has it, runs each time the computer wakes from sleep: set
+devices up again there, their connection may be stale. A plugin with the `"hooks"` permission can also receive events from other programs on
 the same computer: they `POST /api/hook/<plugin id>` with the header `X-EdgeDeck-Hook-Key` set to the key
 in `config/edgedeck/hook.json` (which also holds the current port), and EdgeDeck calls
 `handle("hook", payload, ctx)`. See `plugins/claude/` (its `hook.py`) for a complete example.

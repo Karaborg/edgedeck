@@ -82,6 +82,11 @@ class EdgeDeck(Gtk.Application):
         self.server = None
         self.token = secrets.token_urlsafe(24)
         self.port = 0
+        self.argv = None
+        self.stopping = False
+        self.checking = threading.Lock()
+        self.restarts = 0      # in a row, without the service answering in between
+        self.restart_at = 0
         self.panel = None
         self.settings = None
         self.screen = None
@@ -131,13 +136,8 @@ class EdgeDeck(Gtk.Application):
         script = os.path.join(self.server_dir(), "server.py")
         argv = ["python3", "-u", script, "--config", CONFIG, "--port", str(self.port), "--watchdog", "30"]
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
-        log = open(LOG, "w")
-        if IN_FLATPAK:
-            extra = [f"--env={k}={os.environ[k]}" for k in ("EDGEDECK_CLAUDE_SETTINGS",) if os.environ.get(k)]  # tests only
-            cmd = ["flatpak-spawn", "--host", "--watch-bus", f"--env=EDGEDECK_TOKEN={self.token}", *extra, *argv]
-            self.server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
-        else:
-            self.server = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "EDGEDECK_TOKEN": self.token})
+        self.argv = argv
+        self.run_server("w")
         for _ in range(60):
             try:
                 urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{self.port}/api/layout",
@@ -149,6 +149,30 @@ class EdgeDeck(Gtk.Application):
                 time.sleep(0.2)
         self.fatal(f"The EdgeDeck service didn't start. Details are in {LOG}")
         return False
+
+    def run_server(self, mode):
+        argv = self.argv
+        log = open(LOG, mode)
+        if IN_FLATPAK:
+            extra = [f"--env={k}={os.environ[k]}" for k in ("EDGEDECK_CLAUDE_SETTINGS",) if os.environ.get(k)]  # tests only
+            cmd = ["flatpak-spawn", "--host", "--watch-bus", f"--env=EDGEDECK_TOKEN={self.token}", *extra, *argv]
+            self.server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+        else:
+            self.server = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "EDGEDECK_TOKEN": self.token})
+        log.close()  # the service has its own handle
+
+    def revive_server(self):
+        """The service ended while the app runs: start it again at the same address with the same token, so the open
+        panel simply carries on. If it keeps ending, try less and less often (at most once a minute)."""
+        if self.stopping or not self.server or self.server.poll() is None or time.monotonic() < self.restart_at:
+            return
+        self.restarts += 1
+        self.restart_at = time.monotonic() + min(60, 5 * 2 ** (self.restarts - 1))
+        print(f"the service ended ({self.server.returncode}), starting it again", flush=True)
+        try:
+            self.run_server("a")
+        except OSError as ex:
+            print("service:", ex, flush=True)
 
     def url(self, page=""):
         return f"http://127.0.0.1:{self.port}/{page}#token={self.token}"
@@ -190,6 +214,9 @@ class EdgeDeck(Gtk.Application):
         self.show_settings(first_run=not os.path.exists(CONFIG))
 
     def do_shutdown(self):
+        self.stopping = True
+        with self.checking:  # not while it's being started again
+            pass
         if self.server and self.server.poll() is None:
             self.server.terminate()
             try:
@@ -200,10 +227,15 @@ class EdgeDeck(Gtk.Application):
 
     def ping(self):
         def go():
+            if not self.checking.acquire(blocking=False):
+                return
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/ping", timeout=2).read()
+                self.restarts = 0
             except Exception:
-                pass
+                self.revive_server()
+            finally:
+                self.checking.release()
         threading.Thread(target=go, daemon=True).start()
         return True
 

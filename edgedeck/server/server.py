@@ -673,7 +673,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in self.PRIVATE_GET and not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
             return self.send_error(403)
         if path == "/api/ping":
-            STATE["ping"] = time.time()
+            STATE["ping"] = time.monotonic()
             return self.send_json({"ok": True})
         if path == "/api/stats":
             if "lite" not in parse_qs(urlparse(self.path).query, keep_blank_values=True):
@@ -925,6 +925,37 @@ def write_hook_file():
     os.replace(path + ".tmp", path)
 
 
+def slept():
+    """Seconds this computer has spent asleep since it started (Linux: one clock counts sleep, the other doesn't)."""
+    try:
+        return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+    except (AttributeError, OSError):
+        return 0
+
+
+def watch(limit):
+    """Leave when the app died without stopping us (crash, kill), and tell the plugins when the computer woke up.
+    Sleep isn't silence from the app: the clock here stands still meanwhile, and if we were stopped ourselves
+    (systemd freezes programs around a sleep) the app gets its full time again."""
+    STATE["ping"] = tick = time.monotonic()
+    asleep = slept()
+    while True:
+        time.sleep(2)
+        now = time.monotonic()
+        if now - tick > 5:
+            STATE["ping"] = now
+        tick = now
+        if limit and now - STATE["ping"] >= limit:
+            print("app is gone, exiting", flush=True)
+            os._exit(0)
+        s = slept()
+        if s - asleep > 5:
+            print(f"the computer slept for {int(s - asleep)} s", flush=True)
+            threading.Thread(target=lambda: plugmod.resume_all(load_config(), os.path.dirname(STATE["config_path"])),
+                             daemon=True).start()
+        asleep = s
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=os.path.expanduser("~/.config/edgedeck/config.json"))
@@ -938,15 +969,7 @@ def main():
     load_config()
     threading.Thread(target=apply_integration, daemon=True).start()
     threading.Thread(target=SAMPLER.loop, daemon=True).start()
-    if args.watchdog:
-        STATE["ping"] = time.time()
-
-        def watchdog():  # the app died without stopping us (crash, kill): don't linger
-            while time.time() - STATE["ping"] < args.watchdog:
-                time.sleep(2)
-            print("app is gone, exiting", flush=True)
-            os._exit(0)
-        threading.Thread(target=watchdog, daemon=True).start()
+    threading.Thread(target=watch, args=(args.watchdog,), daemon=True).start()
     write_hook_file()
     threading.Thread(target=lambda: plugmod.start_all(load_config(), os.path.dirname(STATE["config_path"])), daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)

@@ -31,6 +31,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.24.1" date="2026-12-28">
+      <description><p>Fixed: after the computer slept, the panel stayed on "Can't reach the service" and stopped responding. EdgeDeck now carries on where it was, starts its background service again if it ever ends, and sets the pump screen and your lights again after waking.</p></description>
+    </release>
     <release version="0.24.0" date="2026-12-26">
       <description><p>New Windows quick action for dual boot: hold it to restart into Windows once, without going through the BIOS; the restart after that opens Linux again. It asks for your password, and can be undone if the restart is stopped. Fixed: on KDE Plasma, shutting down, restarting or logging out waited for EdgeDeck's own panel to close.</p></description>
     </release>
