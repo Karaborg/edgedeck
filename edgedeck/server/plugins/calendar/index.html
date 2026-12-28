@@ -65,7 +65,7 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const hm = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   function dayName(t) {
     const d = new Date(t * 1000), today = new Date(); today.setHours(0, 0, 0, 0);

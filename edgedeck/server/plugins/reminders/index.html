@@ -37,7 +37,7 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const TIMERS = [5, 10, 15, 30, 60, 120];
   let items = [], loaded = 0;
   $("timers").innerHTML = TIMERS.map((m) => `<button data-m="${m}">${m >= 60 ? m / 60 + " h" : m + " min"}</button>`).join("");

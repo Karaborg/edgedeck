@@ -30,6 +30,7 @@ can't call the service directly. Include the SDK and use `edgedeck.call()`:
 <script src="/plugin-sdk.js"></script>
 <script>
   const result = await edgedeck.call("status", { any: "json" });  // runs backend.handle("status", ...)
+  img.src = edgedeck.icon("org.mozilla.firefox.desktop");         // an app's icon, or one from the icon theme: icon("firefox")
   edgedeck.close();                                               // back to the Apps page
 </script>
 ```

@@ -49,6 +49,7 @@
     <input id="c-pass" type="password" placeholder="Password (leave empty if Pi-hole has none)">
     <button class="primary" id="c-go">Connect</button>
     <div class="err" id="c-err"></div>
+    <button id="c-trust" hidden>Trust the new certificate and connect</button>
   </section>
   <section id="main" hidden>
     <div class="nums">
@@ -72,18 +73,21 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en");
   function showConnect(addr) {
     $("main").hidden = true; $("connect").hidden = false;
     if (addr) $("c-addr").value = addr;
   }
-  $("c-go").onclick = async () => {
-    $("c-err").textContent = ""; $("c-go").disabled = true; $("c-go").textContent = "Connecting…";
-    try { await edgedeck.call("connect", { address: $("c-addr").value, password: $("c-pass").value }); $("c-pass").value = ""; start(); }
-    catch (e) { $("c-err").textContent = e.message; }
+  const failed = (e) => { $("c-err").textContent = e.message; $("c-trust").hidden = !/different certificate/.test(e.message); };
+  async function connect(trust) {
+    $("c-err").textContent = ""; $("c-trust").hidden = true; $("c-go").disabled = true; $("c-go").textContent = "Connecting…";
+    try { await edgedeck.call("connect", { address: $("c-addr").value, password: $("c-pass").value, new_certificate: trust }); $("c-pass").value = ""; start(); }
+    catch (e) { failed(e); }
     $("c-go").disabled = false; $("c-go").textContent = "Connect";
-  };
+  }
+  $("c-go").onclick = () => connect(false);
+  $("c-trust").onclick = () => connect(true);
   function render(d) {
     $("n-total").textContent = fmt(d.total); $("n-blocked").textContent = fmt(d.blocked);
     $("n-pct").textContent = d.percent + "%"; $("n-grav").textContent = fmt(d.gravity);
@@ -95,7 +99,11 @@
   }
   async function load() {
     try { render(await edgedeck.call("overview")); }
-    catch (e) { if (/not connected/.test(e.message)) showConnect(); else $("when").textContent = e.message; }
+    catch (e) {
+      if (/not connected/.test(e.message)) showConnect();
+      else if (/different certificate/.test(e.message)) { showConnect((await edgedeck.call("setup").catch(() => ({}))).address); failed(e); }
+      else $("when").textContent = e.message;
+    }
   }
   async function start() {
     const s = await edgedeck.call("setup").catch(() => ({}));

@@ -1,10 +1,14 @@
 """Pi-hole v6: today's numbers, the last 24 hours, top blocked domains, top clients, clear logs.
 
-The address and password live in the plugin's own folder (chmod 600). Pi-hole's HTTPS
-certificate is usually self-signed on a home network, so it isn't checked (LAN addresses only
-are expected). One session is kept and renewed when it runs out."""
+The address and password live in the plugin's own folder (chmod 600). Pi-hole's HTTPS certificate is
+usually self-signed on a home network, so nobody can vouch for it. Instead it's remembered the first time,
+and nothing is sent to an address that suddenly shows another one (unless that one is a properly signed one).
+One session is kept and renewed when it runs out."""
+import hashlib
+import http.client
 import json
 import os
+import socket
 import ssl
 import threading
 import time
@@ -17,7 +21,37 @@ _sess = {"key": None, "sid": None}
 _lock = threading.Lock()
 CTX = ssl.create_default_context()
 CTX.check_hostname = False
-CTX.verify_mode = ssl.CERT_NONE
+CTX.verify_mode = ssl.CERT_NONE  # checked in Connection below
+
+
+class CertificateChanged(Exception):
+    pass
+
+
+def _signed(host, port):
+    """Does this address show a certificate that a known authority signed for it?"""
+    try:
+        with socket.create_connection((host, port), timeout=8) as s, ssl.create_default_context().wrap_socket(s, server_hostname=host):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
+def _opener(conf):
+    class Connection(http.client.HTTPSConnection):
+        def connect(self):
+            super().connect()  # nothing of ours is sent yet
+            cert = hashlib.sha256(self.sock.getpeercert(binary_form=True)).hexdigest()
+            if conf.get("cert") and cert != conf["cert"] and not _signed(self.host, self.port):
+                self.close()
+                raise CertificateChanged("Pi-hole shows a different certificate than before, so the password wasn't sent. If you "
+                                         "updated or reinstalled Pi-hole this is normal: trust the new certificate and connect again.")
+            conf.setdefault("cert", cert)
+
+    class Handler(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(Connection, req, context=CTX)
+    return urllib.request.build_opener(Handler(context=CTX))
 
 
 def _path(ctx):
@@ -39,22 +73,21 @@ def _base(addr):
     return addr[:-6] if addr.endswith("/admin") else addr
 
 
-def _req(base, path, method="GET", body=None, sid=None):
+def _req(conf, path, method="GET", body=None, sid=None):
     headers = {"User-Agent": "EdgeDeck-pihole", "Accept": "application/json"}
     if sid:
         headers["X-FTL-SID"] = sid
     data = None
     if body is not None:
         data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
-    r = urllib.request.Request(base + "/api" + path, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(r, timeout=8, context=CTX) as res:
+    r = urllib.request.Request(_base(conf["address"]) + "/api" + path, data=data, method=method, headers=headers)
+    with _opener(conf).open(r, timeout=8) as res:
         raw = res.read()
     return json.loads(raw) if raw else {}
 
 
 def _login(conf):
-    base = _base(conf["address"])
-    res = _req(base, "/auth", "POST", {"password": conf.get("password", "")})
+    res = _req(conf, "/auth", "POST", {"password": conf.get("password", "")})
     s = res.get("session") or {}
     if not s.get("valid"):
         raise PermissionError("Pi-hole didn't accept the password")
@@ -69,7 +102,7 @@ def api(conf, path, method="GET", body=None):
                 _sess.update(key=key, sid=_login(conf))
             sid = _sess["sid"]
         try:
-            return _req(_base(conf["address"]), path, method, body, sid)
+            return _req(conf, path, method, body, sid)
         except urllib.error.HTTPError as ex:
             if ex.code == 401 and attempt == 1:
                 with _lock:
@@ -95,6 +128,14 @@ def overview(conf):
     }
 
 
+def _remember(ctx, conf):
+    """A connection saved before certificates were remembered: keep the one it just showed."""
+    with store.lock(_path(ctx)):
+        now = _load(ctx)
+        if now and "cert" not in now and conf.get("cert") and now["address"] == conf["address"]:
+            _save(ctx, {**now, "cert": conf["cert"]})
+
+
 def handle(action, payload, ctx):
     conf = _load(ctx)
     if action == "setup":
@@ -105,6 +146,8 @@ def handle(action, payload, ctx):
             raise ValueError("enter your Pi-hole's address, e.g. 192.168.1.2 or pi.hole")
         if not new["password"] and conf and conf["address"] == new["address"]:
             new["password"] = conf.get("password", "")  # keep the saved one
+        if conf and conf.get("cert") and _base(conf["address"]) == _base(new["address"]) and not payload.get("new_certificate"):
+            new["cert"] = conf["cert"]
         try:
             _login(new)
         except urllib.error.HTTPError as ex:
@@ -125,7 +168,12 @@ def handle(action, payload, ctx):
     if not conf:
         raise LookupError("not connected")
     if action == "overview":
-        return overview(conf)
+        known = "cert" in conf
+        try:
+            return overview(conf)
+        finally:
+            if not known:
+                _remember(ctx, conf)
     if action == "flush_logs":
         if payload.get("confirm") != "flush":
             raise PermissionError("needs confirmation")

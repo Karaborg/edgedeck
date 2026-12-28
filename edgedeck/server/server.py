@@ -3,7 +3,8 @@
 
 Runs on the host (the Flatpak app starts it with flatpak-spawn --host) because it needs to read
 /proc and /sys, talk to the desktop over D-Bus and launch apps. Python standard library only.
-Listens on 127.0.0.1 only. Every POST needs the per-launch token the app passes in EDGEDECK_TOKEN.
+Listens on 127.0.0.1 only. Everything under /api/ needs the per-launch token the app
+passes through standard input (--token-stdin; tests may use EDGEDECK_TOKEN). Never on the command line: other accounts can read that.
 """
 import argparse
 import hmac
@@ -12,9 +13,10 @@ import json
 import mimetypes
 import os
 import re
+import shlex
 import shutil
 import subprocess
-import tempfile
+import sys
 import threading
 import time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -26,6 +28,7 @@ import updater
 import plugins as plugmod
 import devices as devmod
 import sound
+import store
 import wallpapers
 from stats import Sampler
 
@@ -99,19 +102,20 @@ def load_config():
             STATE["apps"] = [appmod.App(e, index) for e in cfg.get("apps", []) if isinstance(e, dict)]
             STATE["config"], STATE["mtime"] = cfg, mtime
         except Exception as ex:
-            print("config error:", ex, flush=True)
+            if STATE.get("bad_mtime") != mtime:  # once per version of the file, not at every request
+                print("config error:", ex, flush=True)
+            STATE["bad_mtime"] = mtime
     return STATE["config"]
 
 
-def save_config(cfg):
-    clean = {k: cfg[k] for k in DEFAULT_CONFIG if k in cfg}
+def save_config(change):
+    """change(current settings) gives the new ones. Read and written under one lock, so two saves can't undo each other."""
     path = STATE["config_path"]
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".config-")
-    with os.fdopen(fd, "w") as f:
-        json.dump(clean, f, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
-    load_config()
+    with store.lock(path):
+        cfg = change(load_config())
+        store.read(path, None, dict)  # a damaged file (or a typo in one edited by hand) is put aside, not overwritten
+        store.write(path, {k: cfg[k] for k in DEFAULT_CONFIG if k in cfg}, indent=2, ensure_ascii=False)
+        load_config()
     apply_orientation()
     apply_integration()
 
@@ -198,17 +202,51 @@ def export_profile():
     return {"ok": True, "path": path}
 
 
+def without_commands(cfg):
+    """The settings without anything that runs a command, and the list of what was left out. A settings file from
+    someone else could carry anything, so the page shows that list, whole, and asks before keeping it."""
+    out, found = dict(cfg), []
+
+    def note(where, command):
+        s = " ".join(shlex.quote(str(x)) for x in command) if isinstance(command, list) else str(command)
+        # invisible and text-direction characters could make a command look like another one
+        found.append({"where": where, "command": "".join(c if c.isprintable() or c == "\n" else f"\\u{ord(c):04x}" for c in s)})
+
+    if "apps" in cfg:
+        out["apps"] = []
+        for a in cfg["apps"]:
+            name = str(a.get("name") or a.get("desktop") or "app")[:60]
+            if a.get("command"):
+                note(f"App button \u201c{name}\u201d, when opened", a["command"])
+            if a.get("close_command"):
+                note(f"App button \u201c{name}\u201d, when closed", a["close_command"])
+            a = {k: v for k, v in a.items() if k not in ("command", "close_command")}
+            if a.get("desktop"):
+                out["apps"].append(a)  # without a command and an installed app there's nothing left to open
+    if "actions" in cfg:
+        out["actions"] = []
+        for a in cfg["actions"]:
+            if isinstance(a, dict) and a.get("command"):
+                note(f"Quick action \u201c{str(a.get('label') or 'Custom')[:60]}\u201d", a["command"])
+            else:
+                out["actions"].append(a)
+    if cfg.get("screenshot_command"):
+        note("Screenshot button", cfg["screenshot_command"])
+        out.pop("screenshot_command")
+    return out, found
+
+
 def import_profile(prof):
     """Check a profile and return its settings for the settings page to show (saved with Save)."""
     import base64
     if not isinstance(prof, dict) or prof.get("edgedeck_profile") != 1 or not isinstance(prof.get("config"), dict):
         raise ValueError("this isn't an EdgeDeck settings file")
-    cfg = {k: v for k, v in prof["config"].items() if k in DEFAULT_CONFIG}
-    # Commands a file would run on this computer (custom quick actions, the screenshot command): the
-    # settings page lists them and asks first, since a settings file from someone else could carry anything.
-    commands = [str(a.get("command"))[:300] for a in cfg.get("actions") or [] if isinstance(a, dict) and a.get("command")]
-    if cfg.get("screenshot_command"):
-        commands.append(str(cfg["screenshot_command"])[:300])
+    # (the background and the sound are files on the computer it came from; the picture itself is in the profile)
+    cfg = {k: v for k, v in prof["config"].items() if k in DEFAULT_CONFIG and k not in ("background_image", "alert_sound_file")}
+    for k in ("apps", "actions"):
+        if k in cfg:
+            cfg[k] = [x for x in cfg[k] if isinstance(x, (dict, str) if k == "actions" else dict)] if isinstance(cfg[k], list) else []
+    safe, commands = without_commands(cfg)
     data = prof.get("background") or ""
     m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,(.+)$", data, re.S)
     if m:
@@ -218,8 +256,8 @@ def import_profile(prof):
         dest = os.path.join(folder, f"background-{int(time.time())}{ext}")
         with open(dest, "wb") as f:
             f.write(base64.b64decode(m.group(2)))
-        cfg["background_image"] = dest
-    return {"ok": True, "config": cfg, "commands": commands}
+        cfg["background_image"] = safe["background_image"] = dest
+    return {"ok": True, "config": safe, "commands": commands, "config_with_commands": cfg}
 
 
 def remove_integration():
@@ -370,7 +408,7 @@ def media_state(prefer=None):
         artist = ", ".join(a for a in artist if a)
     art = g("mpris:artUrl")
     _media["art"] = art
-    art_out = (f"/api/art?v={abs(hash(art))}" if art.startswith("file://") else art) if art else None
+    art_out = (f"/api/art?v={abs(hash(art))}&k={picture_key('picture')}" if art.startswith("file://") else art) if art else None
     # a live stream: browsers report "endless" (the largest number there is) or nothing as its length
     length = (g("mpris:length", 0) or 0) / 1e6
     live = length > 7 * 86400
@@ -590,9 +628,39 @@ def mounts():
 
 
 # ---------- HTTP ----------
+def same(given, secret):
+    return bool(secret) and hmac.compare_digest(str(given or "").encode("utf-8", "replace"), secret.encode())
+
+
+def picture_key(kind):
+    """<img> and backgrounds can't send the token, so pictures open with a key in their address. It's made from the
+    token, one for each kind, and opens nothing else."""
+    return hmac.new(STATE["token"].encode(), b"pictures:" + kind.encode(), "sha256").hexdigest()[:32]
+
+
+# The panel and the settings page: only their own scripts, never inside another page. (Pictures: album art can come from anywhere.)
+PAGE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; "
+            "media-src 'self' blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; "
+            "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+# Plugin screens and web wallpapers: always cut off from the panel (like their frame), even when opened by themselves.
+FRAME_CSP = "sandbox allow-scripts; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
+PICTURE_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    def version_string(self):
+        return "EdgeDeck"
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
+    def has_token(self):
+        return same(self.headers.get("X-EdgeDeck-Token"), STATE["token"])
 
     def send_json(self, obj, code=200):
         body = json.dumps(obj).encode()
@@ -603,7 +671,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_file(self, path):
+    def send_file(self, path, csp=PICTURE_CSP):
         try:
             with open(path, "rb") as f:
                 body = f.read()
@@ -612,6 +680,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream")
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Security-Policy", csp)
+        if csp == PAGE_CSP:
+            self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -643,6 +714,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream")
             self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Security-Policy", FRAME_CSP)
             self.send_header("Content-Length", str(end - start + 1))
             self.send_header("Cache-Control", "max-age=3600")
             self.end_headers()
@@ -662,16 +734,24 @@ class Handler(BaseHTTPRequestHandler):
         # Blocks DNS-rebinding: a web page that points its own domain at 127.0.0.1 sends its own Host header.
         return self.headers.get("Host") in (f"127.0.0.1:{STATE['port']}", f"localhost:{STATE['port']}")
 
-    # reads that return your own data: only with the token (pictures and the page itself stay open)
-    PRIVATE_GET = {"/api/config", "/api/alerts", "/api/media", "/api/lyrics", "/api/devices", "/api/macros", "/api/layout",
-                   "/api/state", "/api/installed-apps", "/api/outputs", "/api/mounts", "/api/plugins", "/api/wallpapers"}
+    def may_read(self, path):
+        """Everything under /api/ needs the token, except the app's own "are you there?" and pictures with their key.
+        The pages, scripts and plugin screens themselves are open: they're the same for everyone."""
+        if not path.startswith("/api/") or path == "/api/ping" or self.has_token():
+            return True
+        if path.startswith("/api/wallpaper/"):  # in the path, so that what a web wallpaper loads has it too
+            return same(path.split("/")[3], picture_key("wallpaper"))
+        kind = "icon" if path.startswith("/api/icon/") else "picture" if path in ("/api/background", "/api/art") else None
+        return bool(kind) and same((parse_qs(urlparse(self.path).query).get("k") or [""])[0], picture_key(kind))
 
     def do_GET(self):
         if not self.host_ok():
             return self.send_error(403)
         path = urlparse(self.path).path
-        if path in self.PRIVATE_GET and not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
+        if not self.may_read(path):
             return self.send_error(403)
+        if path == "/api/pictures":
+            return self.send_json({k: picture_key(k) for k in ("icon", "picture", "wallpaper")})
         if path == "/api/ping":
             STATE["ping"] = time.monotonic()
             return self.send_json({"ok": True})
@@ -722,7 +802,7 @@ class Handler(BaseHTTPRequestHandler):
             fp = plugmod.file_path(pid, "/".join(rest))
             if not fp or fp.endswith(".py"):
                 return self.send_error(404)
-            return self.send_file(fp)
+            return self.send_file(fp, FRAME_CSP)
         if path == "/api/macros":
             return self.send_json(macro_list(load_config()))
         if path == "/api/catalog":
@@ -744,7 +824,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/wallpapers":
             return self.send_json({"items": wallpapers.items(force=bool(parse_qs(urlparse(self.path).query).get("fresh")))})
         if path.startswith("/api/wallpaper/"):
-            wid, _, rel = path[len("/api/wallpaper/"):].partition("/")
+            wid, _, rel = path[len("/api/wallpaper/"):].partition("/")[2].partition("/")  # (the key comes first)
             fp = wallpapers.file_path(unquote(wid), unquote(rel))
             return self.send_stream(fp) if fp else self.send_error(404)
         if path == "/api/background":
@@ -767,14 +847,13 @@ class Handler(BaseHTTPRequestHandler):
         fp = os.path.normpath(os.path.join(WEB, path.lstrip("/")))
         if not fp.startswith(WEB + os.sep):
             return self.send_error(403)
-        return self.send_file(fp)
+        return self.send_file(fp, PAGE_CSP)
 
     def do_POST(self):
         path = urlparse(self.path).path
         parts = path.strip("/").split("/")
         if len(parts) == 3 and parts[:2] == ["api", "hook"]:  # events from other programs, with the hook key
-            if not self.host_ok() or not STATE.get("hook_key") or \
-                    not hmac.compare_digest(self.headers.get("X-EdgeDeck-Hook-Key", ""), STATE["hook_key"]):
+            if not self.host_ok() or not same(self.headers.get("X-EdgeDeck-Hook-Key"), STATE.get("hook_key")):
                 return self.send_error(403)
             if not plugmod.allows(parts[2], "hooks"):
                 return self.send_error(404)
@@ -785,7 +864,7 @@ class Handler(BaseHTTPRequestHandler):
                                                                           os.path.dirname(STATE["config_path"]))})
             except Exception as ex:
                 return self.send_json({"ok": False, "error": str(ex)}, 400)
-        if not self.host_ok() or not hmac.compare_digest(self.headers.get("X-EdgeDeck-Token", ""), STATE["token"]):
+        if not self.host_ok() or not self.has_token():
             return self.send_error(403)
         refresh_session_env()
         if path == "/api/update":
@@ -844,18 +923,21 @@ class Handler(BaseHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length", "0") or 0)
                 body = json.loads(self.rfile.read(min(n, 1 << 16)) or b"{}")
                 ok = lambda l: isinstance(l, list) and len(l) <= 200 and all(isinstance(x, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", x) for x in l)
-                cfg = dict(load_config())
-                for k in ("plugin_order", "plugin_favs"):
-                    if k in body:
-                        if not ok(body[k]):
-                            raise ValueError("bad list")
-                        cfg[k] = list(dict.fromkeys(body[k]))
-                if "home_screen" in body:  # "Main view" on a tile in the apps page's edit mode
-                    h = body["home_screen"]
-                    if h != "system" and h not in {m["id"] for m in plugmod.enabled(cfg)}:
-                        raise ValueError("not a plugin that's on")
-                    cfg["home_screen"] = h
-                save_config(cfg)
+
+                def change(cfg):
+                    cfg = dict(cfg)
+                    for k in ("plugin_order", "plugin_favs"):
+                        if k in body:
+                            if not ok(body[k]):
+                                raise ValueError("bad list")
+                            cfg[k] = list(dict.fromkeys(body[k]))
+                    if "home_screen" in body:  # "Main view" on a tile in the apps page's edit mode
+                        h = body["home_screen"]
+                        if h != "system" and h not in {m["id"] for m in plugmod.enabled(cfg)}:
+                            raise ValueError("not a plugin that's on")
+                        cfg["home_screen"] = h
+                    return cfg
+                save_config(change)
                 return self.send_json({"ok": True, "rev": STATE["mtime"]})
             except Exception as ex:
                 return self.send_json({"ok": False, "error": str(ex)}, 400)
@@ -865,8 +947,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = json.loads(self.rfile.read(min(n, 1 << 20)))
                 if not isinstance(cfg, dict):
                     raise ValueError("config must be an object")
-                cfg["plugin_order"] = load_config().get("plugin_order", [])  # the panel owns the order
-                save_config(cfg)
+                save_config(lambda now: {**cfg, "plugin_order": now.get("plugin_order", [])})  # the panel owns the order
                 return self.send_json({"ok": True, "rev": STATE["mtime"]})
             except Exception as ex:
                 return self.send_json({"ok": False, "error": str(ex)}, 400)
@@ -913,16 +994,9 @@ def write_hook_file():
     """Other programs on this computer (e.g. Claude Code hooks) send plugin events to
     POST /api/hook/<plugin> with this key. It stays the same across restarts; the port is refreshed."""
     path = os.path.join(os.path.dirname(STATE["config_path"]), "hook.json")
-    try:
-        with open(path) as f:
-            key = json.load(f).get("key")
-    except (OSError, ValueError):
-        key = None
+    key = (store.read(path, None, dict) or {}).get("key")
     STATE["hook_key"] = key if isinstance(key, str) and len(key) >= 32 else secrets.token_urlsafe(32)
-    fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump({"port": STATE["port"], "key": STATE["hook_key"]}, f)
-    os.replace(path + ".tmp", path)
+    store.write(path, {"port": STATE["port"], "key": STATE["hook_key"]})  # readable by you only
 
 
 def slept():
@@ -961,11 +1035,17 @@ def main():
     ap.add_argument("--config", default=os.path.expanduser("~/.config/edgedeck/config.json"))
     ap.add_argument("--port", type=int, default=47815)
     ap.add_argument("--watchdog", type=int, default=0, help="exit if the app hasn't pinged for this many seconds")
+    ap.add_argument("--token-stdin", action="store_true", help="read the token from the first line of standard input")
     args = ap.parse_args()
     STATE["config_path"], STATE["port"] = args.config, args.port
     STATE["token"] = os.environ.pop("EDGEDECK_TOKEN", "")
+    if args.token_stdin:
+        STATE["token"] = sys.stdin.readline().strip()
+        null = os.open(os.devnull, os.O_RDONLY)  # nothing started from here should wait on that pipe
+        os.dup2(null, 0)
+        os.close(null)
     if not STATE["token"]:
-        raise SystemExit("EDGEDECK_TOKEN is not set")
+        raise SystemExit("no token: use --token-stdin or set EDGEDECK_TOKEN")
     load_config()
     threading.Thread(target=apply_integration, daemon=True).start()
     threading.Thread(target=SAMPLER.loop, daemon=True).start()

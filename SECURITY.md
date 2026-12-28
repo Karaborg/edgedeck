@@ -3,12 +3,19 @@
 EdgeDeck runs a small service on your computer, so here is what it does and doesn't do:
 
 - It listens only on `127.0.0.1` (your own machine), never on the network.
-- Every action (button presses, saving settings, updates) needs a secret token the app creates
-  each time it starts. Web pages and other programs can't press the buttons. Reads that return your
-  own data (settings, notifications, what's playing, devices) need the same token. Requests with a
-  foreign `Host` header are refused, which blocks DNS-rebinding tricks.
-- Commands only come from your own settings file. Importing a settings file lists the commands it would run
-  (custom quick actions, the screenshot command) and keeps them only if you say so.
+- Everything the service answers or does under `/api/` needs a secret token the app creates each time it
+  starts, so web pages and other accounts on the computer can't press buttons or read your data. The one
+  exception is `/api/ping`, which only says that EdgeDeck is there. The token goes to the service through its
+  standard input, never on a command line, where other accounts could read it. Pictures (app icons, the
+  background, album art, wallpapers) open with a key in their address that is made from the token and opens nothing else.
+  Requests with a foreign `Host` header are refused, which blocks DNS-rebinding tricks.
+- The panel and the settings page only run their own scripts (a Content-Security-Policy) and can't be put inside
+  another page. Plugin screens and web wallpapers run cut off from the panel.
+- Commands only come from your own settings file. Importing a settings file leaves out every command in it (app
+  buttons, custom quick actions, the screenshot button), shows them to you in full, and keeps them only if you say so.
+- Pi-hole's certificate is usually self-signed, so nobody can vouch for it. EdgeDeck remembers it the first time it
+  connects and doesn't send the password if the address later shows a different one, until you say you trust it.
+  With an `http://` address nothing is encrypted; use that only on a network you trust.
 - Plugin folders are readable only by you. Text a Macros button types goes through the clipboard marked as
   sensitive, so clipboard managers (KDE's Klipper and others) leave it out of their history.
 - To read device batteries it runs local tools only if you have them installed: `solaar show`,

@@ -50,12 +50,12 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ago = (s) => s < 60 ? "now" : s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h` : `${Math.floor(s / 86400)} d`;
   function iconFor(x) {
     const name = x.desktop || (/^[A-Za-z0-9._-]+$/.test(x.icon) ? x.icon : "");
     if (!name) return `<div class="dot">🔔</div>`;
-    const src = x.desktop ? `/api/icon/desktop:${encodeURIComponent(x.desktop.replace(/\.desktop$/, "") + ".desktop")}` : `/api/icon/icon:${encodeURIComponent(name)}`;
+    const src = edgedeck.icon(x.desktop ? x.desktop.replace(/\.desktop$/, "") + ".desktop" : name);
     return `<img src="${src}" alt="" onerror="this.outerHTML='<div class=&quot;dot&quot;>🔔</div>'">`;
   }
   function render(o) {

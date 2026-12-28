@@ -218,7 +218,7 @@ on your system with `flatpak-spawn --host`. The service stops when the app quits
 by itself if the app disappears. That's why the Flatpak asks for the `org.freedesktop.Flatpak`
 permission.
 
-The service only listens on `127.0.0.1`. Every action, and every read of your own data, needs a secret
+The service only listens on `127.0.0.1`. Every action and every read needs a secret
 token that the app creates each time it starts, and requests with a foreign `Host` header are refused, so
 web pages and other programs can't press the buttons or read your settings. Plugins run in sandboxed frames and can only reach their own
 backend. See [SECURITY.md](SECURITY.md) for everything EdgeDeck touches.

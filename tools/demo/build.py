@@ -80,7 +80,7 @@ def main(out):
                 raise SystemExit(f"build: {name} no longer contains {a!r}; update tools/demo/build.py")
             s = s.replace(a, b)
         open(p, "w").write(s)
-    edit("app.js", [('src="/api/icon/${encodeURIComponent(a.id)}"', 'src="${demoIcon(a.id)}"'),
+    edit("app.js", [('src="${iconUrl(a.id)}"', 'src="${demoIcon(a.id)}"'),
                     ("`/plugins/${encodeURIComponent(homeId)}", "`plugins/${encodeURIComponent(homeId)}"),
                     ("`/plugins/${encodeURIComponent(p.id)}", "`plugins/${encodeURIComponent(p.id)}"),
                     ("`/plugins/${encodeURIComponent(id)}", "`plugins/${encodeURIComponent(id)}"),

@@ -2,7 +2,7 @@
 // The plugin runs in a sandboxed frame; edgedeck.call() asks the panel to run an action of this
 // plugin's backend (backend.py: handle(action, payload, ctx)) and resolves with its result.
 (() => {
-  let seq = 0, shown = true;
+  let seq = 0, shown = true, iconKey = "";
   // While the panel shows something else over this plugin (it's the main view and you're on the apps page, or a
   // website is up), its repeating timers wait: no polling for a screen nobody sees. They pick up on the next tick.
   const every = window.setInterval.bind(window);
@@ -11,7 +11,8 @@
   window.addEventListener("message", (e) => {
     if (e.source !== window.parent || !e.data) return;
     if (e.data.edgedeck === "visible") { shown = !!e.data.on; return; }
-    if (e.data.edgedeck === "theme") {  // the panel's theme colours
+    if (e.data.edgedeck === "theme") {  // the panel's theme colours, and the key app icons open with
+      iconKey = String(e.data.icons || "");
       for (const [k, v] of Object.entries(e.data.vars || {})) if (/^--[a-z0-9-]+$/.test(k)) document.documentElement.style.setProperty(k, String(v));
       return;
     }
@@ -64,6 +65,8 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".ed-sheet:not([hidden])").forEach((s) => { s.hidden = true; }); });
   window.edgedeck = {
+    // An app's icon: icon("org.mozilla.firefox.desktop"), or one from the icon theme: icon("firefox")
+    icon: (name) => `/api/icon/${encodeURIComponent((/\.desktop$/.test(name) ? "desktop:" : "icon:") + name)}?k=${iconKey}`,
     call(action, payload = {}) {
       return new Promise((resolve, reject) => {
         const s = ++seq;

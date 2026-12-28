@@ -146,8 +146,8 @@ plugins.
 
 **Settings profile.** **Export settings…** saves everything, including the background picture, in one
 file in your Downloads folder. **Import settings…** loads it again, also on another computer; press Save
-to use it. Plugin passwords and keys are never included. If the file has commands in it (your own quick
-actions, a screenshot command), EdgeDeck lists them and asks before keeping them: a settings file from someone
+to use it. Plugin passwords and keys are never included. If the file has commands in it (in app buttons,
+your own quick actions, a screenshot command), EdgeDeck shows them in full and only keeps them if you say so: a settings file from someone
 else could run anything on your computer.
 
 **Remove EdgeDeck.** Uninstalls EdgeDeck and deletes everything it set up: settings, background

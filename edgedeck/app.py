@@ -134,7 +134,7 @@ class EdgeDeck(Gtk.Application):
             return False
         self.port = free_port()
         script = os.path.join(self.server_dir(), "server.py")
-        argv = ["python3", "-u", script, "--config", CONFIG, "--port", str(self.port), "--watchdog", "30"]
+        argv = ["python3", "-u", script, "--config", CONFIG, "--port", str(self.port), "--watchdog", "30", "--token-stdin"]
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         self.argv = argv
         self.run_server("w")
@@ -151,15 +151,21 @@ class EdgeDeck(Gtk.Application):
         return False
 
     def run_server(self, mode):
+        """The token goes through the service's standard input: every account on the computer can read command lines."""
         argv = self.argv
         log = open(LOG, mode)
         if IN_FLATPAK:
             extra = [f"--env={k}={os.environ[k]}" for k in ("EDGEDECK_CLAUDE_SETTINGS",) if os.environ.get(k)]  # tests only
-            cmd = ["flatpak-spawn", "--host", "--watch-bus", f"--env=EDGEDECK_TOKEN={self.token}", *extra, *argv]
-            self.server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+            cmd = ["flatpak-spawn", "--host", "--watch-bus", *extra, *argv]
         else:
-            self.server = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "EDGEDECK_TOKEN": self.token})
+            cmd = argv
+        self.server = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
         log.close()  # the service has its own handle
+        try:
+            self.server.stdin.write(self.token.encode() + b"\n")
+            self.server.stdin.close()
+        except OSError:  # it ended right away; whoever started it notices
+            pass
 
     def revive_server(self):
         """The service ended while the app runs: start it again at the same address with the same token, so the open

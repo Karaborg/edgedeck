@@ -9,7 +9,19 @@ const TOKEN = new URLSearchParams(location.hash.slice(1)).get("token") || "";
 
 const HOST = window.EDGEDECK || {};        // injected by the EdgeDeck app: { monitors, firstRun }
 const tell = (msg) => window.webkit?.messageHandlers?.edgedeck?.postMessage(JSON.stringify(msg));
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// Pictures that don't load: hidden, replaced (data-else) or removed. Here instead of in onerror="", which the page's policy blocks.
+document.addEventListener("error", (e) => {
+  const im = e.target;
+  if (!(im instanceof HTMLImageElement) || !im.dataset.miss) return;
+  const next = im.dataset.else;
+  if (next) { delete im.dataset.else; im.src = next; } else if (im.dataset.miss === "remove") im.remove(); else im.style.visibility = "hidden";
+}, true);
+// <img> can't send the token: pictures open with a key in their address (see picture_key in server.py)
+let PICS = {};
+const loadPics = async () => { try { PICS = await fetch("/api/pictures").then((r) => r.json()); } catch {} };
+const iconUrl = (id) => `/api/icon/${encodeURIComponent(id)}?k=${PICS.icon}`;
+const wallpaperUrl = (id, rel) => `/api/wallpaper/${PICS.wallpaper}/${encodeURIComponent(id)}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const GB = 1024 ** 3;
 
 let cfg = {}, catalog = {}, installed = [], macros = [], dirty = false;
@@ -41,7 +53,7 @@ function renderApps() {
   $("app-search").placeholder = cfg.apps.length >= MAX_APPS ? `All ${MAX_APPS} app buttons are used. Remove one to add another.`
     : `Add an app (${cfg.apps.length}/${MAX_APPS}): type to search your installed apps…`;
   if (!cfg.apps.length) { el.innerHTML = `<li class="empty">No app buttons yet. Search below to add some.</li>`; return; }
-  el.innerHTML = cfg.apps.map((a, i) => `<li><img src="/api/icon/desktop:${encodeURIComponent(a.desktop)}" alt="" onerror="this.style.visibility='hidden'">` +
+  el.innerHTML = cfg.apps.map((a, i) => `<li><img src="${iconUrl("desktop:" + a.desktop)}" alt="" data-miss="hide">` +
     `<span class="name">${esc(appName(a))}</span><span class="tag">${esc(a.desktop)}</span>` +
     `<button class="icon" data-mv="${i},-1" title="Move up">↑</button><button class="icon" data-mv="${i},1" title="Move down">↓</button>` +
     `<button class="icon" data-rm="${i}" title="Remove">✕</button></li>`).join("");
@@ -54,7 +66,7 @@ function searchApps() {
   const q = $("app-search").value.trim().toLowerCase(), box = $("app-results");
   if (!q) { box.classList.remove("show"); return; }
   const hits = installed.filter((a) => (a.name + " " + a.desktop + " " + a.comment).toLowerCase().includes(q)).slice(0, 40);
-  box.innerHTML = hits.length ? hits.map((a) => `<button data-d="${esc(a.desktop)}"><img src="/api/icon/desktop:${encodeURIComponent(a.desktop)}" alt="" onerror="this.style.visibility='hidden'">` +
+  box.innerHTML = hits.length ? hits.map((a) => `<button data-d="${esc(a.desktop)}"><img src="${iconUrl("desktop:" + a.desktop)}" alt="" data-miss="hide">` +
     `<span>${esc(a.name)}</span><small>${esc(a.comment).slice(0, 60)}</small></button>`).join("") : `<div class="empty" style="padding:10px 12px">No matching apps</div>`;
   box.classList.add("show");
   box.querySelectorAll("button").forEach((b) => b.onclick = () => {
@@ -198,7 +210,7 @@ async function renderPlugins() {
   cfg.plugins = cfg.plugins || {};
   const favs = () => cfg.plugin_favs || [];
   $("plugins").innerHTML = list.map((p, i) => `<div class="item plugin"><input type="checkbox" data-plug="${i}" ${p.enabled ? "checked" : ""}>` +
-    `${p.icon_desktop ? `<img src="/api/icon/desktop:${encodeURIComponent(p.icon_desktop)}" alt="" onerror="this.onerror=null;this.src='/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon || "")}'">`
+    `${p.icon_desktop ? `<img src="${iconUrl("desktop:" + p.icon_desktop)}" alt="" data-miss="hide" data-else="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon || "")}">`
       : p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
     `<div class="grow"><b>${esc(p.name)}</b> <small class="sub">${esc(p.version)}</small><div class="sub">${esc(p.description)}</div>` +
     `<div class="perm">${p.permissions.map((x) => `<span>${esc(x.text)}</span>`).join("") || "<span>Needs nothing special</span>"}</div></div>` +
@@ -337,7 +349,7 @@ function setRatio() {
 function renderBackground() {
   const has = !!cfg.background_image, p = $("bg-preview");
   p.classList.toggle("has", has);
-  p.style.backgroundImage = has ? `url("/api/background?path=${encodeURIComponent(cfg.background_image)}")` : "";
+  p.style.backgroundImage = has ? `url("/api/background?k=${PICS.picture}&path=${encodeURIComponent(cfg.background_image)}")` : "";
   $("bg-remove").hidden = !has;
   $("bg-recrop").hidden = !crop.src;
 }
@@ -391,7 +403,7 @@ function renderWallpapers() {
     $("we-hint").textContent = "No Wallpaper Engine wallpapers found. Install Wallpaper Engine on Steam and subscribe to wallpapers in its Workshop; they show up here.";
     return;
   }
-  const u = (w) => `/api/wallpaper/${encodeURIComponent(w.id)}/${w.preview.split("/").map(encodeURIComponent).join("/")}`.replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16));
+  const u = (w) => wallpaperUrl(w.id, w.preview).replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16));
   const tag = { video: "Video", page: "Web", preview: "Still" };
   g.innerHTML = `<button class="we none ${cur ? "" : "on"}" data-id="">None</button>` + weItems.map((w) =>
     `<button class="we ${w.id === cur ? "on" : ""}" data-id="${esc(w.id)}" style="${w.preview ? `background-image:url('${u(w)}')` : ""}">` +
@@ -451,6 +463,16 @@ $("export").onclick = async () => {
     status("Saved to " + r.path, "ok");
   } catch (e) { status("Couldn't export: " + e.message, "err"); }
 };
+function askCommands(list) {
+  const d = $("import-ask");
+  $("import-commands").innerHTML = list.map((c) => `<li><b>${esc(c.where)}</b><pre>${esc(c.command)}</pre></li>`).join("");
+  d.returnValue = "";
+  d.showModal();
+  $("import-commands").scrollTop = 0;
+  return new Promise((done) => { d.onclose = () => done(d.returnValue === "keep"); });
+}
+$("import-drop").onclick = () => $("import-ask").close("");
+$("import-keep").onclick = () => $("import-ask").close("keep");
 $("import").onclick = () => $("import-file").click();
 $("import-file").onchange = async () => {
   const file = $("import-file").files[0];
@@ -459,12 +481,9 @@ $("import-file").onchange = async () => {
   try {
     const r = await postJSON("/api/import", JSON.parse(await file.text()));
     if (!r.ok) throw new Error(r.error);
-    if (r.commands && r.commands.length && !confirm("This settings file runs these commands on this computer when you tap their buttons:\n\n" +
-        r.commands.map((c) => "• " + c).join("\n") + "\n\nOnly keep them if you trust where the file came from. Keep these commands?")) {
-      r.config.actions = (r.config.actions || []).filter((a) => !(a && typeof a === "object" && a.command));  // the rest of the settings still load
-      delete r.config.screenshot_command;
-    }
-    cfg = { ...cfg, ...r.config };
+    // r.config has no commands in it; the one with them is only used after you've seen them all
+    const keep = r.commands.length > 0 && await askCommands(r.commands);
+    cfg = { ...cfg, ...(keep ? r.config_with_commands : r.config) };
     await init(true);
     dirty = true;
     status("Settings loaded from the file. Press Save to use them.", "ok");
@@ -524,7 +543,7 @@ window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.ke
 async function init(imported = false) {
   const [c, cat, inst, layout] = await Promise.all([
     fetch("/api/config").then((r) => r.json()), fetch("/api/catalog").then((r) => r.json()),
-    fetch("/api/installed-apps").then((r) => r.json()), fetch("/api/layout").then((r) => r.json()).catch(() => ({})),
+    fetch("/api/installed-apps").then((r) => r.json()), fetch("/api/layout").then((r) => r.json()).catch(() => ({})), loadPics(),
   ]);
   macros = await fetch("/api/macros").then((r) => r.json()).catch(() => []);
   if (!imported) cfg = c;

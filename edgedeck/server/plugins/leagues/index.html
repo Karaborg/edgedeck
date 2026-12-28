@@ -84,7 +84,7 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let S = null, cur = null, editing = false;
   const logos = {}, pending = new Set();
   const img = (url) => `<img class="logo" data-logo="${esc(url || "")}"${logos[url] ? ` src="${logos[url]}"` : ""} alt="">`;

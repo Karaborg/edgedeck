@@ -66,7 +66,7 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const GB = 1024 ** 3, gb = (b) => b == null ? "—" : b >= 100 * GB ? Math.round(b / GB) + " GB" : (b / GB).toFixed(1) + " GB";
   const up = (s) => !s ? "" : s >= 86400 ? `up ${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h` : `up ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
   const tcol = (t) => t == null ? "" : t >= 80 ? "var(--hot)" : t >= 65 ? "var(--warn)" : "var(--text)";

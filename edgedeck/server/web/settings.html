@@ -219,6 +219,13 @@
     </div>
   </section>
 </main>
+<dialog id="import-ask">
+  <h2>This file wants to run commands</h2>
+  <p class="hint">These would run on this computer, as you, when you use the button they belong to. Only keep them if you know
+    what they do and trust where the file came from. Without them, the rest of the settings still loads.</p>
+  <ul id="import-commands"></ul>
+  <div class="row"><button class="primary" id="import-drop" autofocus>Load without them</button><button class="danger" id="import-keep">Keep the commands</button></div>
+</dialog>
 <script src="themes.js"></script>
 <script src="settings.js"></script>
 </body>

@@ -115,6 +115,14 @@ def _sign(key, msg):
     return hmac.new(key, msg.encode(), hashlib.sha256).digest()
 
 
+def _region(payload, setup):
+    """The region becomes part of the address a signed request goes to, so only real ones."""
+    region = str(payload.get("region") or setup.get("region") or "us-east-1")
+    if region not in REGIONS:
+        raise ValueError("unknown region")
+    return region
+
+
 def _call(creds, service, region, params, host=None):
     host = host or f"{service}.{region}.amazonaws.com"
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -349,7 +357,7 @@ def handle(action, payload, ctx):
             raise ValueError("unknown instance action")
         if op == "terminate" and payload.get("confirm") != iid:
             raise PermissionError("terminating needs confirmation")
-        region = str(payload.get("region") or setup.get("region") or "us-east-1")
+        region = _region(payload, setup)
         _call(_creds(setup), "ec2", region, {"Action": api, "Version": "2016-11-15", "InstanceId.1": iid})
         _cache["key"] = None
         return {"ok": True}
@@ -358,7 +366,7 @@ def handle(action, payload, ctx):
     if action == "diagram":
         if not setup:
             raise LookupError("not connected")
-        region = str(payload.get("region") or setup.get("region") or "us-east-1")
+        region = _region(payload, setup)
         key = (json.dumps(setup, sort_keys=True), region)
         if not payload.get("refresh") and _cache["key"] == key and time.time() - _cache["t"] < 30:
             return _cache["data"]

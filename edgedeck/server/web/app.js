@@ -11,6 +11,19 @@ sessionStorage.setItem("edgedeck-token", TOKEN);
   window.fetch = (url, opt = {}) => typeof url === "string" && url.startsWith("/api/")
     ? f(url, { ...opt, headers: { "X-EdgeDeck-Token": TOKEN, ...(opt.headers || {}) } }) : f(url, opt); }
 
+// Pictures that don't load: hidden, replaced (data-else) or removed. Here instead of in onerror="", which the page's policy blocks.
+document.addEventListener("error", (e) => {
+  const im = e.target;
+  if (!(im instanceof HTMLImageElement) || !im.dataset.miss) return;
+  const next = im.dataset.else;
+  if (next) { delete im.dataset.else; im.src = next; } else if (im.dataset.miss === "remove") im.remove(); else im.style.visibility = "hidden";
+}, true);
+// <img> can't send the token: pictures open with a key in their address (see picture_key in server.py)
+let PICS = {};
+const loadPics = async () => { try { PICS = await fetch("/api/pictures").then((r) => r.json()); } catch {} };
+const iconUrl = (id) => `/api/icon/${encodeURIComponent(id)}?k=${PICS.icon}`;
+const wallpaperUrl = (id, rel) => `/api/wallpaper/${PICS.wallpaper}/${encodeURIComponent(id)}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+
 const post = (url, body) => fetch(url, { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/json" },
   body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json());
 const LOCALE = () => CFG.locale || navigator.language || "en-GB";
@@ -385,7 +398,7 @@ const ICONS = {
   terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 };
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 let LAYOUT = null;
 
 // a Macros button among the quick actions: its own colour and icon (the line icons come from the plugin)
@@ -412,7 +425,7 @@ function buildButtons(L) {
 
   const apps = $("apps");
   apps.innerHTML = L.apps.map((a, i) => `<button class="app" data-index="${i}" data-app="${esc(a.id)}">` +
-    `<img src="/api/icon/${encodeURIComponent(a.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(a.name)}</span><i class="dot"></i><i class="fill"></i></button>`).join("");
+    `<img src="${iconUrl(a.id)}" alt="" data-miss="hide"><span>${esc(a.name)}</span><i class="dot"></i><i class="fill"></i></button>`).join("");
   apps.style.display = L.apps.length ? "" : "none";
   apps.classList.toggle("many", L.apps.length > 8);
   apps.querySelectorAll(".app").forEach(wireApp);
@@ -1211,7 +1224,7 @@ function showCenterPage(i) {
 }
 function pluginIcon(p) {  // the real app icon when the plugin names one, else its own
   const own = p.icon ? `/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}` : "";
-  if (p.icon_desktop) return `<img src="/api/icon/desktop:${encodeURIComponent(p.icon_desktop)}" alt="" onerror="this.onerror=null;${own ? `this.src='${own}'` : "this.remove()"}">`;
+  if (p.icon_desktop) return `<img src="${iconUrl("desktop:" + p.icon_desktop)}" alt="" data-miss="remove"${own ? ` data-else="${own}"` : ""}>`;
   return own ? `<img src="${own}" alt="">` : "";
 }
 async function setupPlugins() {
@@ -1274,7 +1287,7 @@ window.addEventListener("message", async (e) => {
   const frame = isHome ? $("home-frame") : $("plug-frame");
   if (!isHome && (!openPlugin || e.source !== frame.contentWindow)) return;
   if (e.data.edgedeck === "activity") { lastTouch = Date.now(); return; }
-  if (e.data.edgedeck === "hello") { frame.contentWindow.postMessage({ edgedeck: "theme", vars: edgedeckThemeVars(CFG.theme, CFG) }, "*"); if (isHome) { homeShown = null; syncHomeVisible(); } return; }
+  if (e.data.edgedeck === "hello") { frame.contentWindow.postMessage({ edgedeck: "theme", vars: edgedeckThemeVars(CFG.theme, CFG), icons: PICS.icon }, "*"); if (isHome) { homeShown = null; syncHomeVisible(); } return; }
   if (e.data.edgedeck === "swipe") { if (isHome && cPage === 0 && e.data.dir === "left" && CPAGES.length > 1) showCenterPage(1); return; }
   if (e.data.edgedeck === "close") { if (!isHome) closePluginView(); return; }
   if (e.data.edgedeck === "site") { openSite(isHome ? homeId : openPlugin, e.data.site); return; }
@@ -1329,6 +1342,7 @@ document.addEventListener("pointermove", () => {
 
 /* ───────── start ───────── */
 (async function init() {
+  await loadPics();
   try { CFG = { ...CFG, ...(await fetch("/api/config").then((r) => r.json())) }; } catch {}
   try { LAYOUT = await fetch("/api/layout").then((r) => r.json()); buildButtons(LAYOUT); } catch {}
   const root = document.documentElement.style;
@@ -1349,7 +1363,7 @@ document.addEventListener("pointermove", () => {
   else if (CFG.background_image) {
     const im = new Image();
     im.onload = () => { $("bg-img").style.backgroundImage = `url("${im.src}")`; document.querySelector(".bg").classList.add("has-img"); document.body.classList.add("has-img"); };
-    im.src = /^https?:/.test(CFG.background_image) ? CFG.background_image : "/api/background";
+    im.src = /^https?:/.test(CFG.background_image) ? CFG.background_image : `/api/background?k=${PICS.picture}`;
   }
 
   setupPager();
@@ -1373,7 +1387,7 @@ async function showWallpaper(id) {
   let w;
   try { w = ((await fetch("/api/wallpapers").then((r) => r.json())).items || []).find((x) => x.id === id); } catch (e) { return; }
   if (!w) return;
-  const box = $("bg-img"), url = (rel) => `/api/wallpaper/${encodeURIComponent(w.id)}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+  const box = $("bg-img"), url = (rel) => wallpaperUrl(w.id, rel);
   const done = () => { document.querySelector(".bg").classList.add("has-img"); document.body.classList.add("has-img"); };
   if (w.shows === "video") {
     const v = document.createElement("video");

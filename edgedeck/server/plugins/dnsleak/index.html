@@ -60,7 +60,7 @@
 <script src="/plugin-sdk.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let showIPs = false, last = null, timer = null;
   // IPs are hidden by default (the panel may be on camera while streaming)
   const ip = (v) => showIPs ? v : v.replace(/(\d+\.\d+)\.\d+\.\d+$/, "$1.•.•").replace(/^([0-9a-f]+:[0-9a-f]+):.*$/i, "$1:…");

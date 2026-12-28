@@ -96,18 +96,58 @@ def _duration(v):
 DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 
 
+def _local(t):
+    """A time without a zone of its own keeps its hour by this computer's clock, also when summer time starts
+    in between (astimezone() alone gives a fixed offset, that of the first day)."""
+    return t.replace(tzinfo=None).astimezone() if type(t.tzinfo) is dt.timezone and t.tzinfo is not dt.timezone.utc else t
+
+
+def _length(e):
+    if e["all_day"]:  # whole days, also when one of them has 23 or 25 hours
+        return e["end"].replace(tzinfo=None) - e["start"].replace(tzinfo=None)
+    return e["end"] - e["start"]
+
+
+def _weekdays(y, m, byday):
+    """The days of a month that a BYDAY list means: MO = every Monday, 2MO = the second, -1MO = the last."""
+    out = set()
+    for d in byday:
+        mo = re.fullmatch(r"([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)", d)
+        if not mo:
+            continue
+        nth, wd = int(mo.group(1) or 0), DAYS.index(mo.group(2))
+        days = [x for x in range(1, 32) if _valid(y, m, x) and dt.date(y, m, x).weekday() == wd]
+        out.update(days if not nth else [days[nth - 1]] if 0 < nth <= len(days) else [days[nth]] if -len(days) <= nth < 0 else [])
+    return sorted(out)
+
+
 def _expand(start, rule, until_limit, exdates):
-    """Occurrence starts of an RRULE (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY,
-    BYMONTHDAY), up to until_limit."""
+    """Occurrence starts of an RRULE (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, WKST, BYDAY,
+    BYMONTHDAY, BYMONTH, BYSETPOS), up to until_limit."""
     r = dict(x.split("=", 1) for x in rule.split(";") if "=" in x)
-    freq, interval = r.get("FREQ", ""), int(r.get("INTERVAL", "1") or 1)
+    freq, interval = r.get("FREQ", ""), max(1, int(r.get("INTERVAL", "1") or 1))
     count = int(r["COUNT"]) if r.get("COUNT") else None
     until = None
     if r.get("UNTIL"):
-        until, _ = _when(r["UNTIL"], {})
+        until, whole_day = _when(r["UNTIL"], {})
+        if whole_day:
+            until += dt.timedelta(hours=23, minutes=59, seconds=59)
     byday = [d for d in r.get("BYDAY", "").split(",") if d]
     bymday = [int(x) for x in r.get("BYMONTHDAY", "").split(",") if x.lstrip("-").isdigit()]
+    months = {int(x) for x in r.get("BYMONTH", "").split(",") if x.isdigit()}
+    setpos = [int(x) for x in r.get("BYSETPOS", "").split(",") if x.lstrip("+-").isdigit()]
+    wkst = DAYS.index(r["WKST"]) if r.get("WKST") in DAYS else 0
     out, n, i = [], 0, 0
+
+    def in_month(y, m):
+        if byday:
+            days = [x for x in _weekdays(y, m, byday) if not bymday or x in bymday]
+        else:
+            days = [x if x > 0 else _last_day(y, m) + 1 + x for x in bymday or [start.day]]
+        days = sorted(x for x in set(days) if _valid(y, m, x))
+        if setpos:
+            days = sorted({days[p - 1 if p > 0 else p] for p in setpos if p and abs(p) <= len(days)})
+        return [start.replace(year=y, month=m, day=x) for x in days]
 
     def take(t):
         nonlocal n
@@ -117,41 +157,36 @@ def _expand(start, rule, until_limit, exdates):
         if t.replace(microsecond=0) not in exdates:
             out.append(t)
 
-    while i < 3000:
+    while i < 40000:  # (a hundred years of days)
         if freq == "DAILY":
-            cands = [start + dt.timedelta(days=i * interval)]
+            t = start + dt.timedelta(days=i * interval)
+            if t > until_limit:
+                return out
+            cands = [t] if (not byday or DAYS[t.weekday()] in byday) and (not months or t.month in months) else []
         elif freq == "WEEKLY":
-            week0 = start - dt.timedelta(days=start.weekday()) + dt.timedelta(weeks=i * interval)
-            days = [DAYS.index(d[-2:]) for d in byday] or [start.weekday()]
-            cands = sorted(week0 + dt.timedelta(days=d) for d in days)
+            week0 = start - dt.timedelta(days=(start.weekday() - wkst) % 7) + dt.timedelta(weeks=i * interval)
+            if week0 > until_limit:
+                return out
+            days = [DAYS.index(d[-2:]) for d in byday if d[-2:] in DAYS] or [start.weekday()]
+            cands = sorted(week0 + dt.timedelta(days=(d - wkst) % 7) for d in days)
+            cands = [t for t in cands if not months or t.month in months]
         elif freq == "MONTHLY":
             y, m = start.year + (start.month - 1 + i * interval) // 12, (start.month - 1 + i * interval) % 12 + 1
-            cands = []
-            if byday:
-                for d in byday:
-                    mo = re.fullmatch(r"([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)", d)
-                    if not mo:
-                        continue
-                    nth, wd = int(mo.group(1) or 0), DAYS.index(mo.group(2))
-                    days = [x for x in range(1, 32) if _valid(y, m, x) and dt.date(y, m, x).weekday() == wd]
-                    pick = days if not nth else ([days[nth - 1]] if 0 < nth <= len(days) else [days[nth]] if -len(days) <= nth < 0 else [])
-                    cands += [start.replace(year=y, month=m, day=x) for x in pick]
-            else:
-                for x in bymday or [start.day]:
-                    x = x if x > 0 else _last_day(y, m) + 1 + x
-                    if _valid(y, m, x):
-                        cands.append(start.replace(year=y, month=m, day=x))
-            cands.sort()
+            if (y, m) > (until_limit.year, until_limit.month):
+                return out
+            cands = in_month(y, m) if not months or m in months else []
         elif freq == "YEARLY":
             y = start.year + i * interval
-            cands = [start.replace(year=y)] if _valid(y, start.month, start.day) else []
+            if y > until_limit.year:
+                return out
+            cands = [t for m in sorted(months or {start.month}) for t in in_month(y, m)]
         else:
             return [start]
-        for t in cands:
+        for t in map(_local, cands):
             if (count and n >= count) or t > until_limit:
                 return out
             take(t)
-        if (until and cands and cands[0] > until):
+        if until and cands and _local(cands[0]) > until:
             break
         i += 1
     return out
@@ -181,7 +216,7 @@ def parse(text, cal_index):
         if name == "BEGIN" and value.upper() == "VEVENT":
             cur = {"ex": set()}
         elif name == "END" and value.upper() == "VEVENT" and cur is not None:
-            if "start" in cur and cur.get("status") != "CANCELLED":
+            if "start" in cur and ("rid" in cur or cur.get("status") != "CANCELLED"):
                 (overrides.setdefault(cur.get("uid"), []) if "rid" in cur else events).append(cur)
             cur = None
         elif cur is not None:
@@ -208,24 +243,26 @@ def parse(text, cal_index):
                 cur["rid"] = _when(value, params)[0].replace(microsecond=0)
     out = []
     for e in events:
-        length = (e["end"] - e["start"]) if "end" in e else e.get("dur", dt.timedelta(days=1) if e["all_day"] else dt.timedelta(hours=1))
+        length = _length(e) if "end" in e else e.get("dur", dt.timedelta(days=1) if e["all_day"] else dt.timedelta(hours=1))
         starts = _expand(e["start"], e["rrule"], hi, e["ex"]) if e.get("rrule") else [e["start"]]
         moved = {o["rid"]: o for o in overrides.get(e.get("uid"), [])}
         for s in starts:
             o = moved.pop(s.replace(microsecond=0), None)
+            if o and o.get("status") == "CANCELLED":  # just this one was called off
+                continue
             ev = o or e
             st = o["start"] if o else s
-            ln = ((o["end"] - o["start"]) if o and "end" in o else length)
+            ln = _length(o) if o and "end" in o else length
             if st + ln < lo or st > hi:
                 continue
             out.append({"uid": f"{e.get('uid', '')}@{int(st.timestamp())}", "title": ev.get("title", "(no title)"),
-                        "location": ev.get("location", ""), "start": st.timestamp(), "end": (st + ln).timestamp(),
+                        "location": ev.get("location", ""), "start": st.timestamp(), "end": _local(st + ln).timestamp(),
                         "all_day": e["all_day"], "cal": cal_index})
         for o in moved.values():  # a moved occurrence whose original date we didn't generate
-            if lo <= o["start"] <= hi:
-                ln = (o["end"] - o["start"]) if "end" in o else length
+            if lo <= o["start"] <= hi and o.get("status") != "CANCELLED":
+                ln = _length(o) if "end" in o else length
                 out.append({"uid": f"{e.get('uid', '')}@{int(o['start'].timestamp())}", "title": o.get("title", e.get("title", "")),
-                            "location": o.get("location", ""), "start": o["start"].timestamp(), "end": (o["start"] + ln).timestamp(),
+                            "location": o.get("location", ""), "start": o["start"].timestamp(), "end": _local(o["start"] + ln).timestamp(),
                             "all_day": o.get("all_day", False), "cal": cal_index})
     return out
 
