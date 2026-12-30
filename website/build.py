@@ -16,7 +16,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SITE = "https://edgedeck.karaborg.com"
-HOME = {"en": "/", "tr": "/tr/", "de": "/de/", "fr": "/fr/", "es": "/es/"}
+HOME = {"en": "/", "tr": "/tr/", "de": "/de/", "fr": "/fr/", "es": "/es/", "ru": "/ru/"}
 # {language: (its own name, its flag, 30 x 20)}
 LANGUAGES = {
     "en": ("English", '<path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="m0 0 30 20M30 0 0 20"/><path stroke="#c8102e" stroke-width="1.5" d="m0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>'),
@@ -24,6 +24,7 @@ LANGUAGES = {
     "de": ("Deutsch", '<path d="M0 0h30v7H0z"/><path fill="#d00" d="M0 6.67h30v7H0z"/><path fill="#ffce00" d="M0 13.33h30V20H0z"/>'),
     "fr": ("Français", '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#000091" d="M0 0h10v20H0z"/><path fill="#e1000f" d="M20 0h10v20H20z"/>'),
     "es": ("Español", '<path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/>'),
+    "ru": ("Русский", '<path fill="#fff" d="M0 0h30v7H0z"/><path fill="#0039a6" d="M0 6.67h30v7H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/>'),
 }
 PAGES = {  # page: {language: (title, description)}
     "index": {
@@ -36,7 +37,9 @@ PAGES = {  # page: {language: (title, description)}
         "fr": ("EdgeDeck : un panneau de contrôle pour votre deuxième écran sous Linux",
                "EdgeDeck transforme un écran tactile ou un moniteur inutilisé en panneau de contrôle pour votre bureau Linux : infos système, musique, applications et 23 plugins. Gratuit et open source."),
         "es": ("EdgeDeck: un panel de control para tu segunda pantalla en Linux",
-               "EdgeDeck convierte una pantalla táctil o un monitor que no usas en un panel de control para tu escritorio Linux: datos del sistema, música, aplicaciones y 23 plugins. Gratis y de código abierto.")},
+               "EdgeDeck convierte una pantalla táctil o un monitor que no usas en un panel de control para tu escritorio Linux: datos del sistema, música, aplicaciones y 23 plugins. Gratis y de código abierto."),
+        "ru": ("EdgeDeck: панель управления для второго экрана в Linux",
+               "EdgeDeck превращает сенсорный экран или свободный монитор в панель управления для рабочего стола Linux: данные о системе, музыка, приложения и 23 плагина. Бесплатно, с открытым кодом.")},
     "plugins": {
         "en": ("EdgeDeck plugins: Spotify, Steam, OBS, Macros and 19 more",
                "All 23 EdgeDeck plugins with pictures, what each one does and what it needs."),
@@ -47,7 +50,9 @@ PAGES = {  # page: {language: (title, description)}
         "fr": ("Plugins EdgeDeck : Spotify, Steam, OBS, Macros et 19 autres",
                "Les 23 plugins d'EdgeDeck en images : ce que fait chacun et ce qu'il lui faut."),
         "es": ("Plugins de EdgeDeck: Spotify, Steam, OBS, Macros y 19 más",
-               "Los 23 plugins de EdgeDeck con imágenes, qué hace cada uno y qué necesita.")},
+               "Los 23 plugins de EdgeDeck con imágenes, qué hace cada uno y qué necesita."),
+        "ru": ("Плагины EdgeDeck: Spotify, Steam, OBS, Макросы и ещё 19",
+               "Все 23 плагина EdgeDeck с картинками: что делает каждый и что ему нужно.")},
     "security": {
         "en": ("EdgeDeck security: what it can reach and what leaves your computer",
                "What EdgeDeck can do on your computer, who can talk to it, which services it contacts and where passwords are kept."),
@@ -58,7 +63,9 @@ PAGES = {  # page: {language: (title, description)}
         "fr": ("Sécurité d'EdgeDeck : à quoi il accède et ce qui sort de votre ordinateur",
                "Ce qu'EdgeDeck peut faire sur votre ordinateur, qui peut lui parler, quels services il contacte et où sont gardés les mots de passe."),
         "es": ("Seguridad de EdgeDeck: a qué accede y qué sale de tu ordenador",
-               "Qué puede hacer EdgeDeck en tu ordenador, quién puede hablar con él, con qué servicios se conecta y dónde se guardan las contraseñas.")},
+               "Qué puede hacer EdgeDeck en tu ordenador, quién puede hablar con él, con qué servicios se conecta y dónde se guardan las contraseñas."),
+        "ru": ("Безопасность EdgeDeck: к чему есть доступ и что покидает компьютер",
+               "Что EdgeDeck может делать на вашем компьютере, кто может к нему обратиться, с какими сервисами он связывается и где хранятся пароли.")},
 }
 TEXT = {
     "en": {"skip": "Skip to content", "nav": "Main", "plugins": "Plugins", "security": "Security", "install": "Install", "language": "Language", "dark": "Dark theme",
@@ -111,6 +118,16 @@ TEXT = {
            "copy": "Copiar estos comandos", "copied": "Copiado", "nocopy": "No se ha podido copiar. Los comandos están seleccionados, pulsa Ctrl+C",
            "scene": "Un escritorio a escala: un juego en un monitor de 27 pulgadas y EdgeDeck en la pantalla larga y baja de debajo", "needs": "Necesita:", "try": "Probarlo en el panel",
            "scene_note": "Un monitor de 27 pulgadas y una Xeneon Edge, a escala"},
+    "ru": {"skip": "Перейти к содержанию", "nav": "Главное меню", "plugins": "Плагины", "security": "Безопасность", "install": "Установка", "language": "Язык", "dark": "Тёмная тема",
+           "about": "EdgeDeck — проект сообщества. Он не создан компанией Corsair и не связан с ней. Большая часть кода написана с помощью Claude Code и проверена разработчиком на настоящем оборудовании.",
+           "source": "Исходный код", "settings": "Описание настроек (на английском)", "report": "Сообщить о проблеме",
+           "poster": "Панель EdgeDeck: слева часы, погода и кнопки приложений, в середине процессор, видеокарта и память, справа музыка и быстрые действия",
+           "frame": "EdgeDeck в вашем браузере с примерами данных",
+           "caption": 'Это настоящая панель, здесь она работает с примерами данных. <span class="big">Попробуйте её или выберите плагин.</span><span class="small">Выберите плагин, чтобы открыть его.</span>',
+           "back": "Вернуться на главный экран", "full": "Открыть демо на весь экран", "theme": "Тема", "all": "Все 23 плагина",
+           "copy": "Скопировать команды", "copied": "Скопировано", "nocopy": "Не удалось скопировать. Команды выделены, нажмите Ctrl+C",
+           "scene": "Стол в масштабе: игра на 27-дюймовом мониторе, а под ним EdgeDeck на длинном низком экране", "needs": "Нужно:", "try": "Попробовать на панели",
+           "scene_note": "27-дюймовый монитор и Xeneon Edge, в масштабе"},
 }
 PICKS = "spotify steam obs macros youtube calendar finance cooling leagues claude pihole".split()  # on the front page; with the link to all of them they fill rows of 6, 4, 3 or 2
 PANEL = """
@@ -158,7 +175,7 @@ GROUPS = json.loads(read("plugins.json"))
 PLUGINS = {p["id"]: p for g in GROUPS for p in g["plugins"]}
 
 
-NO_SETUP = ("Nothing", "Kurulum istemez", "Keine Einrichtung", "Aucune configuration", "No hay que configurar")
+NO_SETUP = ("Nothing", "Kurulum istemez", "Keine Einrichtung", "Aucune configuration", "No hay que configurar", "Настройка не нужна")
 
 
 def name(p, lang):
@@ -205,7 +222,7 @@ def page(lang, which, demo):
         "catalogue": catalogue(lang) if which == "plugins" else "",
         "lang": lang, "page": which, "home": HOME[lang], "site": SITE, "script": script, "style.css": versioned("style.css"),
         "title": html.escape(title), "description": html.escape(description),
-        "url": HOME[lang] + path, "flag": flag(lang), "code": lang.upper(), "top.js": versioned("top.js"), "language": LANGUAGES[lang][0],
+        "url": HOME[lang] + path, "flag": flag(lang), "code": lang.upper(), "font": "golos" if lang == "ru" else "archivo", "top.js": versioned("top.js"), "language": LANGUAGES[lang][0],
         "alternates": "\n".join(f'<link rel="alternate" hreflang="{code}" href="{SITE}{HOME[of]}{path}">' for code, of in [*zip(HOME, HOME), ("x-default", "en")]),
         "languages": "".join(f'<li><a href="{HOME[l]}{path}" lang="{l}" hreflang="{l}"{" aria-current=true" if l == lang else ""}>{flag(l)}{LANGUAGES[l][0]}</a></li>' for l in HOME),
         **{"t." + k: v for k, v in t.items()}, **{"at." + k: ' aria-current="page"' if k == which else "" for k in PAGES},

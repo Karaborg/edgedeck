@@ -8,7 +8,7 @@
 
 <a href="https://edgedeck.karaborg.com/demo/"><img src="docs/images/button-demo.svg" height="44" alt="Try the live demo"></a>&nbsp; <a href="https://github.com/Karaborg/edgedeck/releases/latest"><img src="docs/images/button-download.svg" height="44" alt="Download for Linux"></a>
 
-[Website](https://edgedeck.karaborg.com/) · [Plugins](https://edgedeck.karaborg.com/plugins/) · [Security](https://edgedeck.karaborg.com/security/) · [Install](#install) · [Türkçe](https://edgedeck.karaborg.com/tr/) · [Deutsch](https://edgedeck.karaborg.com/de/) · [Français](https://edgedeck.karaborg.com/fr/) · [Español](https://edgedeck.karaborg.com/es/)
+[Website](https://edgedeck.karaborg.com/) · [Plugins](https://edgedeck.karaborg.com/plugins/) · [Security](https://edgedeck.karaborg.com/security/) · [Install](#install) · [Türkçe](https://edgedeck.karaborg.com/tr/) · [Deutsch](https://edgedeck.karaborg.com/de/) · [Français](https://edgedeck.karaborg.com/fr/) · [Español](https://edgedeck.karaborg.com/es/) · [Русский](https://edgedeck.karaborg.com/ru/)
 
 <a href="https://edgedeck.karaborg.com/demo/"><img src="docs/images/demo.webp" alt="EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Macros, OBS, Spotify with lyrics, Cooling, Lighting, YouTube with comments, a popup and the themes"></a>
 

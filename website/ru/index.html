@@ -1,0 +1,86 @@
+<section class="hero">
+  <div class="wrap intro">
+    <h1>Превратите свободный экран в панель управления для ПК с Linux</h1>
+    <div class="pitch">
+      <p>EdgeDeck — это приложение, которое выводит на второй экран всё, ради чего вы постоянно переключаете окна: температуру, музыку, громкость, приложения, календарь. Всё всегда на виду, и достаточно одного касания.</p>
+      <p class="get"><a class="button" href="https://github.com/Karaborg/edgedeck/releases/latest">Скачать для Linux</a> <span>Бесплатно, лицензия MIT, установка через Flatpak</span></p>
+    </div>
+  </div>
+{{panel}}
+</section>
+
+<section class="wrap how" aria-labelledby="how-h">
+{{scene}}
+  <div>
+    <h2 id="how-h">Основной экран остаётся вашим</h2>
+    <p>Игра, фильм или работа занимают большой экран. EdgeDeck работает на маленьком, поэтому можно сменить песню, выключить микрофон или проверить температуру, не отрываясь от дела.</p>
+    <dl>
+      <div><dt>Любой экран, который можно подключить</dt><dd>Приложение создавалось для Corsair Xeneon Edge, но для компьютера это просто ещё один монитор. Подойдёт и небольшой сенсорный дисплей, и портативный монитор, и старый экран из шкафа.</dd></div>
+      <div><dt>Касания или мышь</dt><dd>Сенсорный экран удобен, но не обязателен. Мышь тоже подходит.</dd></div>
+      <div><dt>Остаётся на своём месте</dt><dd>В KDE Plasma новые окна не открываются на экране панели.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap parts" aria-labelledby="parts-h">
+  <h2 id="parts-h">Что есть на панели</h2>
+  <div class="cols">
+    <div>
+      <h3>Часы, погода, приложения</h3>
+      <p>Погода на сегодня и прогноз до 15 дней. Ниже — до восьми кнопок приложений: нажмите, чтобы открыть или вывести на передний план, удерживайте, чтобы закрыть.</p>
+    </div>
+    <div>
+      <h3>Большая середина</h3>
+      <p>Процессор, видеокарта и память с самыми активными процессами, температура, сеть и диски. Проведите в сторону, и появятся <a href="/ru/plugins/">23 плагина</a>. Любой из них может занять это место насовсем.</p>
+    </div>
+    <div>
+      <h3>Музыка и быстрые действия</h3>
+      <p>Всё, что сейчас играет, в любом приложении. Выключите микрофон, смените аудиовыход, заблокируйте или выключите компьютер. Опасные кнопки нужно удерживать, поэтому случайное касание ничего не сделает.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screens" id="screens" aria-labelledby="screens-h">
+  <div class="wrap">
+    <div class="side">
+      <h2 id="screens-h">Подстраивается под ваш экран</h2>
+      <p>EdgeDeck меняет расположение для широких полос, обычных мониторов и вертикальных экранов.</p>
+    </div>
+    <div class="shapes">
+      <figure style="--w:2560"><img src="/img/shape-strip.webp" width="2560" height="720" loading="lazy" alt="EdgeDeck на широком экране-полосе"><figcaption>Xeneon Edge, 32:9</figcaption></figure>
+      <figure style="--w:1920"><img src="/img/shape-wide.webp" width="1920" height="1080" loading="lazy" alt="EdgeDeck на мониторе 16:9"><figcaption>Монитор, 16:9</figcaption></figure>
+      <figure style="--w:1080"><img src="/img/shape-upright.webp" width="1080" height="1920" loading="lazy" alt="EdgeDeck на вертикальном мониторе"><figcaption>Вертикально, 9:16</figcaption></figure>
+      <figure style="--w:720"><img src="/img/shape-tall.webp" width="720" height="2560" loading="lazy" alt="EdgeDeck на вертикальном экране-полосе"><figcaption>Вертикальная полоса</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="wrap install" id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Установка</h2>
+  <ol>
+    <li>
+      <h3>Скачайте Flatpak</h3>
+      <p>Возьмите файл <code>.flatpak</code> из <a href="https://github.com/Karaborg/edgedeck/releases/latest">последнего выпуска</a>. В Ubuntu и Debian нет Flatpak по умолчанию, сначала добавьте его:</p>
+{{commands}}
+    </li>
+    <li>
+      <h3>Дважды щёлкните по файлу</h3>
+      <p>Его установит ваш центр приложений. Или выполните <code>flatpak install --user</code> с именем файла. В первый раз загрузится и среда GNOME: несколько сотен МБ, которые используют и другие приложения.</p>
+    </li>
+    <li>
+      <h3>Выберите экран</h3>
+      <p>Запустите EdgeDeck из меню приложений, выберите экран для панели, добавьте приложения и свой город, затем нажмите «Save». Следующие обновления ставятся из настроек («Settings»).</p>
+    </li>
+  </ol>
+</section>
+
+<section class="wrap know" aria-labelledby="know-h">
+  <h2 id="know-h">Перед установкой</h2>
+  <dl>
+    <div><dt>Будет ли работать на моём рабочем столе?</dt><dd>В KDE Plasma работает всё. В GNOME и других средах не хватает нескольких функций окон: поворота экрана, скрытия панели с панели задач и защиты её экрана от новых окон. Вручную проверено на Bazzite с KDE и видеокартой NVIDIA. <a href="https://github.com/Karaborg/edgedeck/issues/new?template=setup-report.yml">Расскажите, как работает у вас</a>.</dd></div>
+    <div><dt>Приложение на русском?</dt><dd>Нет, само приложение пока только на английском. Переведён этот сайт.</dd></div>
+    <div><dt>Нужны ли учётные записи?</dt><dd>Нет. Часы, погода, данные о системе и музыка работают сразу. Плагины вроде Spotify или Календаря попросят свою учётную запись, когда вы их откроете.</dd></div>
+    <div><dt>Это безопасно?</dt><dd>Приложению нужен настоящий доступ к компьютеру, но оно принимает запросы только с него самого и не имеет собственного сервера. <a href="/ru/security/">Посмотрите, к чему у него есть доступ</a>.</dd></div>
+    <div><dt>Есть ли версия для Windows или macOS?</dt><dd>Пока нет. Обе есть в <a href="https://github.com/Karaborg/edgedeck/blob/main/docs/ROADMAP.md">планах</a>, без даты.</dd></div>
+  </dl>
+</section>

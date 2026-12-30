@@ -1,4 +1,5 @@
 @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Golos; src: url(/fonts/golos.woff2) format("woff2"); font-weight: 400 900; font-display: swap; } /* Archivo has no Cyrillic */
 :root {
   --wall: #e9edef; --wall-low: #d9e0e4; --desk: #cbd4d9; --desk-near: #d8dfe3; --edge: #aab6be;
   --ink: #161b20; --soft: #3d4851; --rule: #9facb5; --link: #084f48; --hover: #7d8b95; --no: #8a3a32; --no-text: #7a2f28;
@@ -19,6 +20,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { font: 400 1.0625rem/1.55 Archivo, system-ui, sans-serif; word-spacing: .07em; color: var(--ink); background: var(--grain), var(--desk-near); }
+body:lang(ru), a:lang(ru) { font-family: Golos, Archivo, system-ui, sans-serif; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: var(--link); text-underline-offset: .18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -80,7 +82,7 @@ p, dd { max-width: 64ch; text-wrap: pretty; }
 #back, .copy { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; } #back:hover, .copy:hover { text-decoration-thickness: 2px; }
 .copy { margin-top: .5rem; padding: .3rem 0; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.picks { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem 1rem; align-content: start; }
+.picks { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(min-content, 1fr)); gap: 1.1rem 1rem; align-content: start; }
 .picks button, .picks a { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; line-height: 1.25; color: var(--ink); text-decoration: none; }
 .tile { position: relative; flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 10px; background: var(--tile); }
 .tile img, .tile svg { width: 1.75rem; height: 1.75rem; } .tile path { fill: none; stroke: #dfe5e8; stroke-width: 5.5; stroke-linecap: round; }
@@ -168,7 +170,7 @@ footer a { margin-right: 1.3rem; }
 
 @media (max-width: 75rem) {
   .screens .wrap > * { grid-area: auto; } .shapes { margin-top: 2.5rem; }
-  .picker { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; } .now { grid-row: auto; min-height: 5.5rem; } .picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; } .now { grid-row: auto; min-height: 5.5rem; } .picks { grid-template-columns: repeat(4, minmax(min-content, 1fr)); }
   .intro { align-items: start; }
 }
 @media (max-width: 52rem) {
@@ -177,16 +179,22 @@ footer a { margin-right: 1.3rem; }
   .now { min-height: 0; } .big { display: none; } .small { display: inline; }
   .reach { grid-template-columns: minmax(0, 1fr); } .outside { padding-left: 1rem; }
   .top nav { order: 3; width: 100%; margin: 0; } .tools { margin-left: auto; } .group h2 { position: static; } .how > div { order: -1; }
-  .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } footer a, #back, .copy, .ways a { padding-block: .5rem; }
+  .picks { grid-template-columns: repeat(3, minmax(min-content, 1fr)); } footer a, #back, .copy, .ways a { padding-block: .5rem; }
   /* a phone is upright, so the panel is too; the page's own buttons drive it and swipes keep scrolling the page */
   .device { width: min(78vw, 22rem); }
   .glass { aspect-ratio: 1080 / 1600; } .glass iframe { width: 1080px; height: 1600px; pointer-events: none; }
   .shapes { --u: calc(88vw / 4700); flex-wrap: wrap; gap: 1.5rem 1.25rem; justify-content: flex-start; }
 }
 @media (max-width: 40rem) {
-  .picks { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); } .themes { grid-template-columns: repeat(auto-fill, minmax(4.7rem, 1fr)); gap: 1rem .75rem; }
+  .picks { font-size: 1rem; gap: 1rem .75rem; } .picks button, .picks a { gap: .6rem; } .tile { width: 2.75rem; height: 2.75rem; } .themes { grid-template-columns: repeat(auto-fill, minmax(4.7rem, 1fr)); gap: 1rem .75rem; }
   .entries { grid-template-columns: minmax(0, 1fr); }
   table, tbody, td, th { min-width: 0; } table, tbody { display: block; overflow-wrap: anywhere; } thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } tr { display: block; border-top: 1px solid var(--rule); padding-block: .8rem; } tbody th, td { display: block; width: auto; border: 0; padding: .1rem 0; }
 }
+/* French, Spanish and Russian have longer plugin names */
+@media (min-width: 75.01rem) and (max-width: 88rem) { body:is(:lang(fr), :lang(es), :lang(ru)) .picks { grid-template-columns: repeat(4, minmax(min-content, 1fr)); } }
+@media (max-width: 34rem) { .picks { grid-template-columns: repeat(2, minmax(min-content, 1fr)); } }
+@media (max-width: 24rem) { .picks { font-size: .92rem; gap: .9rem .5rem; } .picks button, .picks a { gap: .45rem; } .tile { width: 2.4rem; height: 2.4rem; } }
+@media (max-width: 21rem) { body:lang(fr) .picks { font-size: .82rem; } }
+@media (max-width: 27rem) { body:lang(ru) .gh { display: none; } body:lang(ru) nav { gap: .7rem; } body:lang(ru) nav a { font-size: clamp(.9rem, 4.4vw, 1.0625rem); } } /* longer words */
 @media (max-width: 23rem) { .top { column-gap: 0; } .top .gh { display: none; } .tools { gap: 0; } .lang summary { gap: .35rem; padding-inline: .4rem; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .glass.live iframe, .tile, .mini { transition: none; } }
