@@ -222,13 +222,13 @@ def alerts(ctx):
         if s.get("fails", 0) >= 2:
             aid = f"down:{d['id']}:{int(s.get('t', 0) // 3600)}"
             if aid not in gone:
-                return [{"id": aid, "icon": "🖥️", "accent": "#f87171", "title": f"{d['name']} isn't answering",
+                return [{"id": aid, "accent": "#f87171", "title": f"{d['name']} isn't answering",
                          "text": s.get("error", ""), "actions": [{"id": "ok", "label": "OK"}]}]
         t = (s.get("data") or {}).get("temp")
         if s.get("ok") and t and t >= 80:
             aid = f"hot:{d['id']}:{int(s.get('t', 0) // 3600)}"
             if aid not in gone:
-                return [{"id": aid, "icon": "🌡️", "accent": "#fbbf24", "title": f"{d['name']} is hot", "text": f"{t:.0f} °C",
+                return [{"id": aid, "accent": "#fbbf24", "title": f"{d['name']} is hot", "text": f"{t:.0f} °C",
                          "actions": [{"id": "ok", "label": "OK"}]}]
     return []
 

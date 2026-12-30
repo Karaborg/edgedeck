@@ -1,14 +1,14 @@
 /* Shared look for plugin screens: same colours and sizes as the panel (1rem = 1/60 of the height).
    The panel sends its theme (--cpu, --gpu, --glow1…5, --card-rgb) as soon as a plugin loads, so everything
    below follows the theme. Plugins use these pieces and add only what is their own. */
-:root { --cpu: #5eead4; --gpu: #a78bfa; --ram: #fdba74; --text: #eef1f6; --muted: rgba(238,241,246,.5);
+:root { --cpu: #5eead4; --gpu: #a78bfa; --ram: #fdba74; --text: #eef1f6; --muted: rgba(238,241,246,.68);
   --line: rgba(255,255,255,.06); --good: #4ade80; --warn: #fbbf24; --hot: #f87171;
   --glow1: 20,184,166; --glow3: 139,92,246; --card-rgb: 10,12,18;
   --accent: var(--cpu);
   --surface: rgba(255,255,255,.05);        /* a box inside the card: a faint fill, no border */
   --surface-2: rgba(255,255,255,.07);      /* pressed, or one level up */
   --r: 1.3rem; --r-lg: 1.8rem;
-  font-size: min(calc(100vh / 46), calc(100vw / 92)); }  /* a narrower frame (upright screens) scales down instead of overflowing */
+  font-size: min(calc(100vh / 46), calc(100vw / 92)); }  /* a narrower frame scales down instead of overflowing; upright ones: see the end */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: transparent; color: var(--text); overflow: hidden;
   font-family: "Inter", "Noto Sans", "Cantarell", system-ui, sans-serif; font-feature-settings: "tnum" 1;
@@ -33,7 +33,7 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--s
   border-radius: var(--r); padding: .7rem 1rem; outline: none; min-width: 0; user-select: text; -webkit-user-select: text; }
 input:focus, select:focus, textarea:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   background: rgba(255,255,255,.09); }
-input::placeholder, textarea::placeholder { color: rgba(238,241,246,.35); }
+input::placeholder, textarea::placeholder { color: rgba(238,241,246,.55); }
 select { -webkit-appearance: none; appearance: none; color-scheme: dark; padding-right: 2.2rem;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 1.15rem) 55%, calc(100% - .8rem) 55%; background-size: .35rem .35rem; background-repeat: no-repeat; }
@@ -43,7 +43,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 
 /* text */
 .muted { color: var(--muted); }
-.eyebrow { font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(238,241,246,.55); font-weight: 600; }
+.eyebrow { font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 
 /* pieces plugins can use */
@@ -70,7 +70,10 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 :root.home { --pl: 2.4rem; }
 body.ed { display: flex; flex-direction: column; gap: 1.2rem; padding: 1.4rem 2.4rem 2.6rem var(--pl); }
 .ed-top { display: flex; align-items: center; gap: 1rem; min-height: var(--ctl); flex: none; }
-.ed-top h1 { font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-right: auto; }
+.ed-top h1, .ed-title { font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-right: auto; }
+/* the title of a screen with its own layout: the same place as .ed-top's; "over" when it lies over the content */
+.ed-title { display: flex; align-items: center; min-height: var(--ctl); white-space: nowrap; }
+.ed-title.over { position: absolute; left: var(--pl); top: 1.4rem; pointer-events: none; }
 .ed-top .ed-sub { font-size: 1.05rem; color: var(--muted); }
 .ed-actions { display: flex; align-items: center; gap: .6rem; }
 .ed-main { flex: 1; min-height: 0; display: grid; gap: 2rem; }
@@ -136,3 +139,25 @@ input[type="range"].ed-range, .ed-slider input[type="range"] { -webkit-appearanc
 .ed-sheet-box > header b { flex: 1; font-size: 1.5rem; font-weight: 600; }
 @keyframes ed-fade { from { background: transparent; } }
 @keyframes ed-in { from { transform: translateX(30%); opacity: .4; } }
+
+/* a bigger touch area around a small control, without making the control itself bigger */
+.hit, .ed-icon.sm, .ed-btn.sm { position: relative; } .hit::before { content: ""; position: absolute; inset: -.6rem; }
+.ed-icon.sm::before, .ed-btn.sm::before, .ed-switch::before { content: ""; position: absolute; inset: -.4rem -.25rem; }
+
+/* ═════════ Upright screens ═════════
+   The panel's middle is taller than wide there (a 9:16 monitor, an Edge standing up), so a plugin gets bigger text and
+   one column instead of the wide layout shrunk to fit. ‹ Back and the pin sit side by side in the top left corner:
+   the top row keeps --lead free for them, and what's below it starts at --top. Shared layouts (.ed-main) stack by
+   themselves and scroll; plugins with their own grid have the same media query in their style. */
+:root { --lead: 0rem; --top: 4.6rem; }
+@media (max-aspect-ratio: 5/4) {
+  :root { font-size: min(calc(100vh / 78), calc(100vw / 50)); --pl: 1.8rem; --lead: 9rem; --top: 6.2rem; }
+  :root.home { --pl: 1.8rem; --lead: 0rem; --top: 5rem; }
+  body.ed { padding: 1rem var(--pl) 3.4rem; }
+  .ed-top, .ed-title { padding-left: var(--lead); min-height: 4.2rem; }
+  .ed-title.over { top: 1rem; }
+  body.ed .ed-main { display: flex; flex-direction: column; gap: 2.2rem; overflow-y: auto; overscroll-behavior: contain; }
+  body.ed .ed-main > * { flex: none; }
+  body.ed .ed-main .ed-scroll { overflow: visible; }
+  .ed-sheet-box { width: min(46rem, 100% - var(--lead)); }  /* clear of the panel's own back and pin buttons */
+}

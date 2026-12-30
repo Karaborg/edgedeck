@@ -34,6 +34,12 @@
   .cal small.err { color: var(--hot); }
   .addrow { display: flex; gap: .6rem; } .addrow input { flex: 1; }
   .bad { color: var(--hot); }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body.ed .ed-main { overflow: visible; }
+    body.ed .ed-main > :first-child { flex: 0 0 34rem; }
+    body.ed .ed-main > .events { flex: 1; overflow-y: auto; }
+  }
 </style>
 </head>
 <body class="ed">

@@ -6,13 +6,12 @@
 <style>
   body { position: relative; }
   [hidden] { display: none !important; }
-  h1 { position: absolute; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
   select, input[type=text] { font: inherit; font-size: 1.4rem; color: var(--text); background: var(--surface); border: 1px solid transparent;
     border-radius: 1rem; padding: .7rem 1rem; color-scheme: dark; outline: none; }
   input[type=text]:focus { border-color: rgba(255,255,255,.7); box-shadow: 0 0 1.4rem rgba(255,255,255,.15); }
 
   /* ----- connect ----- */
-  #connect { position: absolute; inset: 0; display: grid; grid-template-columns: .9fr 1.2fr; gap: 2.2rem; padding: 4.2rem 2.4rem 1.6rem 6.4rem; }
+  #connect { position: absolute; inset: 0; display: grid; grid-template-columns: .9fr 1.2fr; gap: 2.2rem; padding: 5.4rem 2.4rem 1.6rem var(--pl); }
   .ro { align-self: start; border-radius: 1.6rem; padding: 1.4rem 1.6rem; background: linear-gradient(160deg, rgba(74,222,128,.1), rgba(74,222,128,.03)); display: flex; flex-direction: column; gap: .9rem; }
   .ro > b { font-size: 1.7rem; color: var(--good); } .ro p b { color: var(--good); font-weight: 600; }
   .ro p { font-size: 1.15rem; color: var(--text); line-height: 1.4; }
@@ -25,7 +24,7 @@
   #c-go { font-size: 1.5rem; padding: .9rem; border-radius: 1.3rem; } #c-sample { font-size: 1.25rem; padding: .9rem; border-radius: 1.3rem; }
   .err { color: var(--hot); font-size: 1.25rem; min-height: 1.5rem; }
   .mode { display: flex; gap: .7rem; align-items: baseline; font-size: 1.3rem; } .mode span { color: var(--muted); font-size: 1.15rem; }
-  .mode input { width: 1.6rem; height: 1.6rem; accent-color: var(--cpu); }
+  .mode b { flex: none; } .mode input { flex: none; margin: .1rem 0 0; align-self: flex-start; width: 1.6rem; height: 1.6rem; accent-color: var(--cpu); }
   .info .pill.act { border-color: rgba(251,191,36,.5); color: var(--warn); }
   .sheet { position: absolute; z-index: 4; min-width: 22rem; max-height: calc(100% - 2.4rem); overflow: auto; padding: 1rem; border-radius: 1.4rem; background: rgba(12,14,20,.97);
     border: 1px solid transparent; box-shadow: 0 1.6rem 4rem rgba(0,0,0,.6); display: flex; flex-direction: column; gap: .6rem; }
@@ -39,10 +38,10 @@
   /* ----- diagram ----- */
   #diagram { position: absolute; inset: 0; }
   #view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-  .bar { position: absolute; top: 1.1rem; right: 1.6rem; display: flex; gap: .6rem; align-items: center; z-index: 2; }
+  .bar { position: absolute; top: 1.4rem; right: 1.6rem; min-height: var(--ctl); display: flex; gap: .6rem; align-items: center; z-index: 2; }
   .bar button { padding: .6rem 1rem; font-size: 1.2rem; }
   .bar select { font-size: 1.2rem; padding: .5rem .8rem; }
-  .info { position: absolute; left: 6.4rem; top: 1.2rem; z-index: 2; font-size: 1.1rem; color: var(--muted); display: flex; gap: 1rem; align-items: center; }
+  .info { position: absolute; left: calc(var(--pl) + 6.4rem); top: 1.4rem; min-height: var(--ctl); z-index: 2; font-size: 1.1rem; color: var(--muted); display: flex; gap: 1rem; align-items: center; }
   .info .pill { padding: .2rem .7rem; border-radius: .7rem; border: 1px solid rgba(74,222,128,.4); color: var(--good); }
   .zoom { position: absolute; right: 1.6rem; bottom: 2.2rem; display: flex; flex-direction: column; gap: .5rem; z-index: 2; }
   .zoom button { width: 3.6rem; height: 3.6rem; padding: 0; font-size: 1.8rem; border-radius: 1rem; }
@@ -68,10 +67,18 @@
   .details .rule { font-size: 1.15rem; color: var(--muted); } .details .rule b { color: var(--text); font-weight: 500; }
   .details .x { position: absolute; top: 1rem; right: 1rem; padding: .3rem .8rem; }
   .empty-note { position: absolute; left: 0; right: 0; bottom: 2.4rem; text-align: center; color: var(--muted); font-size: 1.25rem; pointer-events: none; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    #connect { grid-template-columns: 1fr; align-content: start; overflow-y: auto; padding: var(--top) var(--pl) 3.4rem; }
+    .form { overflow: visible; }
+    .bar { right: var(--pl); top: 1.6rem; }
+    .info { left: var(--pl); top: var(--top); min-height: 0; }
+    .details { left: var(--pl); right: var(--pl); top: auto; bottom: 3.4rem; width: auto; max-height: 60%; }
+  }
 </style>
 </head>
 <body>
-  <h1>AWS</h1>
+  <h1 class="ed-title over">AWS</h1>
 
   <section id="connect" hidden>
     <div class="ro">
@@ -172,7 +179,7 @@
     let maxH = 0;
     d.vpcs.forEach((v) => {
       const subs = v.subnets, lbs = d.lbs.filter((l) => l.vpc === v.id);
-      const cols = Math.max(1, Math.min(subs.length, 4)), rows = Math.ceil(subs.length / cols) || 1;
+      const cols = Math.max(1, Math.min(subs.length, innerHeight > innerWidth ? 2 : 4)), rows = Math.ceil(subs.length / cols) || 1;
       const subH = subs.map((s) => 52 + Math.max(1, s.instances.length) * (CARD_H + 10) + 6);
       const rowH = [...Array(rows)].map((_, r) => Math.max(...subH.slice(r * cols, r * cols + cols), 100));
       const lbRow = lbs.length ? 50 : 0;
@@ -217,7 +224,7 @@
       html = `<g class="net"><circle cx="${totalW / 2}" cy="50" r="30"/><text x="${totalW / 2}" y="55" text-anchor="middle">Internet</text></g>` + html;
     }
     // arrows: who can reach whom (security group inbound rules)
-    let edges = "";
+    let edges = "", labels = "";  // the lines run behind the boxes, their ports in front
     d.edges.forEach((e) => {
       const a = pos[e.from], b = pos[e.to];
       if (!a || !b) return;
@@ -225,13 +232,13 @@
       const ay = world ? a.y + 30 : a.y, by = b.y - CARD_H / 2;
       const mx = (a.x + b.x) / 2, my = (ay + by) / 2;
       const c = world ? `M${a.x},${ay} C${a.x},${my} ${b.x},${my} ${b.x},${by}` : `M${a.x},${a.y} C${a.x + 140},${a.y} ${b.x + 140},${b.y} ${b.x + CARD_W / 2},${b.y}`;
-      edges += `<g class="edge ${world ? "world" : ""}"><path d="${c}" marker-end="url(#arrow${world ? "W" : ""})"/>` +
-        `<text x="${world ? mx : Math.max(a.x, b.x) + 150}" y="${world ? my : (a.y + b.y) / 2}" text-anchor="middle">${esc(e.ports)}</text></g>`;
+      edges += `<g class="edge ${world ? "world" : ""}"><path d="${c}" marker-end="url(#arrow${world ? "W" : ""})"/></g>`;
+      labels += `<g class="edge"><text x="${world ? mx : Math.max(a.x, b.x) + 150}" y="${world ? my : (a.y + b.y) / 2}" text-anchor="middle">${esc(e.ports)}</text></g>`;
     });
     const defs = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="rgba(238,241,246,.6)"/></marker>` +
       `<marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#60a5fa"/></marker></defs>`;
     size = { w: totalW, h: top + maxH + 40 };
-    $("stage").innerHTML = defs + html + edges;
+    $("stage").innerHTML = defs + edges + html + labels;
     $("stage").querySelectorAll(".inst").forEach((g) => {
       let t = null, longed = false;
       g.addEventListener("pointerdown", (ev) => { longed = false; t = setTimeout(() => { longed = true; if (!dragged) openSheet(g.dataset.id, ev); }, 650); });
@@ -244,8 +251,9 @@
   function fit() {
     const r = $("view").getBoundingClientRect();
     if (r.width < 50) { requestAnimationFrame(fit); return; }  // not laid out yet (was hidden)
-    const k = Math.min((r.width - 40) / size.w, (r.height - 120) / size.h, 1.4);
-    view = { k, x: (r.width - size.w * k) / 2, y: 70 + (r.height - 100 - size.h * k) / 2 };
+    const tall = r.height > r.width, side = tall ? 0 : document.querySelector(".zoom").offsetWidth + 24;  // clear of the zoom buttons
+    const k = Math.min((r.width - 40 - side) / size.w, (r.height - 120) / size.h, 1.4);
+    view = { k, x: (r.width - side - size.w * k) / 2, y: 70 + (r.height - 100 - size.h * k) / 2 };
     apply();
   }
   function zoom(f, cx, cy) {

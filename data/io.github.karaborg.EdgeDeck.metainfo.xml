@@ -32,6 +32,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.24.5" date="2026-12-31">
+      <description><p>Better layouts for ordinary, ultrawide and upright monitors: bigger numbers, less empty space, and plugin screens that fit. Notifications show the icon of the app that sent them. Titles are all in the same place, and grey text is easier to read.</p></description>
+    </release>
     <release version="0.24.4" date="2026-12-30">
       <description><p>Fixed: opening Spotify while a song plays shows its lyrics beside it again, and closing Spotify goes back to the player.</p></description>
     </release>

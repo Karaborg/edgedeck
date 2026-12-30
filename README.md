@@ -21,8 +21,9 @@ display, a portable monitor, or an ordinary second monitor you want to keep stat
 the screen's shape:
 
 - **Wide strips** (Xeneon Edge, 32:9): three columns, as above; the middle one is 16:9, so a video fills it.
-- **Usual monitors** (16:9, 16:10, 4:3, 5:4): clock and the system monitor on top, media and buttons below.
-- **Upright monitors:** clock and media on top, the system monitor below with CPU, GPU and memory stacked.
+- **Ultrawide monitors** (21:9): the same three columns, taller.
+- **Usual monitors** (16:9, 16:10, 4:3, 5:4): clock and the system monitor on top; media under the clock, buttons under the system monitor.
+- **Upright monitors:** clock, media and buttons on top, the system monitor below with CPU, GPU and memory stacked.
 - **Very tall strips** (an upright Xeneon Edge): everything in one column.
 
 > EdgeDeck is a community project. It isn't made by or affiliated with Corsair.
@@ -199,7 +200,7 @@ is hiding the system's OpenRGB rules (an empty file there switches them off).
   Debian 12, Fedora, Arch Linux and openSUSE Tumbleweed (GitHub Actions, see
   [`.github/workflows/check.yml`](.github/workflows/check.yml)).
 - **By hand:** Bazzite (Fedora based) with KDE Plasma 6 on Wayland, an NVIDIA GPU and a Xeneon Edge. The other
-  screen shapes were checked in a browser at 1920×1080, 1280×1024, 1080×1920 and 600×2133.
+  screen shapes were checked in a virtual screen at 2560×1080, 1920×1080, 1280×1024, 1080×1920 and 720×2560, among others.
 - Not tried by hand yet: GNOME, AMD and Intel GPUs, X11. Reports are very welcome.
 
 ## Settings

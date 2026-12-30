@@ -30,7 +30,7 @@
   // one popup a little while after opening, to show how they look
   const opened = Date.now(), answered = new Set();
   const alerts = () => (Date.now() > (window.demoAlertAt || opened + 35000) && !answered.has("water")) ? [{ id: "water", plugin: "water",
-    plugin_name: "Water reminder", icon: "💧", accent: "#60a5fa", title: "Time for some water",
+    plugin_name: "Water reminder", accent: "#60a5fa", title: "Time for some water",
     text: "It's been 2 hours. Glasses today: 5 of 8.", actions: [{ id: "drank", label: "I drank" }, { id: "snooze", label: "In 15 min" }] }] : [];
 
   const notes = [["Firefox", "org.mozilla.firefox", "Download finished", "edgedeck-linux-x86_64.flatpak (31 MB)", 60],
@@ -48,7 +48,7 @@
     if (pid === "leagues" && (action === "league" || action === "teams")) return D.plugin[`leagues/${action}:${p.league}`] || { table: [], matches: [], teams: [] };
     if (pid === "leagues" && action === "logo") return { data: p.url };
     if (pid === "finance" && (action === "set" || action === "add_custom")) return D.plugin["finance/quotes"];
-    if (pid === "notifications") return { items: notes.map(([app, desktop, summary, body, ago], i) => ({ id: i + 1, app, desktop, icon: "", summary, body, ago })),
+    if (pid === "notifications") return { items: notes.map(([app, desktop, summary, body, ago], i) => ({ id: i + 1, app, desktop, pic: desktop + ".desktop", icon: "", summary, body, ago })),
                                           mode: "listening", error: null, nobody_shows: false, settings: { popups: true, muted: [], server: false } };
     if (action === "alert") { answered.add(String(p.alert)); return {}; }  // a popup was answered: don't show it again
     if (pid === "water" && water) {

@@ -695,7 +695,7 @@ function renderExtra() {
     if (extra.shownId !== d.id + (d.loading ? "l" : "")) { list.scrollTop = 0; extra.shownId = d.id + (d.loading ? "l" : ""); }
   } else if (k === "chat") {
     const d = extra.site, near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-    set("x-head", d.replay ? "Kick · Chat replay" : `Kick · Live chat${d.viewers ? " · 👁 " + Number(d.viewers).toLocaleString(LOCALE()) : ""}`);
+    set("x-head", d.replay ? "Kick · Chat replay" : `Kick · Live chat${d.viewers ? " · " + Number(d.viewers).toLocaleString(LOCALE()) + " watching" : ""}`);
     set("x-title", d.title || "");
     list.innerHTML = d.items.length ? d.items.map((m) => `<div class="x-m"><b style="color:${okColor(m.c) || "var(--cpu)"}">${esc(m.u)}</b>${kickText(m.t)}</div>`).join("")
       : `<div class="muted">Waiting for messages…</div>`;
@@ -759,17 +759,18 @@ async function updateLyrics() {
 }
 
 /* ───────── popups as banners (see style.css): slide down, swipe up to close ───────── */
-function placeBanners() {  // over the top of the middle panel on a wide strip, else across the top of the screen
+function placeBanners() {  // over the top of the big card (the middle one on a strip), whatever the screen's shape
   // A little below the panel's top edge, not on it: a banner lined up with the edge looks stuck to it.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10, pad = 1.4 * rem;
-  let left = pad, width = innerWidth - 2 * pad, top = 2.2 * rem;
-  const wide = !matchMedia("(max-aspect-ratio: 13/5)").matches, aside = wide && !!siteOpen && !peek;
-  // A website (a video) over the middle covers anything drawn there: then over the card on the right instead.
+  const aside = !!siteOpen && !peek;
+  // A website (a video) over that card covers anything drawn there: then over the music and buttons instead.
   document.documentElement.classList.toggle("bn-aside", aside);
-  if (wide) {
-    const r = (aside ? document.querySelector(".side") : $("cpager")).getBoundingClientRect(), p = aside ? 0.8 * rem : pad;
-    left = r.left + p; width = r.width - 2 * p; top = r.top + (aside ? 1.2 : 2.6) * rem;
-  }
+  // (on usual monitors the music and the buttons aren't in one column, .side has no box of its own: over the music)
+  let r = (aside ? document.querySelector(".side") : $("cpager")).getBoundingClientRect();
+  if (!r.width) r = $("pager").getBoundingClientRect();
+  const p = aside ? 0.8 * rem : pad;
+  let left = r.left + p, width = r.width - 2 * p;
+  const top = r.top + (aside ? 1.2 : 2.6) * rem;
   const max = 96 * rem;
   if (width > max) { left += (width - max) / 2; width = max; }
   const st = document.documentElement.style;
@@ -960,6 +961,18 @@ $("power-close").onclick = () => {
 
 /* ───────── popups from plugins ───────── */
 let notifyNow = null, answeredAt = 0;
+// The app that sent it (a desktop notification), else the plugin's own emoji, else the plugin's icon
+function drawAlertIcon(box, a) {
+  const p = PLUGINS.find((x) => x.id === a.plugin), own = p ? pluginIcon(p) : "";
+  if (a.app_icon) {
+    const im = document.createElement("img");
+    im.alt = ""; im.dataset.miss = "remove";
+    if (p && p.icon) im.dataset.else = `/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}`;
+    im.src = iconUrl((/\.desktop$/.test(a.app_icon) ? "desktop:" : "icon:") + a.app_icon);
+    box.replaceChildren(im);
+  } else if (a.icon) box.textContent = a.icon;
+  else box.innerHTML = own;
+}
 async function pollAlerts() {
   let list = [];
   const asked = Date.now();
@@ -976,7 +989,7 @@ async function pollAlerts() {
   clearTimeout(asideT);
   if (siteOpen) asideT = setTimeout(() => { if (siteOpen) { asideQuiet = key; hideBanner(box); } }, ASIDE_MS);
   box.querySelector(".alert-box").style.setProperty("--accent-n", a.accent || "#60a5fa");
-  $("notify-icon").textContent = a.icon || "🔔";
+  drawAlertIcon($("notify-icon"), a);
   $("notify-from").textContent = a.plugin_name || "";
   $("notify-title").textContent = a.title || "";
   $("notify-msg").textContent = a.text || "";

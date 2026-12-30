@@ -60,6 +60,10 @@ def main():
                        stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
     check("repeating calendar events", r.returncode == 0, r.stdout[-3000:])
 
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "test_notifications.py")], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
+    check("notifications show the sender's icon", r.returncode == 0, r.stdout[-3000:])
+
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "test_security.py")], stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
     check("what SECURITY.md promises", r.returncode == 0, r.stdout[-3000:])

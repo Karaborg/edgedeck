@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.6rem; padding: 1.6rem 2.6rem 2.6rem 6.4rem; }
-  h1 { grid-column: 1 / -1; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-left: -3.8rem; }
+  body { display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: auto 1fr; gap: 1.2rem 2.6rem; padding: 1.4rem 2.6rem 2.6rem var(--pl); }
+  .ed-title { grid-column: 1 / -1; }
   .glass { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; min-height: 0; }
   .glass svg { height: 60%; max-height: 22rem; }
   .count { font-size: 3.4rem; font-weight: 300; } .count small { font-size: 1.6rem; color: var(--muted); }
@@ -21,10 +21,15 @@
   input[type=time] { font: inherit; font-size: 1.4rem; color: var(--text); background: var(--surface); border: 1px solid transparent; border-radius: 1rem; padding: .5rem .8rem; color-scheme: dark; }
   .toggle { display: flex; align-items: center; gap: .8rem; font-size: 1.4rem; }
   .toggle input { width: 2rem; height: 2rem; accent-color: #60a5fa; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 4.2rem minmax(0, 1fr) auto; padding: 1rem var(--pl) 4rem; }
+    .side { padding: 0 1rem; }
+  }
 </style>
 </head>
 <body>
-  <h1>Water reminder</h1>
+  <h1 class="ed-title">Water reminder</h1>
   <div class="glass">
     <svg viewBox="0 0 100 120">
       <defs><clipPath id="cup"><path d="M18 10h64l-8 100H26z"/></clipPath></defs>

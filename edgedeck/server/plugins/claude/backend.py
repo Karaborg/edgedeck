@@ -259,15 +259,15 @@ def alerts(ctx):
         for p in _pending.values():
             if _live(p) and not p.get("closed"):
                 s = _sessions.get(p["session"], {})
-                out.append({"id": "perm:" + p["id"], "icon": "✳️", "accent": "#f0886a",
+                out.append({"id": "perm:" + p["id"], "accent": "#f0886a",
                             "title": f"Claude wants to use {p['tool']}" + (f" in {s['project']}" if s.get("project") else ""),
                             "text": p["what"], "actions": [{"id": "deny", "label": "Deny"}, {"id": "allow", "label": "Allow"}]})
         for sid, s in _sessions.items():
             if c["popup_waiting"] and s.get("state") == "waiting" and not s.get("waiting_seen") and now - s.get("waiting_at", 0) < 600:
-                out.append({"id": "wait:" + sid, "icon": "✳️", "accent": "#f0886a", "title": f"Claude is waiting for you in {s.get('project', 'a session')}",
+                out.append({"id": "wait:" + sid, "accent": "#f0886a", "title": f"Claude is waiting for you in {s.get('project', 'a session')}",
                             "text": s.get("note") or "", "actions": [{"id": "ok", "label": "OK"}]})
             if c["popup_done"] and s.get("state") == "done" and not s.get("done_seen") and now - s.get("done_at", 0) < 600:
-                out.append({"id": "done:" + sid, "icon": "✅", "accent": "#4ade80", "title": f"Claude finished in {s.get('project', 'a session')}",
+                out.append({"id": "done:" + sid, "accent": "#4ade80", "title": f"Claude finished in {s.get('project', 'a session')}",
                             "text": s.get("reply") or "", "actions": [{"id": "ok", "label": "OK"}]})
     return out[:1]
 

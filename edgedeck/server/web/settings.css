@@ -1,6 +1,6 @@
 :root {
   --bg: #0b0d12; --card: #12151c; --card2: #181c25; --line: rgba(255,255,255,.08);
-  --text: #eef1f6; --muted: rgba(238,241,246,.55); --accent: #5eead4; --danger: #f87171;
+  --text: #eef1f6; --muted: rgba(238,241,246,.68); --accent: #5eead4; --danger: #f87171;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -127,3 +127,5 @@ label.grow { display: flex; gap: 10px; align-items: center; }
 #import-commands { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 60px; display: grid; gap: 10px; }
 #import-commands b { font-weight: 600; }
 #import-commands pre { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: #0e1117; border: 1px solid var(--line); font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 560px) { header { padding: 12px 16px; } main { padding: 16px 16px 48px; } .head-actions { gap: 6px; } .head-actions button { padding: 7px 10px; } .brand small, .logo { display: none; } }
+.head-actions button { white-space: nowrap; }

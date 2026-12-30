@@ -71,11 +71,12 @@ open. Swiping it up counts as ✕:
 
 ```python
 def alerts(ctx):
-    return [{"id": "drink", "icon": "💧", "accent": "#60a5fa", "title": "Time for some water",
+    return [{"id": "drink", "accent": "#60a5fa", "title": "Time for some water",
              "text": "Glasses today: 3 of 8", "actions": [{"id": "drank", "label": "I drank"}]}]
 ```
 
-Pressing a button calls `handle("alert", {"alert": "<id>", "action": "<button id>"}, ctx)`; the ✕ sends
+The popup shows your plugin's icon; add `"icon": "💧"` to show an emoji instead. Pressing a button calls
+`handle("alert", {"alert": "<id>", "action": "<button id>"}, ctx)`; the ✕ sends
 the action `"close"`. Stop returning the alert once it's handled. See `plugins/water/` and `plugins/reminders/`.
 
 ### Saving data

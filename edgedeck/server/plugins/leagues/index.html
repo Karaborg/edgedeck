@@ -64,6 +64,17 @@
   .tgrid button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tgrid button.on { border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .hint { color: var(--muted); font-size: 1.05rem; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body { padding: 1rem var(--pl) 3.4rem; }
+    header { min-height: 4.2rem; padding-left: var(--lead); }
+    header .when { display: none; } header #edit { margin-left: auto; }
+    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.2fr); }
+    main > .col:nth-child(3) { order: -1; } main > .col:nth-child(2) { order: 0; } main > .col:nth-child(1) { order: 1; }
+    #mine { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: .8rem; max-height: 24rem; }
+    #mine .empty { grid-column: 1 / -1; }
+    #setup { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>

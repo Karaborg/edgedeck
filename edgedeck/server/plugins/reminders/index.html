@@ -16,6 +16,10 @@
   [hidden] { display: none !important; }
   .item .left { font-size: 1.6rem; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
   .item.due { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    .quick button { height: 4.8rem; }
+  }
 </style>
 </head>
 <body class="ed">

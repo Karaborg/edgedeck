@@ -33,7 +33,7 @@
   .key .txt { display: flex; flex-direction: column; align-items: center; gap: .15rem; max-width: 100%; }
   .key .lb { font-size: clamp(.9rem, calc(var(--ks) * .095), 1.45rem); font-weight: 600; letter-spacing: .01em; text-align: center; max-width: 100%;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f4f6fa; }
-  .key .sub { font-size: clamp(.7rem, calc(var(--ks) * .066), 1rem); color: rgba(238,241,246,.42); max-width: 100%;
+  .key .sub { font-size: clamp(.7rem, calc(var(--ks) * .066), 1rem); color: rgba(238,241,246,.64); max-width: 100%;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .02em; }
   .key:active, .key.hit { transform: scale(.95); background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
   .key:active::before, .key.hit::before { opacity: 1; }
@@ -63,7 +63,7 @@
   [hidden] { display: none !important; }
   /* ---------- the editor ---------- */
   .sheet { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 22rem 1fr; gap: 1.6rem;
-    padding: 1.4rem 2rem 1.4rem 6.4rem; background: rgba(8,10,16,.94); backdrop-filter: blur(10px); }
+    padding: 1.4rem 2rem 1.4rem 6.4rem; background: rgb(8,10,16); }
   body.home .sheet { padding-left: 2rem; }
   .side { display: flex; flex-direction: column; gap: .9rem; min-height: 0; }
   .side .key { flex: none; height: 12rem; --ks: 12rem; animation: none !important; }
@@ -104,6 +104,15 @@
   .sheet button { font-size: 1.3rem; }
   .sheet .ic { font-size: 1.5rem; }
   .pg input.tx { font-size: 1rem; padding: .3rem .7rem; width: 9rem; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body { padding: 1rem var(--pl) 3.4rem; }
+    .top { min-height: 4.2rem; padding-left: var(--lead); }
+    .sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: 28rem minmax(0, 1fr); padding: var(--top) 1.8rem 3.4rem; }
+    .side { display: grid; grid-template-columns: 12rem minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); gap: .9rem 1.4rem; }
+    .side .key { grid-row: 1 / 4; }
+    .side .emojis { grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); }
+  }
 </style>
 </head>
 <body>
@@ -263,7 +272,7 @@
   /* ---------- editor ---------- */
   function openEditor(i) {
     edIndex = i;
-    const src = i >= 0 ? data.pages[page].buttons[i] : { id: "b" + Date.now().toString(36), label: "", icon: "⚡", color: COLORS[(data.pages[page].buttons.length * 3) % COLORS.length], steps: [] };
+    const src = i >= 0 ? data.pages[page].buttons[i] : { id: "b" + Date.now().toString(36), label: "", icon: "i:zap", color: COLORS[(data.pages[page].buttons.length * 3) % COLORS.length], steps: [] };
     ed = JSON.parse(JSON.stringify(src));
     $("label").value = ed.label;
     $("del").hidden = i < 0; $("left").hidden = $("right").hidden = i < 0;

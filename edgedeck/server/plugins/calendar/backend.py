@@ -309,7 +309,7 @@ def alerts(ctx):
             mins = round((e["start"] - now) / 60)
             when = "now" if mins <= 0 else f"in {mins} min"
             cal = conf["calendars"][e["cal"]] if e["cal"] < len(conf["calendars"]) else {}
-            return [{"id": e["uid"], "icon": "📅", "accent": cal.get("color", "#60a5fa"), "title": e["title"],
+            return [{"id": e["uid"], "accent": cal.get("color", "#60a5fa"), "title": e["title"],
                      "text": f"Starts {when} · {time.strftime('%H:%M', time.localtime(e['start']))}" + (f" · {e['location']}" if e["location"] else ""),
                      "actions": [{"id": "ok", "label": "OK"}]}]
     return []

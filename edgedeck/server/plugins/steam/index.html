@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="/plugin-sdk.css">
 <style>
-  body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.6rem 0 2.4rem; }
-  h1 { text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-  .top { display: flex; align-items: center; gap: 1.2rem; padding: 0 2.6rem 0 6.4rem; min-height: 2.6rem; }
-  .top .now { font-size: 1.3rem; color: var(--good); } .top .count { font-size: 1.15rem; color: var(--muted); }
+  body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.4rem 0 2.4rem; }
+  .top { display: flex; align-items: center; gap: 1.2rem; padding: 0 2.6rem 0 var(--pl); min-height: var(--ctl); }
+  .top .ed-title { margin-right: 0; }
+  .top .now { font-size: 1.3rem; color: var(--good); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .top .count { font-size: 1.15rem; color: var(--muted); }
   .seg { margin-left: auto; display: flex; padding: .3rem; border-radius: 1.2rem; background: var(--surface); border: 1px solid transparent; }
   .seg button { border: 0; background: transparent; font-size: 1.25rem; padding: .55rem 1.3rem; border-radius: .9rem; color: var(--muted); }
   .seg button.on { background: rgba(255,255,255,.12); color: var(--text); font-weight: 600; }
-  .row { flex: 1; min-height: 0; display: flex; gap: 1.4rem; overflow-x: auto; overflow-y: hidden; padding: .4rem 4rem .6rem 4rem;
-    scroll-snap-type: x mandatory; scroll-padding: 0 4rem; scrollbar-width: none; overscroll-behavior-x: contain;
+  .row { flex: 1; min-height: 0; display: flex; gap: 1.4rem; overflow-x: auto; overflow-y: hidden; padding: .4rem 4rem .6rem var(--pl);
+    scroll-snap-type: x mandatory; scroll-padding: 0 4rem 0 var(--pl); scrollbar-width: none; overscroll-behavior-x: contain;
     --fl: 0rem; --fr: 0rem;  /* soft fade at an edge when there's more to scroll that way */
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
             mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
@@ -52,11 +52,24 @@
   .kb button.wide { max-width: 9rem; text-transform: none; font-size: 1.2rem; }
   .kb button.space { max-width: 26rem; flex: 4; text-transform: none; font-size: 1.2rem; color: var(--muted); }
   .kb button.done { background: rgba(255,255,255,.14); font-weight: 600; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body { padding: 1rem 0 3.4rem; }
+    .top .ed-title { flex: 1 0 100%; }
+    .top { flex-wrap: wrap; padding: 0 var(--pl); gap: 1rem; }
+    .search { flex: 1; } .seg { margin-left: 0; }
+    /* covers in rows that scroll down, instead of one long row that would make each cover as tall as the screen */
+    .row, .row.more-l, .row.more-r { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 1.2rem;
+    overflow: hidden auto; padding: .4rem var(--pl) .6rem; scroll-snap-type: none; -webkit-mask-image: none; mask-image: none; }
+    .row .empty { grid-column: 1 / -1; padding: 0; }
+    .game { width: 100%; height: auto; } .game small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .game .shade { padding-top: 5rem; background: linear-gradient(transparent, rgba(0,0,0,.9) 55%); }
+    .kb { padding: 0 var(--pl); }
+  }
 </style>
 </head>
 <body>
-  <h1>Steam</h1>
-  <div class="top"><span class="now" id="now"></span><span class="count" id="count"></span>
+  <div class="top"><h1 class="ed-title">Steam</h1><span class="now" id="now"></span><span class="count" id="count"></span>
     <label class="search" id="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
       <input id="q" placeholder="Search games" autocomplete="off" spellcheck="false"><button class="clear" id="clear" hidden aria-label="Clear">✕</button></label>
     <div class="seg"><button data-s="recent" class="on">Recently played</button><button data-s="most">Most played</button></div></div>
@@ -168,7 +181,7 @@
   $("clear").onclick = (e) => { e.preventDefault(); setQuery(""); };
   // after 30 s without a touch, glide back to the start
   let idleT = null;
-  const nudge = () => { clearTimeout(idleT); idleT = setTimeout(() => { $("row").scrollTo({ left: 0, behavior: "smooth" }); if (!query) showKb(false); }, 30000); };
+  const nudge = () => { clearTimeout(idleT); idleT = setTimeout(() => { $("row").scrollTo({ left: 0, top: 0, behavior: "smooth" }); if (!query) showKb(false); }, 30000); };
   ["pointerdown", "scroll"].forEach((n) => $("row").addEventListener(n, nudge, { passive: true }));
   $("kb").addEventListener("pointerdown", nudge, { passive: true });
   function edges() {

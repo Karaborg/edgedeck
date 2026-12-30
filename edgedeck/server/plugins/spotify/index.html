@@ -22,7 +22,7 @@
   .ctl .pp { width: 5rem; height: 5rem; background: #fff; color: #000; } .ctl .pp svg { width: 2.2rem; height: 2.2rem; }
   .ctl .on { color: var(--sp); }
   .vol { display: flex; align-items: center; gap: .8rem; font-size: 1rem; color: var(--muted); }
-  .dev { font-size: 1rem; color: var(--sp); background: transparent; border: 0; padding: .2rem 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev { font-size: 1rem; color: var(--sp); background: transparent; border: 0; padding: .2rem 0; min-height: 3rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   input[type=range] { flex: 1; height: 2.4rem; -webkit-appearance: none; appearance: none; background: transparent; }
   input[type=range]::-webkit-slider-runnable-track { height: .6rem; border-radius: 1rem; background: rgba(255,255,255,.14); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.8rem; height: 1.8rem; margin-top: -.6rem; border-radius: 50%; background: #fff; }
@@ -72,6 +72,14 @@
   .setup .go { display: flex; flex-direction: column; gap: 1rem; }
   .setup .go button { align-self: flex-start; font-size: 1.3rem; padding: 1rem 2rem; }
   .setup .sp { background: var(--sp); color: #000; border: 0; font-weight: 700; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1.8rem; padding: var(--top) var(--pl) 3.4rem; }
+    .now { display: grid; grid-template-columns: 17rem minmax(0, 1fr); column-gap: 2rem; row-gap: .7rem; align-content: center; }
+    .now > * { grid-column: 2; min-width: 0; } .now > .art { grid-column: 1; grid-row: 1 / span 9; width: 17rem; }
+    .tabs { flex-wrap: wrap; } .tabs .q { flex: 1 0 100%; }
+    .setup { grid-template-columns: 1fr; align-content: center; grid-row: 1 / -1; }
+  }
 </style>
 </head>
 <body>
@@ -184,8 +192,12 @@
     } catch (e) { $("pane").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   };
 
+  const DEV = { Computer: '<rect x="4" y="5" width="16" height="11" rx="1.6"/><path d="M2 19.5h20"/>', Smartphone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+    Tablet: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.2"/><path d="M11 18.5h2"/>', TV: '<rect x="2.5" y="4.5" width="19" height="12.5" rx="1.8"/><path d="M8 20.5h8"/>',
+    Speaker: '<rect x="6" y="2.5" width="12" height="19" rx="2.2"/><circle cx="12" cy="14.5" r="3.2"/><path d="M12 7h.01"/>' };
+  const devIcon = (t) => `<svg viewBox="0 0 24 24" width="60%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${DEV[t] || DEV.Speaker}</svg>`;
   function drawDevices(d) {
-    $("pane").innerHTML = `<div class="sec">Play on</div>` + (d.devices.map((x) => `<button class="tr" data-dev="${esc(x.id)}"><span class="n">${x.active ? "▶" : ""}</span><span class="c" style="display:grid;place-items:center;font-size:1.4rem">${{ Computer: "💻", Smartphone: "📱", Speaker: "🔊", TV: "📺" }[x.type] || "🎵"}</span><span><b>${esc(x.name)}</b><small>${esc(x.type)}</small></span></button>`).join("") ||
+    $("pane").innerHTML = `<div class="sec">Play on</div>` + (d.devices.map((x) => `<button class="tr" data-dev="${esc(x.id)}"><span class="n">${x.active ? "▶" : ""}</span><span class="c" style="display:grid;place-items:center">${devIcon(x.type)}</span><span><b>${esc(x.name)}</b><small>${esc(x.type)}</small></span></button>`).join("") ||
       `<div class="empty">No Spotify open anywhere. Start it on this computer, or open it on your phone or a speaker.</div>`) +
       `<button class="chip more" id="launch">Start Spotify on this computer</button>`;
     $("pane").querySelectorAll("[data-dev]").forEach((b) => b.onclick = () => ctl("transfer", b.dataset.dev));

@@ -24,12 +24,12 @@ def shot(name, steps=(), theme=None, wait=4, settle=2.5, **kw):
             "steps": [[0.3, FILL]] + [list(s) for s in steps], **kw}
 
 
-NOTIFY = {"id": "n1", "plugin": "notifications", "plugin_name": "Notifications", "icon": "🔔", "accent": "#a5b4fc",
+NOTIFY = {"id": "n1", "plugin": "notifications", "plugin_name": "Notifications", "app_icon": "steam.desktop", "accent": "#a5b4fc",
           "title": "Update complete", "text": "Steam · Your library is up to date", "actions": [{"id": "ok", "label": "OK"}]}
-CLAUDE = {"id": "perm:p1", "plugin": "claude", "plugin_name": "Claude Code", "icon": "✳️", "accent": "#f0886a",
+CLAUDE = {"id": "perm:p1", "plugin": "claude", "plugin_name": "Claude Code", "accent": "#f0886a",
           "title": "Claude wants to use Bash in weather-app", "text": "npm install chart.js",
           "actions": [{"id": "deny", "label": "Deny"}, {"id": "allow", "label": "Allow"}]}
-WATER = {"id": "water", "plugin": "water", "plugin_name": "Water reminder", "icon": "💧", "accent": "#60a5fa", "title": "Time for some water",
+WATER = {"id": "water", "plugin": "water", "plugin_name": "Water reminder", "accent": "#60a5fa", "title": "Time for some water",
          "text": "It's been 2 hours. Glasses today: 5 of 8.", "actions": [{"id": "drank", "label": "I drank"}, {"id": "snooze", "label": "In 15 min"}]}
 popup = lambda a: f"window.DEMO_ALERTS = [{json.dumps(a)}]; pollAlerts();"
 

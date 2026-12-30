@@ -216,8 +216,7 @@ def alerts(ctx):
         g = _safe(team_games, t["league"], t["id"])
         m = (g or {}).get("live")
         if m and not seen.get(str(m["id"])):
-            out.append({"id": str(m["id"]), "icon": "⚽" if LEAGUES[t["league"]][1].startswith("soccer") else "🏆",
-                        "accent": "#60a5fa", "title": f"{m['home']['name']} – {m['away']['name']} has started",
+            out.append({"id": str(m["id"]), "accent": "#60a5fa", "title": f"{m['home']['name']} – {m['away']['name']} has started",
                         "text": LEAGUES[t["league"]][0] + (f" · {m['venue']}" if m.get("venue") else ""),
                         "actions": [{"id": "open", "label": "OK"}]})
     return out[:1]

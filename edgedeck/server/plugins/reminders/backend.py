@@ -102,11 +102,11 @@ def alerts(ctx):
             continue
         if r["due"] <= now:
             when = "Countdown finished" if r["kind"] == "timer" else f"It's {r.get('time', '')}"
-            due.append({"id": r["id"], "icon": "⏰", "accent": "#fdba74", "title": r["text"] or "Reminder", "text": when,
+            due.append({"id": r["id"], "accent": "#fdba74", "title": r["text"] or "Reminder", "text": when,
                         "actions": [{"id": "done", "label": "Done"}, {"id": "snooze", "label": "In 5 min"}]})
         elif _early_due(r, now):
             at = time.strftime("%H:%M", time.localtime(r["due"]))
-            early.append({"id": r["id"] + ":early", "icon": "⏳", "accent": "#fdba74", "title": r["text"] or "Reminder",
+            early.append({"id": r["id"] + ":early", "accent": "#fdba74", "title": r["text"] or "Reminder",
                           "text": f"In {_in(r['due'] - now)} · at {at}", "actions": [{"id": "ok", "label": "OK"}]})
     return (due + early)[:1]  # a reminder that's due goes before a warning
 

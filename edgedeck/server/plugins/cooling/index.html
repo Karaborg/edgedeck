@@ -24,6 +24,10 @@
   .tools { display: flex; gap: .5rem; flex-wrap: nowrap; }
   .tools .ed-btn { padding: 0 .8rem; }
   .link { display: flex; gap: .6rem; } .link input { flex: 1; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    .groups { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body class="ed">
@@ -132,7 +136,7 @@
     }
     // a picture or video on its way: say where it is
     const j = st.job || {};
-    $("job").textContent = j.state === "working" ? "⏳ " + j.msg : j.state === "error" ? "⚠ " + j.msg : "";
+    $("job").textContent = j.state === "working" ? j.msg : j.state === "error" ? "⚠ " + j.msg : "";
     if (document.activeElement !== $("lcd-bright")) $("lcd-bright").value = sc.brightness ?? 80;
     $("lbv").textContent = $("lcd-bright").value + "%";
   }

@@ -33,6 +33,7 @@
   .src .eye { width: 2.8rem; height: 2.4rem; padding: 0; display: grid; place-items: center; background: transparent; border-color: transparent; color: var(--o-text); }
   .src.hid .eye { color: var(--o-dim); }
   svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .src .eye, .ch .mute { position: relative; } .src .eye::before, .ch .mute::before { content: ""; position: absolute; inset: -.5rem -.6rem; }
   .src .eye svg { width: 1.7rem; height: 1.7rem; }
   /* audio mixer: one strip per source, like OBS's horizontal mixer */
   .mix { padding: .3rem 0; }
@@ -49,7 +50,7 @@
   .ch.muted .mute { color: #e5534b; }
   /* controls */
   .ctl { padding: .7rem; display: flex; flex-direction: column; gap: .55rem; }
-  .ctl button { position: relative; overflow: hidden; padding: .8rem .6rem; font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
+  .ctl button { flex: none; position: relative; overflow: hidden; padding: .8rem .6rem; font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
   .ctl button.on { background: var(--o-btn-on); border-color: var(--o-btn-on); color: #fff; }
   .ctl #rec.on { background: #c9423c; border-color: #c9423c; }
   .ctl .row { display: flex; gap: .55rem; } .ctl .row #rec { flex: 1; } .ctl .row #pause { width: 3.6rem; padding: 0; }
@@ -70,6 +71,18 @@
   .off-ic img { width: 5rem; height: 5rem; opacity: .9; }
   .off p { color: var(--o-dim); font-size: 1.35rem; max-width: 50rem; line-height: 1.45; }
   .off button { font-size: 1.4rem; padding: .9rem 2.4rem; background: var(--o-btn-on); border-color: var(--o-btn-on); color: #fff; font-weight: 700; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    body { grid-template-rows: auto minmax(0, 1fr) auto; padding: var(--top) var(--pl) 3.4rem; }
+    .preview { aspect-ratio: 16 / 9; }
+    .docks { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr); }
+  }
+  /* about as wide as tall (the middle of a 21:9 screen): the docks in one row, so the preview leaves them room */
+  @media (max-aspect-ratio: 5/4) and (min-aspect-ratio: 1/1) {
+    body { grid-template-rows: minmax(0, 1fr) 36% auto; }
+    .preview { aspect-ratio: auto; }
+    .docks { grid-template-columns: 1fr 1.15fr 1.7fr 1fr; grid-template-rows: none; }
+  }
 </style>
 </head>
 <body>

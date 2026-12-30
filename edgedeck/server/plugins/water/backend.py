@@ -53,7 +53,7 @@ def alerts(ctx):
         return []
     hours = st["settings"]["interval"] / 60
     since = f"{hours:g} hour{'s' if hours != 1 else ''}" if hours >= 1 else f"{st['settings']['interval']} minutes"
-    return [{"id": "drink", "icon": "💧", "accent": "#60a5fa", "title": "Time for some water",
+    return [{"id": "drink", "accent": "#60a5fa", "title": "Time for some water",
              "text": f"It's been {since}. Glasses today: {st['glasses']} of {st['settings']['goal']}.",
              "actions": [{"id": "drank", "label": "I drank"}, {"id": "snooze", "label": "In 15 min"}]}]
 

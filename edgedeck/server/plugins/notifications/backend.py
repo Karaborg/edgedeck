@@ -8,6 +8,7 @@ import re
 import threading
 import time
 
+import apps  # the service's own list of installed apps and their icons (server/apps.py)
 import store  # the service's own safe file saving (server/store.py)
 
 try:
@@ -52,6 +53,7 @@ def _clean(t):
 
 def _add(app, icon, summary, body, hints, replaces=0):
     desk = hints.get("desktop-entry") if isinstance(hints, dict) else None
+    desk = desk if isinstance(desk, str) else None  # (an app can put anything there)
     if not app and desk:
         app = desk
     if not summary and not body:
@@ -65,6 +67,40 @@ def _add(app, icon, summary, body, hints, replaces=0):
                           "summary": _clean(summary)[:200], "body": _clean(body)[:400], "t": time.time()})
         del _items[60:]
     return nid
+
+
+# ---------- the icon of the app that sent it ----------
+_pics = {}
+
+
+def _find_pic(app, icon, desktop):
+    """What the panel can draw for a sender: a desktop file with an icon ("steam.desktop"), a themed icon's
+    name, or "" when there's neither. Never the path or picture an app sends."""
+    files = apps.desktop_files()
+
+    def shows(did):
+        e = apps.parse_desktop(files[did]) if did in files else None
+        return bool(e and apps.find_icon(e.get("Icon")))
+
+    did = re.sub(r"\.desktop$", "", desktop) + ".desktop"
+    if desktop and shows(did):
+        return did
+    for a in apps.installed_apps():  # many apps only send their name
+        if a["name"].lower() == app.lower() and shows(a["desktop"]):
+            return a["desktop"]
+    return icon if re.fullmatch(r"[A-Za-z0-9._-]{1,100}", icon) and apps.find_icon(icon) else ""
+
+
+def _pic(x):
+    key = (x["app"], x["icon"], x["desktop"])
+    if key not in _pics:
+        if len(_pics) > 200:
+            _pics.clear()
+        try:
+            _pics[key] = _find_pic(*key)
+        except Exception:
+            _pics[key] = ""
+    return _pics[key]
 
 
 # ---------- listening (another app shows them) ----------
@@ -191,6 +227,8 @@ def overview(ctx):
     c = _conf(ctx)
     with _lock:
         items = [dict(x, ago=round(time.time() - x["t"])) for x in _items]
+    for x in items:
+        x["pic"] = _pic(x)
     nobody = Gio is not None and _state["mode"] == "listening" and not _someone_shows()
     return {"items": items, "mode": _state["mode"], "error": _state["error"], "settings": c, "nobody_shows": nobody}
 
@@ -207,7 +245,7 @@ def alerts(ctx):
                 continue
             if x["app"] in c["muted"]:
                 continue
-            return [{"id": str(x["id"]), "icon": "🔔", "accent": "#a5b4fc", "title": x["summary"] or x["app"],
+            return [{"id": str(x["id"]), "app_icon": _pic(x), "accent": "#a5b4fc", "title": x["summary"] or x["app"],
                      "text": (x["app"] + " · " if x["summary"] else "") + x["body"], "actions": [{"id": "ok", "label": "OK"}]}]
     return []
 

@@ -6,9 +6,8 @@
 <style>
   [hidden] { display: none !important; }
   body { position: relative; }
-  h1 { position: absolute; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); font-weight: 600; pointer-events: none; }
-  #addbtn { position: absolute; top: 1.1rem; right: 1.6rem; padding: .6rem 1.2rem; font-size: 1.2rem; z-index: 2; }
-  #grid { position: absolute; inset: 0; padding: 4.6rem 2.4rem 2.6rem 6.4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); grid-auto-rows: min-content; gap: 1.2rem; overflow: auto; scrollbar-width: none; }
+  #addbtn { position: absolute; top: 1.4rem; right: 2.4rem; min-height: var(--ctl); padding: .6rem 1.2rem; font-size: 1.2rem; z-index: 2; }
+  #grid { position: absolute; inset: 0; padding: 5.4rem 2.4rem 2.6rem var(--pl); display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); grid-auto-rows: min-content; gap: 1.2rem; overflow: auto; scrollbar-width: none; }
   .dev { position: relative; padding: 1.3rem 1.5rem; border-radius: 1.6rem; background: var(--surface); border: 1px solid transparent; display: flex; flex-direction: column; gap: .9rem; }
   .dev.down { border-color: rgba(248,113,113,.5); }
   .top { display: flex; align-items: center; gap: .8rem; }
@@ -29,7 +28,7 @@
   .empty.big { grid-column: 1 / -1; align-self: center; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 1.2rem; text-align: center; max-width: 52rem; margin-top: 6rem; }
   .empty.big img { width: 6rem; height: 6rem; opacity: .85; padding: 1.4rem; border-radius: 50%; box-sizing: content-box; background: radial-gradient(circle, rgba(var(--glow1),.18), transparent 70%); }
   /* add form */
-  #add { position: absolute; inset: 0; z-index: 3; background: rgba(8,10,14,.92); display: flex; justify-content: center; align-items: center; }
+  #add { position: absolute; inset: 0; z-index: 3; background: rgb(11,13,19); display: flex; justify-content: center; align-items: center; }
   .form { width: 62rem; max-width: 92%; display: flex; flex-direction: column; gap: .9rem; }
   .form .row { display: flex; gap: .8rem; } .form .row > * { flex: 1; min-width: 0; }
   input, select { font: inherit; font-size: 1.35rem; color: var(--text); background: var(--surface); border: 1px solid transparent; border-radius: 1rem; padding: .75rem 1rem; outline: none; color-scheme: dark; }
@@ -38,10 +37,16 @@
   .hint { color: var(--muted); font-size: 1.05rem; line-height: 1.45; }
   .btns { display: flex; gap: .8rem; } .btns button { flex: 1; font-size: 1.4rem; padding: .9rem; }
   .msg { color: var(--hot); font-size: 1.2rem; min-height: 1.4rem; }
+  /* upright screens (see plugin-sdk.css) */
+  @media (max-aspect-ratio: 5/4) {
+    #addbtn { right: var(--pl); top: 1.6rem; }
+    #grid { padding: var(--top) var(--pl) 3.4rem; }
+    .form .row { flex-wrap: wrap; }
+  }
 </style>
 </head>
 <body>
-  <h1>Servers</h1>
+  <h1 class="ed-title over">Servers</h1>
   <button id="addbtn">+ Add device</button>
   <div id="grid"></div>
   <div id="add" hidden>
@@ -49,7 +54,7 @@
       <div class="eyebrow">Add a device</div>
       <div class="seg" id="kind"><button data-k="ssh" class="on">SSH</button><button data-k="node_exporter">node_exporter</button></div>
       <input id="f-name" placeholder="Name, e.g. Raspberry Pi" maxlength="30">
-      <div id="ssh-fields" class="form" style="width:100%">
+      <div id="ssh-fields" class="form" style="width:100%;max-width:none">
         <div class="row"><input id="f-host" placeholder="Address, e.g. 192.168.1.20"><input id="f-user" placeholder="User, e.g. pi"><input id="f-port" placeholder="Port (22)" style="flex:.4"></div>
         <div class="seg" id="auth"><button data-a="password" class="on">Password</button><button data-a="key">Key file</button><button data-a="agent">Key already set up</button></div>
         <input id="f-pass" type="password" placeholder="SSH password">
@@ -67,7 +72,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const GB = 1024 ** 3, gb = (b) => b == null ? "—" : b >= 100 * GB ? Math.round(b / GB) + " GB" : (b / GB).toFixed(1) + " GB";
+  const GB = 1024 ** 3, gb = (b) => b == null ? "—" : b >= 1000 * GB ? (b / GB / 1024).toFixed(1) + " TB" : b >= 100 * GB ? Math.round(b / GB) + " GB" : (b / GB).toFixed(1) + " GB";
   const up = (s) => !s ? "" : s >= 86400 ? `up ${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h` : `up ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
   const tcol = (t) => t == null ? "" : t >= 80 ? "var(--hot)" : t >= 65 ? "var(--warn)" : "var(--text)";
   function throttle(v) {  // Raspberry Pi: vcgencmd get_throttled bits
@@ -81,7 +86,7 @@
     const s = d.state || {}, x = s.data || null, down = s.ok === false && s.fails >= 2, wait = !s.t;
     const pct = (u, t) => u != null && t ? Math.round(100 * u / t) : null;
     const m = x ? pct(x.mem_used, x.mem_total) : null, dk = x ? pct(x.disk_used, x.disk_total) : null;
-    return `<div class="dev ${down ? "down" : ""} ${wait ? "wait" : ""}"><div class="top"><i class="dot"></i><b>${esc(d.name)}</b><small>${esc(x ? up(x.uptime) : wait ? "connecting…" : "")}</small><button class="rm" data-rm="${d.id}">✕</button></div>` +
+    return `<div class="dev ${down ? "down" : ""} ${wait ? "wait" : ""}"><div class="top"><i class="dot"></i><b>${esc(d.name)}</b><small>${esc(x ? up(x.uptime) : wait ? "connecting…" : "")}</small><button class="rm hit" data-rm="${d.id}">✕</button></div>` +
       `<div class="sub">${esc(d.kind === "node_exporter" ? d.url : (d.user ? d.user + "@" : "") + d.host)}${x && (x.model || x.os) ? " · " + esc([x.model, x.os].filter(Boolean).join(" · ")) : ""}</div>` +
       (x ? `<div class="stats"><div class="s"><small>CPU</small><b>${x.cpu ?? "–"}%</b></div>` +
         `<div class="s"><small>Temperature</small><b style="color:${tcol(x.temp)}">${x.temp != null ? Math.round(x.temp) + "°" : "–"}</b></div>` +

@@ -87,6 +87,9 @@ def main(out):
                     ("`/plugins/${encodeURIComponent(p.id)}", "`plugins/${encodeURIComponent(p.id)}"),
                     ("`/plugins/${encodeURIComponent(id)}", "`plugins/${encodeURIComponent(id)}"),
                     ('s.src = "/plugins/macros/icons.js"', 's.src = "plugins/macros/icons.js"')])
+    edit("app.js", [("`/api/icon/${encodeURIComponent(id)}?k=${PICS.icon}`", r'demoIcon(id.replace(/^\w+:/, "").replace(/\.desktop$/, ""))')])
+    edit("plugin-sdk.js", [('`/api/icon/${encodeURIComponent((/\\.desktop$/.test(name) ? "desktop:" : "icon:") + name)}?k=${iconKey}`',
+                           "'../../' + (" + json.dumps(fixtures["icons"]) + r'[name.replace(/\.desktop$/, "")] || "none")')])
     edit("index.html", [('<script src="themes.js"></script>', '<script src="themes.js"></script>\n<script src="demo-data.js"></script>\n<script src="demo-extra.js"></script>\n<script src="demo-more.js"></script>\n<script src="demo.js"></script>'),
                         ("<title>EdgeDeck Panel</title>", HEAD + f"<title>{TITLE}</title>"),
                         ("<body>", "<body>\n" + NOSCRIPT)])
