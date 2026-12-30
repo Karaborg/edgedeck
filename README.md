@@ -1,10 +1,20 @@
+<div align="center">
+
+<a href="https://edgedeck.karaborg.com/"><img src="edgedeck/server/web/icon.svg" width="96" height="96" alt="EdgeDeck"></a>
+
 # EdgeDeck
 
-Turn a touch screen into a control panel for your Linux desktop.
+**Turn a touch screen or a spare monitor into a control panel for your Linux desktop.**
 
-![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Macros, OBS, Spotify with lyrics, Cooling, Lighting, YouTube with comments, a popup and the themes](docs/images/demo.webp)
+<a href="https://edgedeck.karaborg.com/demo/"><img src="docs/images/button-demo.svg" height="44" alt="Try the live demo"></a>&nbsp; <a href="https://github.com/Karaborg/edgedeck/releases/latest"><img src="docs/images/button-download.svg" height="44" alt="Download for Linux"></a>
 
-**[Try the live demo in your browser](https://edgedeck.karaborg.com/demo/)**: the real panel with sample data, nothing to install. The website is at [edgedeck.karaborg.com](https://edgedeck.karaborg.com/).
+[Website](https://edgedeck.karaborg.com/) · [Plugins](https://edgedeck.karaborg.com/plugins/) · [Security](https://edgedeck.karaborg.com/security/) · [Install](#install) · [Türkçe](https://edgedeck.karaborg.com/tr/)
+
+<a href="https://edgedeck.karaborg.com/demo/"><img src="docs/images/demo.webp" alt="EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Macros, OBS, Spotify with lyrics, Cooling, Lighting, YouTube with comments, a popup and the themes"></a>
+
+<sub>The live demo is the real panel with sample data, in your browser. Nothing to install.</sub>
+
+</div>
 
 EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small touch
 display, a portable monitor, or an ordinary second monitor you want to keep stats on. The layout follows
@@ -19,15 +29,15 @@ the screen's shape:
 
 | | |
 | --- | --- |
-| ![Apps page with favourite plugins first](docs/images/apps.webp) | ![Finance plugin](docs/images/plugins/finance.webp) |
+| ![Apps page with favourite plugins first](docs/images/apps.webp) | [![Finance plugin](docs/images/plugins/finance.webp)](https://edgedeck.karaborg.com/plugins/#finance) |
 | **Apps page:** your plugins, favourites first, in your own order | **Finance:** currencies, gold, crypto and stocks |
-| ![Leagues plugin](docs/images/plugins/leagues.webp) | ![Claude Code plugin](docs/images/plugins/claude.webp) |
+| [![Leagues plugin](docs/images/plugins/leagues.webp)](https://edgedeck.karaborg.com/plugins/#leagues) | [![Claude Code plugin](docs/images/plugins/claude.webp)](https://edgedeck.karaborg.com/plugins/#claude) |
 | **Leagues:** tables, live scores and your teams | **Claude Code:** sessions, usage limits and permission requests |
-| ![Macros plugin](docs/images/plugins/macros.webp) | ![OBS plugin laid out like OBS Studio](docs/images/plugins/obs.webp) |
+| [![Macros plugin](docs/images/plugins/macros.webp)](https://edgedeck.karaborg.com/plugins/#macros) | [![OBS plugin laid out like OBS Studio](docs/images/plugins/obs.webp)](https://edgedeck.karaborg.com/plugins/#obs) |
 | **Macros:** Stream Deck style buttons for shortcuts, text, apps and commands | **OBS:** laid out like OBS Studio: scenes, sources, mixer and controls |
-| ![Spotify plugin with lyrics beside the player](docs/images/plugins/spotify.webp) | ![YouTube on the panel with the video's comments](docs/images/plugins/youtube.webp) |
+| [![Spotify plugin with lyrics beside the player](docs/images/plugins/spotify.webp)](https://edgedeck.karaborg.com/plugins/#spotify) | [![YouTube on the panel with the video's comments](docs/images/plugins/youtube.webp)](https://edgedeck.karaborg.com/plugins/#youtube) |
 | **Spotify:** your library, with the song's lyrics beside the player | **YouTube:** the real site on the panel, the video's comments beside it |
-| ![Lighting plugin](docs/images/plugins/lighting.webp) | ![Steam plugin](docs/images/plugins/steam.webp) |
+| [![Lighting plugin](docs/images/plugins/lighting.webp)](https://edgedeck.karaborg.com/plugins/#lighting) | [![Steam plugin](docs/images/plugins/steam.webp)](https://edgedeck.karaborg.com/plugins/#steam) |
 | **Lighting:** your RGB devices as shapes, effects, colours and profiles | **Steam:** your games as big covers, most recent first |
 
 All screenshots use sample data. Every plugin, with pictures and how to set it up:
@@ -66,29 +76,29 @@ All screenshots use sample data. Every plugin, with pictures and how to set it u
 
 | Plugin | What it does |
 | --- | --- |
-| **Audio** | Every output, microphone and app with its own volume and mute; tap a device to use it, pick the output each app plays on. |
-| **AWS** | A live diagram of your VPCs, subnets and EC2 instances, and who can reach whom. Read-only by default. |
-| **Calendar** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
-| **Claude Code** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
-| **Cooling** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; Silent to Performance curves, and a CPU + GPU dial or your own picture, GIF or short video on the pump screen of an AIO cooler like NZXT Kraken, with a preview (with liquidctl). |
-| **Discord** | Discord's own web app over the panel: servers, channels, chats and DMs; starts the Discord app in the background for voice. |
-| **DNS leak test** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
-| **Finance** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
-| **Game stats** | Blitz or Tracker.gg over the panel: match history, ranks and stats for Valorant, League, CS2 and more. |
-| **Kick** | Kick's own site over the panel: live streams, followed channels, and the live chat beside the player. |
-| **Leagues** | Football, NBA, NFL and NHL tables, this week's matches with live scores, your teams' next and last games. |
-| **Lighting** | RGB on your motherboard, RAM, cooler and more (ASUS Aura, Corsair, NZXT, MSI, ...): colours, effects and profiles, through OpenRGB. |
-| **Macros** | Stream Deck style buttons: shortcuts, typed text, apps, links, commands, media keys and EdgeDeck actions, in the order you set. Nice as the main view, and any button can be a quick action. |
-| **Notifications** | Your desktop notifications as popups on the panel, and a list of recent ones. |
-| **OBS** | Laid out like OBS Studio: a live preview, scenes, sources you can show or hide, an audio mixer with faders, and Start Streaming, Start Recording (with pause) and the virtual camera. |
-| **Pi-hole** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
-| **Reminders** | Your own popups after a countdown or at a time: once, or every day, week, month or year, with an optional warning before. |
-| **Servers** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
-| **Speed test** | Ping, download and upload with ratings and a history. |
-| **Spotify** | Playlists, followed podcasts, albums, liked songs, search, the queue and devices, with your own free Spotify app; starts Spotify in the background when nothing is open. |
-| **Steam** | Your games as big covers, most recent first, with search. Tap one to play. |
-| **Water reminder** | A gentle popup to drink some water every couple of hours, and a glass counter. |
-| **YouTube** | YouTube's own site over the panel, signed in with your Google account if you like. |
+| **[Audio](https://edgedeck.karaborg.com/plugins/#audio)** | Every output, microphone and app with its own volume and mute; tap a device to use it, pick the output each app plays on. |
+| **[AWS](https://edgedeck.karaborg.com/plugins/#aws)** | A live diagram of your VPCs, subnets and EC2 instances, and who can reach whom. Read-only by default. |
+| **[Calendar](https://edgedeck.karaborg.com/plugins/#calendar)** | Google, Outlook, iCloud or any iCal link: the month, upcoming events beside the clock, a popup before each. |
+| **[Claude Code](https://edgedeck.karaborg.com/plugins/#claude)** | Your sessions and usage limits, permission requests you answer with a tap, and claude.ai/code on the panel. |
+| **[Cooling](https://edgedeck.karaborg.com/plugins/#cooling)** | CPU, coolant, RAM and drive temperatures, pump and fan speeds; Silent to Performance curves, and a CPU + GPU dial or your own picture, GIF or short video on the pump screen of an AIO cooler like NZXT Kraken, with a preview (with liquidctl). |
+| **[Discord](https://edgedeck.karaborg.com/plugins/#discord)** | Discord's own web app over the panel: servers, channels, chats and DMs; starts the Discord app in the background for voice. |
+| **[DNS leak test](https://edgedeck.karaborg.com/plugins/#dnsleak)** | Which DNS servers really answer your lookups, for checking a VPN or Pi-hole. |
+| **[Finance](https://edgedeck.karaborg.com/plugins/#finance)** | Currencies, gold, crypto and Borsa Istanbul with how they moved. No account needed. |
+| **[Game stats](https://edgedeck.karaborg.com/plugins/#gamestats)** | Blitz or Tracker.gg over the panel: match history, ranks and stats for Valorant, League, CS2 and more. |
+| **[Kick](https://edgedeck.karaborg.com/plugins/#kick)** | Kick's own site over the panel: live streams, followed channels, and the live chat beside the player. |
+| **[Leagues](https://edgedeck.karaborg.com/plugins/#leagues)** | Football, NBA, NFL and NHL tables, this week's matches with live scores, your teams' next and last games. |
+| **[Lighting](https://edgedeck.karaborg.com/plugins/#lighting)** | RGB on your motherboard, RAM, cooler and more (ASUS Aura, Corsair, NZXT, MSI, ...): colours, effects and profiles, through OpenRGB. |
+| **[Macros](https://edgedeck.karaborg.com/plugins/#macros)** | Stream Deck style buttons: shortcuts, typed text, apps, links, commands, media keys and EdgeDeck actions, in the order you set. Nice as the main view, and any button can be a quick action. |
+| **[Notifications](https://edgedeck.karaborg.com/plugins/#notifications)** | Your desktop notifications as popups on the panel, and a list of recent ones. |
+| **[OBS](https://edgedeck.karaborg.com/plugins/#obs)** | Laid out like OBS Studio: a live preview, scenes, sources you can show or hide, an audio mixer with faders, and Start Streaming, Start Recording (with pause) and the virtual camera. |
+| **[Pi-hole](https://edgedeck.karaborg.com/plugins/#pihole)** | Today's queries and blocking, top blocked domains and devices, clear the logs. |
+| **[Reminders](https://edgedeck.karaborg.com/plugins/#reminders)** | Your own popups after a countdown or at a time: once, or every day, week, month or year, with an optional warning before. |
+| **[Servers](https://edgedeck.karaborg.com/plugins/#servers)** | CPU, memory, temperature and disk of your Raspberry Pi or home server, over SSH or node_exporter. |
+| **[Speed test](https://edgedeck.karaborg.com/plugins/#speedtest)** | Ping, download and upload with ratings and a history. |
+| **[Spotify](https://edgedeck.karaborg.com/plugins/#spotify)** | Playlists, followed podcasts, albums, liked songs, search, the queue and devices, with your own free Spotify app; starts Spotify in the background when nothing is open. |
+| **[Steam](https://edgedeck.karaborg.com/plugins/#steam)** | Your games as big covers, most recent first, with search. Tap one to play. |
+| **[Water reminder](https://edgedeck.karaborg.com/plugins/#water)** | A gentle popup to drink some water every couple of hours, and a glass counter. |
+| **[YouTube](https://edgedeck.karaborg.com/plugins/#youtube)** | YouTube's own site over the panel, signed in with your Google account if you like. |
 
 Writing your own plugin: [docs/PLUGINS.md](docs/PLUGINS.md).
 
@@ -221,7 +231,7 @@ permission.
 The service only listens on `127.0.0.1`. Every action and every read needs a secret
 token that the app creates each time it starts, and requests with a foreign `Host` header are refused, so
 web pages and other programs can't press the buttons or read your settings. Plugins run in sandboxed frames and can only reach their own
-backend. See [SECURITY.md](SECURITY.md) for everything EdgeDeck touches.
+backend. The [security page](https://edgedeck.karaborg.com/security/) explains it in plain words, and [SECURITY.md](SECURITY.md) lists everything EdgeDeck touches.
 
 ## Build from source
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="44" viewBox="0 0 218 44" role="img" aria-label="Download for Linux">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#5eead4"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+  <rect x="1" y="1" width="216" height="42" rx="11" fill="#12151c" stroke="#5eead4" stroke-opacity=".55" stroke-width="1.5"/>
+  <path d="M26 13v12m-5-5 5 5 5-5M19 30h14" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="44" textLength="154" lengthAdjust="spacingAndGlyphs" y="27.5" fill="#eef1f6" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-size="16" font-weight="600">Download for Linux</text>
+</svg>

@@ -1,5 +1,7 @@
 # Plugin guide
 
+Just looking? [All plugins at a glance](https://edgedeck.karaborg.com/plugins/), or open them in the [live demo](https://edgedeck.karaborg.com/demo/).
+
 Plugins live on the **Apps page**: swipe the middle of the panel sideways. Tap a tile to open a
 plugin, and the round back button (top left) to go back. All screenshots use sample data.
 

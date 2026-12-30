@@ -20,7 +20,8 @@
     <p>Everything is picked in a settings window. No terminal needed.</p>
   </description>
   <launchable type="desktop-id">io.github.karaborg.EdgeDeck.desktop</launchable>
-  <url type="homepage">https://github.com/Karaborg/edgedeck</url>
+  <url type="homepage">https://edgedeck.karaborg.com/</url>
+  <url type="vcs-browser">https://github.com/Karaborg/edgedeck</url>
   <url type="bugtracker">https://github.com/Karaborg/edgedeck/issues</url>
   <developer id="io.github.karaborg">
     <name>Karaborg</name>

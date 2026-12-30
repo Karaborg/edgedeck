@@ -1,5 +1,7 @@
 # Security
 
+The short version, in plain words: [edgedeck.karaborg.com/security](https://edgedeck.karaborg.com/security/).
+
 EdgeDeck runs a small service on your computer, so here is what it does and doesn't do:
 
 - It listens only on `127.0.0.1` (your own machine), never on the network.
