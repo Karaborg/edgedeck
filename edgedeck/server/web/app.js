@@ -1244,11 +1244,11 @@ async function setupPlugins() {
   if (want === "site") setTimeout(() => openSite(extra, extra), 1500);  // e.g. site:claude
   if (want === "power") showPower(extra || "shutdown");  // shows the screen only, sends nothing
 }
-function openPluginView(id, extra) {
+function openPluginView(id, start) {  // start: what the plugin opens with (not `extra`, the page beside the player)
   openPlugin = id;
   setTimeout(() => { syncExtraPage(id === "spotify" && !!extra.lyr); renderExtra(); pollMedia(); }, 0);  // Spotify with a song on: its lyrics
   $("plug-x").hidden = !STOPPABLE.includes(id);
-  $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html` + (extra ? "#" + encodeURIComponent(extra) : "");
+  $("plug-frame").src = `/plugins/${encodeURIComponent(id)}/index.html` + (start ? "#" + encodeURIComponent(start) : "");
   $("plug-home").hidden = true; $("plug-view").hidden = false;
 }
 // Pin: what's open in the middle stays there (no going back to the main view) until you unpin or close it.
@@ -1268,9 +1268,9 @@ function leavePluginView() {  // just the middle: the card beside the player sta
 }
 function closePluginView() {
   // back to the player beside it (not during a quick look: the site's chat stays)
-  if (!peek && (extra.site || PAGES.includes("extra"))) { extra.site = null; syncExtraPage(false); }
-  leavePluginView();
-  if (peek) syncExtraPage(false);
+  leavePluginView();  // first: the lyrics page goes only once Spotify is no longer open
+  if (!peek) extra.site = null;
+  if (peek || PAGES.includes("extra")) syncExtraPage(false);
 }
 $("plug-back").addEventListener("click", closePluginView);
 // ✕: stop it and leave (Spotify pauses; YouTube and Kick have their own ✕ on the site's bar, see app.py)

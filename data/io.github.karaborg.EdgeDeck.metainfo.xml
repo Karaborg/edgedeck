@@ -32,6 +32,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.24.4" date="2026-12-30">
+      <description><p>Fixed: opening Spotify while a song plays shows its lyrics beside it again, and closing Spotify goes back to the player.</p></description>
+    </release>
     <release version="0.24.3" date="2026-12-28">
       <description><p>Security update, recommended for everyone. Importing a settings file now leaves out every command in it, app buttons included, shows them in full and keeps them only if you say so. The app's token is no longer visible to other accounts on the computer, and everything the service answers needs it. Pi-hole's certificate is remembered, so the password isn't sent to something else at the same address. AWS requests only go to real regions, and the panel's pages only run their own scripts. Calendar: repeating events keep their hour over summer time, cancelled single dates disappear, and rules like the last working day of the month land on the right days. Settings: two changes at the same moment are both kept, and a damaged settings file is put aside.</p></description>
     </release>
