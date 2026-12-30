@@ -3,6 +3,11 @@
   const TEXT = JSON.parse(document.getElementById("texts").textContent), PLUGINS = TEXT.plugins;  // {id: what it does}, from plugins.json
   const THEMES = [["aurora", "Aurora", "#5eead4", "#a78bfa"], ["midnight", "Midnight", "#60a5fa", "#818cf8"], ["ember", "Ember", "#fb923c", "#f43f5e"],
     ["forest", "Forest", "#4ade80", "#a3e635"], ["sakura", "Sakura", "#f472b6", "#c084fc"], ["neon", "Neon", "#22d3ee", "#e879f9"], ["mono", "Mono", "#e5e7eb", "#a1a1aa"]];
+  // a small EdgeDeck in the theme's colours: clock and apps, the two dials and their graphs, music and quick actions
+  const MINI = `<svg viewBox="0 0 128 36" aria-hidden="true"><g fill="#0a0c12" fill-opacity=".72"><rect x="3" y="3" width="29" height="30" rx="3"/><rect x="34" y="3" width="60" height="30" rx="3"/><rect x="96" y="3" width="29" height="30" rx="3"/></g>
+    <g fill="#fff"><path d="M7 8h13v4H7z"/><path fill-opacity=".3" d="M7 15h9v2H7zM7 22h5v5H7zM15 22h5v5h-5zM23 22h5v5h-5zM57 12h8v2h-8zM84 12h6v2h-6zM112 8h9v2h-9zM112 12h6v2h-6zM107 22h6v6h-6zM115 22h6v6h-6z"/></g>
+    <g fill="none" stroke-width="2.6"><circle cx="47" cy="13" r="6" stroke="#fff" stroke-opacity=".16"/><circle cx="75" cy="13" r="6" stroke="#fff" stroke-opacity=".16"/><path class="a" d="M47 7a6 6 0 1 1-5.2 9"/><path class="b" d="M75 7a6 6 0 0 1 0 12"/></g>
+    <g fill="none" stroke-width="1.4"><path class="a" d="m38 29 5-2 4 1 5-4 5 3 5-1"/><path class="b" d="m66 28 5-3 4 2 5-1 5-3 5 2"/></g><path class="ab" d="M100 7h9v9h-9z"/><path class="af" d="M99 22h6v6h-6z"/></svg>`;
   const $ = (id) => document.getElementById(id), frame = $("panel"), glass = frame.parentElement, caption = $("caption"), intro = caption.innerHTML;
   let open = null, theme = "aurora", ready = false;
 
@@ -31,7 +36,7 @@
   }
   $("plugins").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(open === b.dataset.id ? null : b.dataset.id); });  // a second press goes back too
   $("back").addEventListener("click", () => { const b = $("plugins").querySelector(`[data-id=${open}]`) || $("plugins").querySelector("button"); pick(null); b.focus({ preventScroll: true }); });
-  $("themes").innerHTML = THEMES.map(([id, name, a, b]) => `<button data-id="${id}" aria-pressed="${id === theme}"><i style="--a:${a};--b:${b}"></i>${name}</button>`).join("");
+  $("themes").innerHTML = THEMES.map(([id, name, a, b]) => `<button data-id="${id}" aria-pressed="${id === theme}"><i class="mini" style="--a:${a};--b:${b}">${MINI}</i>${name}</button>`).join("");
   $("themes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { theme = b.dataset.id; press($("themes"), theme); light(b.firstChild.style); sync(); } });
 
   if (navigator.clipboard) {

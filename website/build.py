@@ -51,12 +51,12 @@ TEXT = {
            "poster": "EdgeDeck paneli: solda saat, hava durumu ve uygulamalar, ortada işlemci, ekran kartı ve bellek, sağda müzik ve hızlı düğmeler",
            "frame": "Örnek verilerle tarayıcında çalışan EdgeDeck",
            "caption": 'Bu gerçek panel, burada örnek verilerle çalışıyor. <span class="big">Kurcala ya da açmak için bir eklenti seç.</span><span class="small">Açmak için bir eklenti seç.</span>',
-           "back": "Ana görünüme dön", "full": "Demoyu tam ekran aç", "theme": "Tema", "all": "23 eklentinin hepsi",
+           "back": "Ana görünüme dön", "full": "Demoyu tam ekran aç", "theme": "Tema", "all": "Tüm eklentiler",
            "copy": "Komutları kopyala", "copied": "Kopyalandı", "nocopy": "Kopyalanamadı. Komutlar seçili, Ctrl+C'ye bas",
            "scene": "Ölçekli bir masa: 27 inç monitörde oyun, altındaki uzun ve alçak ekranda EdgeDeck", "needs": "Gereken:", "try": "Panelde dene",
            "scene_note": "27 inç monitör ve Xeneon Edge, gerçek oranlarıyla"},
 }
-PICKS = "spotify steam obs macros youtube calendar finance cooling leagues claude".split()  # on the front page; the rest are on the plugins page
+PICKS = "spotify steam obs macros youtube calendar finance cooling leagues claude pihole".split()  # on the front page; with the link to all of them they fill rows of 6, 4, 3 or 2
 PANEL = """
   <div class="device" id="device">
     <div class="glow"></div><div class="spill"></div>
@@ -71,10 +71,7 @@ PANEL = """
       <p id="caption" aria-live="polite">{caption}</p>
       <p class="ways"><button id="back" type="button" hidden>{back}</button> <a href="/demo/">{full}</a></p>
     </div>
-    <div class="plugins">
-      <ul id="plugins" aria-label="{plugins}">{picks}</ul>
-      <p><a href="{home}plugins/">{all}</a></p>
-    </div>
+    <ul class="picks" id="plugins" aria-label="{plugins}">{picks}<li><a href="{home}plugins/"><i class="tile"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 13h.01M24 13h.01M35 13h.01M13 24h.01M24 24h.01M35 24h.01M13 35h.01M24 35h.01M35 35h.01"/></svg></i>{all}</a></li></ul>
     <div class="themes" id="themes" role="group" aria-label="{theme}"></div>
   </div>"""
 # widths and heights from the real screens: 597 x 336 mm (27 inch, 16:9) and 354 x 100 mm (Xeneon Edge)
@@ -138,7 +135,7 @@ def page(lang, which):
     title, description = PAGES[which][lang]
     texts = {k: t[k] for k in ("copy", "copied", "nocopy")}
     texts["plugins"] = {i: p[lang][0] for i, p in PLUGINS.items()}
-    picks = "".join(f'<li><button type="button" data-id="{i}" aria-pressed="false">{html.escape(name(PLUGINS[i], lang))}</button></li>' for i in PICKS)
+    picks = "".join(f'<li><button type="button" data-id="{i}" aria-pressed="false"><i class="tile"><img src="/demo/plugins/{i}/icon.svg" width="28" height="28" alt=""></i>{html.escape(name(PLUGINS[i], lang))}</button></li>' for i in PICKS)
     body = read(lang, which + ".html").rstrip()
     script = ""
     if which == "index":

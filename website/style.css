@@ -51,22 +51,29 @@ p, dd { max-width: 64ch; text-wrap: pretty; }
 .glass.live iframe { opacity: 1; transition: opacity .5s; }
 .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-.picker { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.6fr) auto; gap: 1.5rem clamp(2rem, 4vw, 4.5rem); margin-top: clamp(2.4rem, 3.4vw, 3.4rem); }
+/* what's on the panel now, the plugins that open on it, and its themes; the columns follow the panel's first two parts */
+.picker { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 3.1fr); gap: clamp(1.8rem, 2.6vw, 2.6rem) clamp(2rem, 3vw, 3.5rem); margin-top: clamp(2.4rem, 3.4vw, 3.4rem); }
 .small { display: none; }
-.now { min-height: 8.5rem; } .now p + p { margin-top: .7rem; }
+.now { grid-row: span 2; } .now p + p { margin-top: .7rem; }
 .ways { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; }
 #back, .copy { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; } #back:hover, .copy:hover { text-decoration-thickness: 2px; }
 .copy { margin-top: .5rem; padding: .3rem 0; }
-.plugins p { margin-top: .9rem; }
-.plugins ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.plugins button { font-size: clamp(1.1rem, 1.3vw, 1.3rem); line-height: 1.3; padding: .3rem 0; color: var(--ink); border-bottom: 3px solid transparent; }
-.plugins button:hover { border-color: var(--rule); }
-.plugins button[aria-pressed=true] { font-weight: 640; border-color: var(--ink); }
-.themes { display: grid; grid-template-columns: auto auto; gap: 0 1.2rem; align-content: start; }
-.themes button { display: flex; align-items: center; gap: .55rem; padding: .32rem 0; text-align: left; font-size: 1rem; }
-.themes i { width: 1.5rem; height: .85rem; border-radius: 2px; background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); box-shadow: 0 0 0 2px #0c0e11; }
-.themes button[aria-pressed=true] { font-weight: 680; text-decoration: underline; text-underline-offset: .25em; }
+.picks { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem 1rem; align-content: start; }
+.picks button, .picks a { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; line-height: 1.25; color: var(--ink); text-decoration: none; }
+.tile { position: relative; flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 10px; background: linear-gradient(#1b2026, #0c0e11); }
+.tile img, .tile svg { width: 1.75rem; height: 1.75rem; } .tile path { fill: none; stroke: #dfe5e8; stroke-width: 5.5; stroke-linecap: round; }
+.tile::before { content: ""; position: absolute; top: 3px; width: .9rem; height: 3px; border-radius: 2px; background: var(--a); opacity: 0; } /* the panel marks an open app the same way */
+.picks [aria-pressed=true] .tile::before { opacity: 1; }
+.tile, .mini { outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s; }
+@media (hover: hover) { :is(.picks, .themes) :is(button, a):hover > i { outline-color: #7d8b95; } }
+:is(.picks, .themes) button[aria-pressed=true] > i { outline-color: var(--ink); }
+:is(.picks, .themes) [aria-pressed=true] { font-weight: 660; }
+.themes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1rem; }
+.themes button { text-align: left; line-height: 1.25; }
+.mini { display: block; margin-bottom: .55rem; border: 2px solid #0c0e11; border-radius: 5px; overflow: hidden;
+  background: radial-gradient(60% 130% at 18% 100%, color-mix(in srgb, var(--a) 62%, transparent), transparent), radial-gradient(60% 130% at 82% 0%, color-mix(in srgb, var(--b) 62%, transparent), transparent), #07080c; }
+.mini svg { display: block; width: 100%; height: auto; } .mini .a { stroke: var(--a); } .mini .b { stroke: var(--b); } .mini .af { fill: var(--a); } .mini .ab { fill: var(--b); }
 
 /* the panel's place on a real desk */
 .how { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 5vw, 6rem); align-items: center; padding-block: clamp(1rem, 3vw, 3rem) clamp(3.5rem, 7vw, 7rem); }
@@ -139,7 +146,7 @@ footer a { margin-right: 1.3rem; }
 
 @media (max-width: 75rem) {
   .screens .wrap > * { grid-area: auto; } .shapes { margin-top: 2.5rem; }
-  .picker { grid-template-columns: 1fr 1.6fr; } .themes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; } .now { grid-row: auto; min-height: 5.5rem; } .picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .intro { align-items: start; }
 }
 @media (max-width: 52rem) {
@@ -148,15 +155,15 @@ footer a { margin-right: 1.3rem; }
   .now { min-height: 0; } .big { display: none; } .small { display: inline; }
   .reach { grid-template-columns: minmax(0, 1fr); } .outside { padding-left: 1rem; }
   .top .gh { display: none; } .group h2 { position: static; } .how > div { order: -1; }
-  .plugins ul { gap: 0 1.25rem; }
-  .plugins button { padding: .5rem 0; } .themes button { padding: .55rem 0; } footer a, #back, .copy, .ways a { padding-block: .5rem; }
+  .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } footer a, #back, .copy, .ways a { padding-block: .5rem; }
   /* a phone is upright, so the panel is too; the page's own buttons drive it and swipes keep scrolling the page */
   .device { width: min(78vw, 22rem); }
   .glass { aspect-ratio: 1080 / 1600; } .glass iframe { width: 1080px; height: 1600px; pointer-events: none; }
   .shapes { --u: calc(88vw / 4700); flex-wrap: wrap; gap: 1.5rem 1.25rem; justify-content: flex-start; }
 }
 @media (max-width: 40rem) {
+  .picks { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); } .themes { grid-template-columns: repeat(auto-fill, minmax(4.7rem, 1fr)); gap: 1rem .75rem; }
   .entries { grid-template-columns: minmax(0, 1fr); }
   table, tbody, td, th { min-width: 0; } table, tbody { display: block; overflow-wrap: anywhere; } thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } tr { display: block; border-top: 1px solid var(--rule); padding-block: .8rem; } tbody th, td { display: block; width: auto; border: 0; padding: .1rem 0; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .glass.live iframe { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .glass.live iframe, .tile, .mini { transition: none; } }
