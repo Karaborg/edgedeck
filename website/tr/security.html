@@ -49,7 +49,7 @@
 <section class="wrap know" aria-labelledby="keep-h">
   <h2 id="keep-h">Şifreler ve eklentiler</h2>
   <dl>
-    <div><dt>Şifreler ve anahtarlar nerede?</dt><dd>Bilgisayarında, eklentinin kendi klasöründe, sadece senin hesabının okuyabildiği dosyalarda. Şifrelenmiş değiller, yani senin hesabınla çalışan bir program onları okuyabilir. Dışa aktardığın ayarlara hiç girmezler.</dd></div>
+    <div><dt>Şifreler ve anahtarlar nerede?</dt><dd>Bilgisayarında kalırlar, sadece ait oldukları servise giriş yaparken kullanılırlar. Yalnızca senin hesabının açabildiği dosyalarda durur, dışa aktardığın ayarlara girmezler. <code>~/.ssh</code> ya da <code>~/.aws</code> içindeki anahtarlar gibi onları koruyan şey hesabındır, ayrı bir parola yoktur. Pi-hole adresin <code>http://</code> ile başlıyorsa şifresi ev ağında şifrelenmeden gider, mümkünse <code>https://</code> kullan.</dd></div>
     <div><dt>Panelde açılan siteler</dt><dd>Girişi sitenin kendi sayfasında yaparsın. Site sadece kendi sayfalarını açabilir. Kamera, mikrofon, konum ve bildirim izni almaz.</dd></div>
     <div><dt>Bir eklenti ne yapabilir?</dt><dd>Ekranı panelin geri kalanından ayrıdır. Python kısmı varsa EdgeDeck gibi senin yetkilerinle çalışır. İçinde gelen 23 eklentinin kodu herkese açık. Başka yerden eklenti ekleyeceksen önce koduna bak.</dd></div>
     <div><dt>Önce sana söylenir</dt><dd>Ayarlar, eklentiyi açmadan önce ne istediğini yazar: internet, uygulama başlatma, hesap, bildirimlerin, ışıklar ve fanlar, klavye, komut çalıştırma ya da başka programlardan gelen olaylar.</dd></div>
