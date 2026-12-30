@@ -62,7 +62,7 @@ PANEL = """
     <div class="glow"></div><div class="spill"></div>
     <div class="glass">
       <picture><source media="(max-width: 52rem)" srcset="/img/phone.webp" width="1080" height="1600"><img id="poster" class="poster" src="/img/panel.webp" width="2560" height="720" alt="{poster}"></picture>
-      <iframe id="panel" title="{frame}" tabindex="-1"></iframe>
+      <iframe id="panel" data-src="{demo}" title="{frame}" tabindex="-1"></iframe>
     </div>
   </div>
 
@@ -129,7 +129,7 @@ def versioned(file):
         return f"/{file}?v={hashlib.sha256(f.read()).hexdigest()[:10]}"
 
 
-def page(lang, which):
+def page(lang, which, demo):
     t, other = TEXT[lang], "tr" if lang == "en" else "en"
     path = "" if which == "index" else which + "/"
     title, description = PAGES[which][lang]
@@ -141,7 +141,7 @@ def page(lang, which):
     if which == "index":
         script = f'<script type="application/json" id="texts">{json.dumps(texts, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>\n<script src="{versioned("site.js")}"></script>\n'
     values = {
-        "panel": PANEL.format(**t, picks=picks, home=HOME[lang]), "scene": SCENE.format(**t), "commands": COMMANDS.format(**t),
+        "panel": PANEL.format(**t, demo=demo, picks=picks, home=HOME[lang]), "scene": SCENE.format(**t), "commands": COMMANDS.format(**t),
         "catalogue": catalogue(lang) if which == "plugins" else "",
         "lang": lang, "other": other, "page": which, "home": HOME[lang], "site": SITE, "script": script, "style.css": versioned("style.css"),
         "title": html.escape(title), "description": html.escape(description),
@@ -166,6 +166,8 @@ def main(out):
     if have != set(PLUGINS):
         raise SystemExit(f"build: website/plugins.json and the app's plugins differ: {sorted(have ^ set(PLUGINS))}")
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "demo", "build.py"), os.path.join(out, "demo")], check=True)
+    with open(os.path.join(out, "demo", "index.html"), "rb") as f:  # it names its own scripts by version, so this changes with any of them
+        demo = f"/demo/index.html?bare&amp;v={hashlib.sha256(f.read()).hexdigest()[:10]}"
     urls = []
     for lang in HOME:
         for which in PAGES:
@@ -173,7 +175,7 @@ def main(out):
             folder = os.path.join(out, *url.strip("/").split("/"))
             os.makedirs(folder, exist_ok=True)
             with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-                f.write(page(lang, which))
+                f.write(page(lang, which, demo))
             urls.append(url)
     with open(os.path.join(out, "edge.html"), "w") as f:  # its address from before the website; old links still arrive here
         f.write('<!doctype html><meta charset="utf-8"><title>EdgeDeck</title><meta http-equiv="refresh" content="0; url=demo/edge.html"><a href="demo/edge.html">EdgeDeck on the Xeneon Edge</a>\n')

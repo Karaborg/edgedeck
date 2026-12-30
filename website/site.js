@@ -62,5 +62,5 @@
       if (open || theme !== "aurora") sync();
     }, 150);
   });
-  addEventListener("load", () => { frame.src = "/demo/index.html?bare"; });
+  addEventListener("load", () => { frame.src = frame.dataset.src; });
 })();

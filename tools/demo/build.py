@@ -3,8 +3,10 @@
 
   python3 tools/demo/build.py site
 Then serve the folder (python3 -m http.server -d site). website/build.py publishes it as demo/ of the website."""
+import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -96,6 +98,12 @@ def main(out):
     shutil.copy(os.path.join(HERE, "edge.html"), out)
     edit("edge.html", [("<title>", f'<meta name="description" content="{DESC}">\n<link rel="canonical" href="{SITE}">\n<title>')])
     shutil.copy(os.path.join(ROOT, "docs", "images", "social-preview.png"), out)
+    def versioned(m):  # a new address for each new version: a reload of the website doesn't refresh what's in its frame
+        with open(os.path.join(out, m[2]), "rb") as f:
+            return f'{m[1]}="{m[2]}?v={hashlib.sha256(f.read()).hexdigest()[:10]}"'
+    page = os.path.join(out, "index.html")
+    s = re.sub(r'(src|href)="([\w-]+\.(?:js|css))"', versioned, open(page).read())
+    open(page, "w").write(s)
     print("demo site in", out)
 
 
