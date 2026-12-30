@@ -1,0 +1,66 @@
+<section class="wrap head">
+  <div>
+  <h1>EdgeDeck nelere erişir, EdgeDeck'e kimler erişemez?</h1>
+  <p>Uygulamalarını açan, bilgisayarını kapatan bir panelin bilgisayarına gerçekten erişmesi gerekir. Ne kadar eriştiğini burada düz bir dille anlatıyoruz.</p>
+  </div>
+  <div class="reach" role="group" aria-label="EdgeDeck'e kim ulaşabilir">
+    <div class="pc"><p>Bilgisayarın</p><ul><li>Panel<small>gördüğün ve dokunduğun yer</small></li><li>EdgeDeck servisi<small>sadece EdgeDeck'in pencerelerine cevap verir</small></li><li>Uygulamaların, ses, sensörler<small>panelin gösterdiği ve yönettiği şeyler</small></li></ul></div>
+    <ul class="outside"><li>Telefonlar ve ağındaki diğer cihazlar<small>giremez</small></li><li>Girdiğin siteler<small>giremez</small></li><li>Bilgisayardaki diğer hesaplar<small>giremez</small></li></ul>
+  </div>
+</section>
+
+<section class="wrap know first" aria-labelledby="access-h">
+  <h2 id="access-h">Bilgisayarında</h2>
+  <dl>
+    <div><dt>Flatpak'in korumalı alanının dışında çalışır</dt><dd>Gördüğün pencere Flatpak'in içinde. Arkasındaki servis ise sisteminde, senin yetkilerinle çalışır, çünkü sıcaklıklara, sese ve uygulamalarına içeriden ulaşılamıyor. Yani onu sınırlayan Flatpak değil, kodun kendisi. <a href="https://github.com/Karaborg/edgedeck">Kodun tamamı herkese açık</a>.</dd></div>
+    <div><dt>Root olarak çalışmaz</dt><dd>Root isteyen tek düğme, bir kereliğine Windows'a geçmek. O zaman şifreni masaüstünün kendi penceresi sorar. Sisteminde sudo şifresizse sormaz.</dd></div>
+    <div><dt>Riskli düğmeler basılı tutmak ister</dt><dd>Uyku, yeniden başlatma ve kapatma kısa dokunuşla çalışmaz. İstersen bunu değiştirebilirsin.</dd></div>
+    <div><dt>Komutları sadece sen eklersin</dt><dd>Başkasının ayar dosyasını içeri aktarırsan içindeki komutlar dışarıda bırakılır, sana tam haliyle gösterilir ve ancak sen onaylarsan eklenir.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="in-h">
+  <h2 id="in-h">Ona kim ulaşabilir?</h2>
+  <dl>
+    <div><dt>Ağındakiler ulaşamaz</dt><dd>Servis <code>127.0.0.1</code> adresini dinler. Bu adres sadece kendi bilgisayarının içinde vardır. Telefonun, aynı Wi-Fi'daki biri ya da internetten biri bağlanamaz.</dd></div>
+    <div><dt>Girdiğin siteler ulaşamaz</dt><dd>Her istek, EdgeDeck her açıldığında yeniden üretilen gizli bir anahtar ister. Bir web sayfasında bu anahtar olmaz, o yüzden düğmelere basamaz, verini okuyamaz.</dd></div>
+    <div><dt>Diğer hesaplar ulaşamaz</dt><dd>Bu anahtar, aynı bilgisayarı kullanan başka birinin görebileceği hiçbir yerde durmaz.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="out-h">
+  <div><h2 id="out-h">Bilgisayarından ne çıkar?</h2><p>EdgeDeck'in sunucusu, üyeliği ya da kullanım takibi yok. Bağlandığı yerler bunlar.</p></div>
+  <table>
+    <thead><tr><th scope="col">Nereye</th><th scope="col">Ne gider</th><th scope="col">Ne zaman</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Open-Meteo</th><td>Ararken şehrinin adı, sonra konumu</td><td>Hava durumu için</td></tr>
+      <tr><th scope="row">GitHub</th><td>Sürüm listesi isteği</td><td>Ayarlar'ı açınca ya da güncellerken</td></tr>
+      <tr><th scope="row">LRCLIB</th><td>Şarkının adı, sanatçısı, albümü ve süresi</td><td>Müzik uygulamasında (tarayıcıda değil) her yeni şarkıda. Ayarlar'dan sözleri kapatırsan gitmez</td></tr>
+      <tr><th scope="row">Steam</th><td>Oyunun numarası</td><td>Steam eklentisinde eksik kapak için</td></tr>
+      <tr><th scope="row">Truncgil, Frankfurter, Binance</th><td>Takip ettiğin fiyatlar için bir istek</td><td>Finans eklentisinde</td></tr>
+      <tr><th scope="row">ESPN</th><td>Takip ettiğin ligler ve takımlar</td><td>Ligler eklentisinde</td></tr>
+      <tr><th scope="row">Cloudflare, bash.ws</th><td>Test trafiği</td><td>Hız testi ve DNS sızıntı testinde</td></tr>
+      <tr><th scope="row">Spotify, AWS, Pi-hole, takvimler, sunucuların</th><td>Sadece o servisin kendi giriş bilgisi, başkasına gitmez</td><td>Yalnızca sen bağladıktan sonra</td></tr>
+      <tr><th scope="row">YouTube, Kick, Discord, Claude, Blitz, Tracker.gg</th><td>Tarayıcıda açtığında ne görüyorlarsa o</td><td>Siteleri panelde açıkken</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap know" aria-labelledby="keep-h">
+  <h2 id="keep-h">Şifreler ve eklentiler</h2>
+  <dl>
+    <div><dt>Şifreler ve anahtarlar nerede?</dt><dd>Bilgisayarında, eklentinin kendi klasöründe, sadece senin hesabının okuyabildiği dosyalarda. Şifrelenmiş değiller, yani senin hesabınla çalışan bir program onları okuyabilir. Dışa aktardığın ayarlara hiç girmezler.</dd></div>
+    <div><dt>Panelde açılan siteler</dt><dd>Girişi sitenin kendi sayfasında yaparsın. Site sadece kendi sayfalarını açabilir. Kamera, mikrofon, konum ve bildirim izni almaz.</dd></div>
+    <div><dt>Bir eklenti ne yapabilir?</dt><dd>Ekranı panelin geri kalanından ayrıdır. Python kısmı varsa EdgeDeck gibi senin yetkilerinle çalışır. İçinde gelen 23 eklentinin kodu herkese açık. Başka yerden eklenti ekleyeceksen önce koduna bak.</dd></div>
+    <div><dt>Önce sana söylenir</dt><dd>Ayarlar, eklentiyi açmadan önce ne istediğini yazar: internet, uygulama başlatma, hesap, bildirimlerin, ışıklar ve fanlar, klavye, komut çalıştırma ya da başka programlardan gelen olaylar.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="up-h">
+  <h2 id="up-h">Güncellemeler ve sorunlar</h2>
+  <dl>
+    <div><dt>Güncellemeler nereden gelir?</dt><dd>Sadece bu projenin GitHub'daki sürümlerinden. Onları da herkese açık koddan GitHub derler. İnen dosya SHA-256 özetiyle karşılaştırılır, özeti yoksa kurulmaz.</dd></div>
+    <div><dt>Güvenlik açığı mı buldun?</dt><dd>Herkese açık bir kayıt açmak yerine <a href="https://github.com/Karaborg/edgedeck/security/advisories/new">GitHub'dan gizli olarak bildir</a>.</dd></div>
+    <div><dt>Teknik hali</dt><dd>Dosya adlarına kadar her ayrıntı <a href="https://github.com/Karaborg/edgedeck/blob/main/SECURITY.md">SECURITY.md</a> dosyasında (İngilizce).</dd></div>
+  </dl>
+</section>

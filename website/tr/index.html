@@ -1,0 +1,86 @@
+<section class="hero">
+  <div class="wrap intro">
+    <h1>Boşta duran ekranın Linux bilgisayarının kontrol paneli olsun</h1>
+    <div class="pitch">
+      <p>EdgeDeck, bakmak için sürekli pencere değiştirdiğin şeyleri ikinci ekranına toplayan bir uygulama: sıcaklıklar, müzik, ses, uygulamalar, takvim. Hepsi hep gözünün önünde, kullanmak için dokunman yeter.</p>
+      <p class="get"><a class="button" href="https://github.com/Karaborg/edgedeck/releases/latest">Linux için indir</a> <span>Ücretsiz, açık kaynak (MIT), Flatpak ile kurulur</span></p>
+    </div>
+  </div>
+{{panel}}
+</section>
+
+<section class="wrap how" aria-labelledby="how-h">
+{{scene}}
+  <div>
+    <h2 id="how-h">Ana ekranın sana kalır</h2>
+    <p>Oyun, film ya da işin büyük ekranda durur. EdgeDeck küçük ekranda çalışır. Şarkıyı değiştirmek, mikrofonu kapatmak ya da sıcaklığa bakmak için yaptığın işten çıkmazsın.</p>
+    <dl>
+      <div><dt>Takabildiğin her ekran olur</dt><dd>Corsair Xeneon Edge için yapıldı ama o da bilgisayarın gözünde sıradan bir monitör. Küçük bir dokunmatik ekran, taşınabilir monitör ya da dolapta duran eski ekran da olur.</dd></div>
+      <div><dt>Dokunarak ya da fareyle</dt><dd>Dokunmatik olması güzel ama şart değil, fare de iş görür.</dd></div>
+      <div><dt>Yerinde durur</dt><dd>KDE Plasma'da yeni pencereler panelin ekranına açılmaz.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap parts" aria-labelledby="parts-h">
+  <h2 id="parts-h">Panelde neler var?</h2>
+  <div class="cols">
+    <div>
+      <h3>Saat, hava durumu, uygulamalar</h3>
+      <p>Bugünün havası ve 15 güne kadar tahmin. Altında en fazla sekiz uygulama düğmesi: dokununca açılır ya da öne gelir, basılı tutunca kapanır.</p>
+    </div>
+    <div>
+      <h3>Ortadaki büyük alan</h3>
+      <p>İşlemci, ekran kartı ve bellek, en çok yoran programlar, sıcaklıklar, ağ ve diskler. Yana kaydırınca <a href="/tr/plugins/">23 eklenti</a> çıkar, istediğini kalıcı olarak buraya koyabilirsin.</p>
+    </div>
+    <div>
+      <h3>Müzik ve hızlı düğmeler</h3>
+      <p>Hangi uygulamada ne çalıyorsa burada. Mikrofonu kapat, ses çıkışını değiştir, bilgisayarı kilitle ya da kapat. Riskli olanlar basılı tutmak ister, yanlışlıkla dokununca bir şey olmaz.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screens" id="screens" aria-labelledby="screens-h">
+  <div class="wrap">
+    <div class="side">
+      <h2 id="screens-h">Ekranının şekline uyar</h2>
+      <p>Geniş şerit, normal monitör ya da dik ekran: EdgeDeck kendini ona göre dizer.</p>
+    </div>
+    <div class="shapes">
+      <figure style="--w:2560"><img src="/img/shape-strip.webp" width="2560" height="720" loading="lazy" alt="Geniş şerit ekranda EdgeDeck"><figcaption>Xeneon Edge, 32:9</figcaption></figure>
+      <figure style="--w:1920"><img src="/img/shape-wide.webp" width="1920" height="1080" loading="lazy" alt="16:9 monitörde EdgeDeck"><figcaption>Monitör, 16:9</figcaption></figure>
+      <figure style="--w:1080"><img src="/img/shape-upright.webp" width="1080" height="1920" loading="lazy" alt="Dik monitörde EdgeDeck"><figcaption>Dik, 9:16</figcaption></figure>
+      <figure style="--w:720"><img src="/img/shape-tall.webp" width="720" height="2560" loading="lazy" alt="Dik şerit ekranda EdgeDeck"><figcaption>Dik şerit</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="wrap install" id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Kurulum</h2>
+  <ol>
+    <li>
+      <h3>Flatpak dosyasını indir</h3>
+      <p><a href="https://github.com/Karaborg/edgedeck/releases/latest">Son sürümden</a> <code>.flatpak</code> dosyasını al. Ubuntu ve Debian'da Flatpak hazır gelmez, önce onu ekle:</p>
+{{commands}}
+    </li>
+    <li>
+      <h3>Çift tıkla</h3>
+      <p>Yazılım merkezin kurar. İstersen terminalde <code>flatpak install --user</code> yazıp dosyanın adını ekle. İlk seferde GNOME çalışma ortamı da iner. Birkaç yüz MB'tır, başka uygulamalar da onu kullanır.</p>
+    </li>
+    <li>
+      <h3>Ekranını seç</h3>
+      <p>EdgeDeck'i uygulama menüsünden aç, panelin ekranını seç, uygulamalarını ve şehrini ekle, Save'e bas. Sonraki güncellemeler Ayarlar'dan kurulur.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="wrap know" aria-labelledby="know-h">
+  <h2 id="know-h">Kurmadan önce</h2>
+  <dl>
+    <div><dt>Benim masaüstümde çalışır mı?</dt><dd>KDE Plasma'da her şey çalışır. GNOME ve diğerlerinde birkaç pencere özelliği eksik: ekranı döndürmek, paneli görev çubuğundan gizlemek, yeni pencereleri panelden uzak tutmak. Elle denendiği sistem Bazzite, KDE ve NVIDIA ekran kartı. <a href="https://github.com/Karaborg/edgedeck/issues/new?template=setup-report.yml">Sende nasıl çalıştığını yaz</a>.</dd></div>
+    <div><dt>Uygulama Türkçe mi?</dt><dd>Hayır, uygulamanın kendisi şimdilik İngilizce. Türkçe olan bu site.</dd></div>
+    <div><dt>Hesap açmam gerekir mi?</dt><dd>Hayır. Saat, hava durumu, sistem bilgileri ve müzik hemen çalışır. Spotify ya da Takvim gibi eklentiler kendi hesabını, açtığında ister.</dd></div>
+    <div><dt>Güvenli mi?</dt><dd>Bilgisayarına gerçekten erişmesi gerekiyor. Ama sadece o bilgisayardan gelen istekleri dinler ve kendine ait bir sunucusu yok. <a href="/tr/security/">Nelere erişebildiğine bak</a>.</dd></div>
+    <div><dt>Windows ya da macOS sürümü var mı?</dt><dd>Şimdilik yok. İkisi de <a href="https://github.com/Karaborg/edgedeck/blob/main/docs/ROADMAP.md">yol haritasında</a>, tarihi belli değil.</dd></div>
+  </dl>
+</section>

@@ -1,0 +1,66 @@
+<section class="wrap head">
+  <div>
+  <h1>What EdgeDeck can reach, and who can't reach EdgeDeck</h1>
+  <p>A panel that starts your apps and shuts down your PC needs real access to it. This page says how much, in plain words.</p>
+  </div>
+  <div class="reach" role="group" aria-label="Who can reach EdgeDeck">
+    <div class="pc"><p>Your computer</p><ul><li>The panel<small>what you see and tap</small></li><li>EdgeDeck's service<small>answers only EdgeDeck's own windows</small></li><li>Your apps, volume, sensors<small>what the panel shows and controls</small></li></ul></div>
+    <ul class="outside"><li>Phones and others on your network<small>can't get in</small></li><li>Websites you visit<small>can't get in</small></li><li>Other accounts on the computer<small>can't get in</small></li></ul>
+  </div>
+</section>
+
+<section class="wrap know first" aria-labelledby="access-h">
+  <h2 id="access-h">On your computer</h2>
+  <dl>
+    <div><dt>It works outside the Flatpak sandbox</dt><dd>The window you see runs inside Flatpak. The service behind it runs on your system with the same rights as you, because temperatures, volume and your apps can't be reached from inside. So Flatpak doesn't limit what it could do; the code does, and <a href="https://github.com/Karaborg/edgedeck">all of it is public</a>.</dd></div>
+    <div><dt>It doesn't run as root</dt><dd>One button needs root: restarting to Windows once. Your desktop then asks for your password itself, unless your system lets you use sudo without one.</dd></div>
+    <div><dt>Risky buttons need a hold</dt><dd>Sleep, restart and shut down ignore a short touch unless you change that.</dd></div>
+    <div><dt>Commands come only from you</dt><dd>If you import someone's settings file, every command in it is left out, shown to you in full, and kept only if you say so.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="in-h">
+  <h2 id="in-h">Who can talk to it</h2>
+  <dl>
+    <div><dt>Not your network</dt><dd>The service listens on <code>127.0.0.1</code>, an address that only exists inside your own computer. Your phone, your neighbour on the Wi-Fi and the internet can't connect to it.</dd></div>
+    <div><dt>Not the websites you visit</dt><dd>Every request needs a secret made fresh each time EdgeDeck starts. A web page doesn't have it, so it can't press buttons or read your data.</dd></div>
+    <div><dt>Not other accounts</dt><dd>That secret never appears where another user of the same computer could read it.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="out-h">
+  <div><h2 id="out-h">What leaves your computer</h2><p>EdgeDeck has no server, no account and no usage tracking. These are the places it contacts.</p></div>
+  <table>
+    <thead><tr><th scope="col">Where</th><th scope="col">What it's told</th><th scope="col">When</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Open-Meteo</th><td>Your city's name when you search for it, then its position</td><td>For the weather</td></tr>
+      <tr><th scope="row">GitHub</th><td>A request for the list of releases</td><td>When you open Settings, or update</td></tr>
+      <tr><th scope="row">LRCLIB</th><td>The song's title, artist, album and length</td><td>For each new song in a music app, not a browser. Off with lyrics in Settings</td></tr>
+      <tr><th scope="row">Steam</th><td>A game's number</td><td>Steam plugin, for a missing cover</td></tr>
+      <tr><th scope="row">Truncgil, Frankfurter, Binance</th><td>A request for the prices you follow</td><td>Finance plugin</td></tr>
+      <tr><th scope="row">ESPN</th><td>Which leagues and teams you follow</td><td>Leagues plugin</td></tr>
+      <tr><th scope="row">Cloudflare, bash.ws</th><td>Test traffic</td><td>Speed test and DNS leak test</td></tr>
+      <tr><th scope="row">Spotify, AWS, Pi-hole, calendars, your servers</th><td>Your sign-in for that service, and nothing to anyone else</td><td>Only after you connect them</td></tr>
+      <tr><th scope="row">YouTube, Kick, Discord, Claude, Blitz, Tracker.gg</th><td>What they see when you open them in a browser</td><td>While their site is open on the panel</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap know" aria-labelledby="keep-h">
+  <h2 id="keep-h">Passwords and plugins</h2>
+  <dl>
+    <div><dt>Where passwords and keys are</dt><dd>In the plugin's own folder on your computer, in files only your account can read. They aren't encrypted, so a program running as you could read them. They never go into exported settings.</dd></div>
+    <div><dt>Websites on the panel</dt><dd>You sign in on the site's own page. A site can only open its own pages, and gets no camera, microphone, location or notifications.</dd></div>
+    <div><dt>What a plugin may do</dt><dd>Its screen is cut off from the rest of the panel. Its Python part, if it has one, runs with your rights like EdgeDeck itself. The 23 included ones are in the public code; look before you add one from somewhere else.</dd></div>
+    <div><dt>You're told first</dt><dd>Settings shows what a plugin asks for before you turn it on: the internet, starting apps, an account, your notifications, lights and fans, the keyboard, running commands, or events from other programs.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="up-h">
+  <h2 id="up-h">Updates and problems</h2>
+  <dl>
+    <div><dt>Where updates come from</dt><dd>Only from this project's releases on GitHub, which GitHub builds from the public code. The download is checked against its SHA-256 checksum; without one it isn't installed.</dd></div>
+    <div><dt>Found a security problem?</dt><dd><a href="https://github.com/Karaborg/edgedeck/security/advisories/new">Report it privately on GitHub</a>, not as a public issue.</dd></div>
+    <div><dt>The technical version</dt><dd><a href="https://github.com/Karaborg/edgedeck/blob/main/SECURITY.md">SECURITY.md</a> has every detail, down to file names and headers.</dd></div>
+  </dl>
+</section>
