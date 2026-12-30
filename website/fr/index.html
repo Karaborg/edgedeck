@@ -1,0 +1,86 @@
+<section class="hero">
+  <div class="wrap intro">
+    <h1>Transformez un écran inutilisé en panneau de contrôle pour votre PC Linux</h1>
+    <div class="pitch">
+      <p>EdgeDeck est une application qui remplit votre deuxième écran avec tout ce qui vous fait changer de fenêtre sans arrêt : températures, musique, volume, applications, agenda. Tout reste visible, et une simple pression suffit pour s'en servir.</p>
+      <p class="get"><a class="button" href="https://github.com/Karaborg/edgedeck/releases/latest">Télécharger pour Linux</a> <span>Gratuit, licence MIT, s'installe avec Flatpak</span></p>
+    </div>
+  </div>
+{{panel}}
+</section>
+
+<section class="wrap how" aria-labelledby="how-h">
+{{scene}}
+  <div>
+    <h2 id="how-h">Votre écran principal reste à vous</h2>
+    <p>Un jeu, un film ou votre travail garde le grand écran. EdgeDeck tourne sur le petit : vous changez de morceau, coupez le micro ou vérifiez une température sans quitter ce que vous faites.</p>
+    <dl>
+      <div><dt>N'importe quel écran que vous pouvez brancher</dt><dd>EdgeDeck a été conçu pour le Corsair Xeneon Edge, mais pour votre ordinateur, c'est un moniteur comme un autre. Un petit écran tactile, un écran portable ou le vieux moniteur du placard conviennent aussi.</dd></div>
+      <div><dt>Tactile ou souris</dt><dd>Le tactile est un plus. La souris fonctionne aussi.</dd></div>
+      <div><dt>Il reste à sa place</dt><dd>Sous KDE Plasma, les nouvelles fenêtres ne s'ouvrent pas sur l'écran du panneau.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap parts" aria-labelledby="parts-h">
+  <h2 id="parts-h">Ce qu'il y a sur le panneau</h2>
+  <div class="cols">
+    <div>
+      <h3>Horloge, météo, applications</h3>
+      <p>La météo du jour et des prévisions jusqu'à 15 jours. En dessous, jusqu'à huit boutons d'application : appuyez pour ouvrir ou ramener au premier plan, maintenez pour fermer.</p>
+    </div>
+    <div>
+      <h3>La grande zone centrale</h3>
+      <p>Processeur, carte graphique et mémoire avec les processus les plus gourmands, températures, réseau et disques. Balayez sur le côté pour trouver <a href="/fr/plugins/">23 plugins</a>, et laissez celui de votre choix occuper cette place en permanence.</p>
+    </div>
+    <div>
+      <h3>Musique et actions rapides</h3>
+      <p>Ce qui passe en ce moment, quelle que soit l'application. Coupez le micro, changez de sortie audio, verrouillez ou éteignez. Les boutons risqués demandent un appui long : un contact accidentel ne fait rien.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screens" id="screens" aria-labelledby="screens-h">
+  <div class="wrap">
+    <div class="side">
+      <h2 id="screens-h">Il prend la forme de votre écran</h2>
+      <p>EdgeDeck se réorganise pour les bandes larges, les moniteurs ordinaires et les écrans à la verticale.</p>
+    </div>
+    <div class="shapes">
+      <figure style="--w:2560"><img src="/img/shape-strip.webp" width="2560" height="720" loading="lazy" alt="EdgeDeck sur une bande large"><figcaption>Xeneon Edge, 32:9</figcaption></figure>
+      <figure style="--w:1920"><img src="/img/shape-wide.webp" width="1920" height="1080" loading="lazy" alt="EdgeDeck sur un moniteur 16:9"><figcaption>Moniteur, 16:9</figcaption></figure>
+      <figure style="--w:1080"><img src="/img/shape-upright.webp" width="1080" height="1920" loading="lazy" alt="EdgeDeck sur un moniteur à la verticale"><figcaption>Vertical, 9:16</figcaption></figure>
+      <figure style="--w:720"><img src="/img/shape-tall.webp" width="720" height="2560" loading="lazy" alt="EdgeDeck sur une bande verticale"><figcaption>Bande verticale</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="wrap install" id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Installation</h2>
+  <ol>
+    <li>
+      <h3>Téléchargez le Flatpak</h3>
+      <p>Prenez le fichier <code>.flatpak</code> de la <a href="https://github.com/Karaborg/edgedeck/releases/latest">dernière version</a>. Flatpak n'est pas fourni avec Ubuntu et Debian, ajoutez-le d'abord :</p>
+{{commands}}
+    </li>
+    <li>
+      <h3>Double-cliquez dessus</h3>
+      <p>Votre logithèque l'installe. Vous pouvez aussi lancer <code>flatpak install --user</code> suivi du nom du fichier. La première fois, l'environnement GNOME est téléchargé aussi : quelques centaines de Mo, partagés avec d'autres applications.</p>
+    </li>
+    <li>
+      <h3>Choisissez votre écran</h3>
+      <p>Lancez EdgeDeck depuis le menu des applications, choisissez l'écran du panneau, ajoutez vos applications et votre ville, puis cliquez sur « Save ». Les mises à jour suivantes s'installent depuis les réglages (« Settings »).</p>
+    </li>
+  </ol>
+</section>
+
+<section class="wrap know" aria-labelledby="know-h">
+  <h2 id="know-h">Avant d'installer</h2>
+  <dl>
+    <div><dt>Est-ce que ça marche sur mon bureau ?</dt><dd>Sous KDE Plasma, tout fonctionne. Sous GNOME et les autres, il manque quelques fonctions de fenêtre : faire pivoter l'écran, masquer le panneau de la barre des tâches et en écarter les nouvelles fenêtres. L'application a été testée à la main sur Bazzite avec KDE et une carte NVIDIA. <a href="https://github.com/Karaborg/edgedeck/issues/new?template=setup-report.yml">Dites-nous ce que ça donne chez vous</a>.</dd></div>
+    <div><dt>L'application est-elle en français ?</dt><dd>Non, l'application elle-même n'existe qu'en anglais pour l'instant. C'est ce site qui est traduit.</dd></div>
+    <div><dt>Faut-il un compte ?</dt><dd>Non. L'horloge, la météo, les infos système et la musique fonctionnent tout de suite. Les plugins comme Spotify ou Agenda demandent le leur quand vous les ouvrez.</dd></div>
+    <div><dt>Est-ce sûr ?</dt><dd>EdgeDeck a besoin d'un vrai accès à votre ordinateur, mais il n'écoute que cet ordinateur et n'a aucun serveur à lui. <a href="/fr/security/">Voyez à quoi il peut accéder</a>.</dd></div>
+    <div><dt>Existe-t-il une version Windows ou macOS ?</dt><dd>Pas encore. Les deux sont sur la <a href="https://github.com/Karaborg/edgedeck/blob/main/docs/ROADMAP.md">feuille de route</a>, sans date.</dd></div>
+  </dl>
+</section>

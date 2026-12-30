@@ -1,0 +1,66 @@
+<section class="wrap head">
+  <div>
+  <h1>Worauf EdgeDeck zugreifen kann und wer nicht auf EdgeDeck zugreifen kann</h1>
+  <p>Ein Panel, das deine Apps startet und deinen PC herunterfährt, braucht echten Zugriff darauf. Wie viel, steht hier in einfachen Worten.</p>
+  </div>
+  <div class="reach" role="group" aria-label="Wer EdgeDeck erreichen kann">
+    <div class="pc"><p>Dein Computer</p><ul><li>Das Panel<small>was du siehst und antippst</small></li><li>Der Dienst von EdgeDeck<small>antwortet nur den Fenstern von EdgeDeck</small></li><li>Deine Apps, Lautstärke, Sensoren<small>was das Panel zeigt und steuert</small></li></ul></div>
+    <ul class="outside"><li>Handys und andere Geräte in deinem Netzwerk<small>kommen nicht rein</small></li><li>Websites, die du besuchst<small>kommen nicht rein</small></li><li>Andere Konten auf dem Computer<small>kommen nicht rein</small></li></ul>
+  </div>
+</section>
+
+<section class="wrap know first" aria-labelledby="access-h">
+  <h2 id="access-h">Auf deinem Computer</h2>
+  <dl>
+    <div><dt>Es arbeitet außerhalb der Flatpak-Sandbox</dt><dd>Das Fenster, das du siehst, läuft in Flatpak. Der Dienst dahinter läuft auf deinem System mit denselben Rechten wie du, weil Temperaturen, Lautstärke und deine Apps von innen nicht erreichbar sind. Flatpak begrenzt also nicht, was er tun könnte. Das tut nur der Code, und <a href="https://github.com/Karaborg/edgedeck">der ist komplett öffentlich</a>.</dd></div>
+    <div><dt>Es läuft nicht als Root</dt><dd>Nur eine Taste braucht Root: einmalig in Windows neu starten. Dann fragt dein Desktop selbst nach deinem Passwort, außer dein System erlaubt dir sudo ohne Passwort.</dd></div>
+    <div><dt>Heikle Tasten musst du halten</dt><dd>Energie sparen, Neustart und Herunterfahren ignorieren eine kurze Berührung, solange du das nicht änderst.</dd></div>
+    <div><dt>Befehle kommen nur von dir</dt><dd>Wenn du die Einstellungsdatei von jemand anderem importierst, bleiben alle Befehle darin außen vor. Du bekommst sie vollständig angezeigt, und sie werden nur übernommen, wenn du zustimmst.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="in-h">
+  <h2 id="in-h">Wer mit ihm sprechen kann</h2>
+  <dl>
+    <div><dt>Dein Netzwerk nicht</dt><dd>Der Dienst lauscht auf <code>127.0.0.1</code>, einer Adresse, die es nur in deinem eigenen Computer gibt. Dein Handy, die Nachbarn im WLAN und das Internet können sich nicht damit verbinden.</dd></div>
+    <div><dt>Websites, die du besuchst, nicht</dt><dd>Jede Anfrage braucht einen geheimen Schlüssel, der bei jedem Start von EdgeDeck neu erzeugt wird. Eine Webseite hat ihn nicht, also kann sie weder Tasten drücken noch deine Daten lesen.</dd></div>
+    <div><dt>Andere Konten nicht</dt><dd>Dieser Schlüssel taucht nirgends auf, wo ihn jemand anderes am selben Computer lesen könnte.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="out-h">
+  <div><h2 id="out-h">Was deinen Computer verlässt</h2><p>EdgeDeck hat keinen Server, kein Konto und keine Nutzungsanalyse. Mit diesen Stellen nimmt es Kontakt auf.</p></div>
+  <table>
+    <thead><tr><th scope="col">Wohin</th><th scope="col">Was übertragen wird</th><th scope="col">Wann</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Open-Meteo</th><td>Der Name deiner Stadt bei der Suche, danach ihre Position</td><td>Für das Wetter</td></tr>
+      <tr><th scope="row">GitHub</th><td>Eine Anfrage nach der Liste der Versionen</td><td>Wenn du die Einstellungen öffnest oder aktualisierst</td></tr>
+      <tr><th scope="row">LRCLIB</th><td>Titel, Interpret, Album und Länge des Lieds</td><td>Bei jedem neuen Lied in einer Musik-App, nicht im Browser. Aus, wenn du die Songtexte in den Einstellungen abschaltest</td></tr>
+      <tr><th scope="row">Steam</th><td>Die Nummer eines Spiels</td><td>Steam-Plugin, wenn ein Cover fehlt</td></tr>
+      <tr><th scope="row">Truncgil, Frankfurter, Binance</th><td>Eine Anfrage nach den Kursen, denen du folgst</td><td>Finanzen-Plugin</td></tr>
+      <tr><th scope="row">ESPN</th><td>Welchen Ligen und Teams du folgst</td><td>Ligen-Plugin</td></tr>
+      <tr><th scope="row">Cloudflare, bash.ws</th><td>Testdaten</td><td>Speedtest und DNS-Leak-Test</td></tr>
+      <tr><th scope="row">Spotify, AWS, Pi-hole, Kalender, deine Server</th><td>Deine Anmeldung für genau diesen Dienst, niemand sonst bekommt sie</td><td>Erst, nachdem du sie verbunden hast</td></tr>
+      <tr><th scope="row">YouTube, Kick, Discord, Claude, Blitz, Tracker.gg</th><td>Was sie auch sehen, wenn du sie im Browser öffnest</td><td>Solange ihre Seite auf dem Panel offen ist</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap know" aria-labelledby="keep-h">
+  <h2 id="keep-h">Passwörter und Plugins</h2>
+  <dl>
+    <div><dt>Wo Passwörter und Schlüssel liegen</dt><dd>Sie bleiben auf deinem Computer, in Dateien, die nur dein Konto öffnen kann, und dienen nur der Anmeldung bei dem Dienst, zu dem sie gehören. In exportierte Einstellungen kommen sie nie. Wie die Schlüssel in <code>~/.ssh</code> oder <code>~/.aws</code> schützt sie dein Benutzerkonto, kein eigenes Passwort. Beginnt die Adresse deines Pi-hole mit <code>http://</code>, geht sein Passwort unverschlüsselt durch dein Heimnetz. Nimm <code>https://</code>, wo es geht.</dd></div>
+    <div><dt>Websites auf dem Panel</dt><dd>Du meldest dich auf der Seite des Anbieters an. Eine Website kann nur ihre eigenen Seiten öffnen und bekommt weder Kamera, Mikrofon und Standort noch Benachrichtigungen.</dd></div>
+    <div><dt>Was ein Plugin darf</dt><dd>Seine Ansicht ist vom Rest des Panels getrennt. Sein Python-Teil, falls es einen hat, läuft wie EdgeDeck selbst mit deinen Rechten. Die 23 mitgelieferten stehen im öffentlichen Code. Sieh dir den Code an, bevor du eins von woanders hinzufügst.</dd></div>
+    <div><dt>Du erfährst es vorher</dt><dd>Die Einstellungen zeigen, was ein Plugin verlangt, bevor du es einschaltest: Internet, Apps starten, ein Konto, deine Benachrichtigungen, Licht und Lüfter, die Tastatur, Befehle ausführen oder Ereignisse aus anderen Programmen.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap know" aria-labelledby="up-h">
+  <h2 id="up-h">Updates und Probleme</h2>
+  <dl>
+    <div><dt>Woher Updates kommen</dt><dd>Nur aus den Veröffentlichungen dieses Projekts auf GitHub, die GitHub aus dem öffentlichen Code baut. Der Download wird mit seiner SHA-256-Prüfsumme verglichen. Fehlt sie, wird nichts installiert.</dd></div>
+    <div><dt>Sicherheitslücke gefunden?</dt><dd><a href="https://github.com/Karaborg/edgedeck/security/advisories/new">Melde sie vertraulich auf GitHub</a>, nicht als öffentliches Issue.</dd></div>
+    <div><dt>Die technische Fassung</dt><dd>In <a href="https://github.com/Karaborg/edgedeck/blob/main/SECURITY.md">SECURITY.md</a> steht jedes Detail bis hin zu Dateinamen und Headern (auf Englisch).</dd></div>
+  </dl>
+</section>
