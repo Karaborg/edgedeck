@@ -9,6 +9,13 @@
     Object.assign(cfg, { theme: qs.get("theme"), accent_cpu: t.cpu, accent_gpu: t.gpu });
   }
   Object.assign(cfg, { idle_home: 0, home_screen: "system" });
+  // Phones and tablets: the three turning background layers are each four times the panel, about 250 MB apiece on an iPhone,
+  // and iOS closes the page. Same colours, standing still and painted into the page.
+  if (matchMedia("(hover: none) and (pointer: coarse)").matches) {
+    const still = document.createElement("style");
+    still.textContent = ".bg .aurora { animation: none; will-change: auto; }";
+    document.head.appendChild(still);
+  }
   window.demoIcon = (id) => D.icons[id] || "icon.svg";
 
   // a song that keeps playing
