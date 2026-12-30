@@ -1,10 +1,10 @@
-name: Demo site
+name: Website
 
-# The browser demo: the real panel with recorded sample answers (tools/demo), published on GitHub Pages.
+# edgedeck.karaborg.com: the website (website/) with the browser demo (tools/demo) in demo/, published on GitHub Pages.
 on:
   push:
     branches: [main]
-    paths: ["edgedeck/server/web/**", "edgedeck/server/plugins/**", "tools/demo/**", ".github/workflows/pages.yml"]
+    paths: ["website/**", "docs/images/social-preview.png", "edgedeck/server/web/**", "edgedeck/server/plugins/**", "tools/demo/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +24,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build the demo
-        run: python3 tools/demo/build.py site
+      - name: Build the website
+        run: python3 website/build.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

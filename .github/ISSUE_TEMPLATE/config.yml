@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/Karaborg/edgedeck/security/advisories/new
     about: Please report security problems privately, not as a public issue.
   - name: Try the live demo
-    url: https://karaborg.github.io/edgedeck/
+    url: https://edgedeck.karaborg.com/demo/
     about: The real panel with sample data, in your browser.

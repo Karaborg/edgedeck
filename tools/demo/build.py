@@ -2,10 +2,9 @@
 """Build the browser demo (a static site) from the real panel and the recorded sample answers.
 
   python3 tools/demo/build.py site
-Then serve the folder (python3 -m http.server -d site) or publish it (GitHub Pages)."""
+Then serve the folder (python3 -m http.server -d site). website/build.py publishes it as demo/ of the website."""
 import json
 import os
-import time
 import shutil
 import sys
 
@@ -14,7 +13,8 @@ ROOT = os.path.join(HERE, "..", "..")
 WEB = os.path.join(ROOT, "edgedeck", "server", "web")
 PLUGINS = os.path.join(ROOT, "edgedeck", "server", "plugins")
 SKIP_PLUGINS = set()  # (Steam, OBS and the others answer with samples, see demo-more.js)
-SITE = "https://karaborg.github.io/edgedeck/"
+HOME = "https://edgedeck.karaborg.com/"  # the website (website/); the demo is one of its pages
+SITE = HOME + "demo/"
 REPO = "https://github.com/Karaborg/edgedeck"
 # Google Search Console's "HTML tag" verification code (the content="..." value), empty when not used.
 GOOGLE_VERIFY = ""
@@ -36,7 +36,7 @@ HEAD = f"""<meta name="description" content="{DESC}">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EdgeDeck",
 "applicationCategory":"UtilitiesApplication","operatingSystem":"Linux","description":"{DESC}",
 "offers":{{"@type":"Offer","price":"0","priceCurrency":"USD"}},"license":"https://opensource.org/licenses/MIT",
-"url":"{SITE}","downloadUrl":"{REPO}/releases/latest","codeRepository":"{REPO}","image":"{SITE}social-preview.png"}}</script>
+"url":"{HOME}","downloadUrl":"{REPO}/releases/latest","codeRepository":"{REPO}","image":"{SITE}social-preview.png"}}</script>
 """ + (f'<meta name="google-site-verification" content="{GOOGLE_VERIFY}">\n' if GOOGLE_VERIFY else "")
 # For people and crawlers without JavaScript: what this is, and where to get it.
 NOSCRIPT = f"""<noscript><div style="max-width:40rem;margin:4rem auto;font:16px/1.5 sans-serif;color:#dde">
@@ -96,13 +96,6 @@ def main(out):
     shutil.copy(os.path.join(HERE, "edge.html"), out)
     edit("edge.html", [("<title>", f'<meta name="description" content="{DESC}">\n<link rel="canonical" href="{SITE}">\n<title>')])
     shutil.copy(os.path.join(ROOT, "docs", "images", "social-preview.png"), out)
-    for f in os.listdir(HERE):  # Google Search Console ownership file(s); must stay published
-        if f.startswith("google") and f.endswith(".html"):
-            shutil.copy(os.path.join(HERE, f), out)
-    with open(os.path.join(out, "sitemap.xml"), "w") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                f"  <url><loc>{SITE}</loc><lastmod>{time.strftime('%Y-%m-%d', time.gmtime())}</lastmod></url>\n</urlset>\n")
-    open(os.path.join(out, ".nojekyll"), "w").close()
     print("demo site in", out)
 
 

@@ -4,7 +4,7 @@ Turn a touch screen into a control panel for your Linux desktop.
 
 ![EdgeDeck in action: the panel, the Apps page, Finance, Leagues, Macros, OBS, Spotify with lyrics, Cooling, Lighting, YouTube with comments, a popup and the themes](docs/images/demo.webp)
 
-**[Try the live demo in your browser](https://karaborg.github.io/edgedeck/)**: the real panel with sample data, nothing to install.
+**[Try the live demo in your browser](https://edgedeck.karaborg.com/demo/)**: the real panel with sample data, nothing to install. The website is at [edgedeck.karaborg.com](https://edgedeck.karaborg.com/).
 
 EdgeDeck was made for the Corsair Xeneon Edge, but it works on any extra screen: a small touch
 display, a portable monitor, or an ordinary second monitor you want to keep stats on. The layout follows
@@ -256,6 +256,7 @@ edgedeck/server/         the service, runs on the host
   plugins/               built-in plugins, one folder each
   web/                   panel (index.html, app.js, style.css), settings, themes, plugin SDK
   kwin/                  KDE script: hides the panel from the taskbar, keeps windows off it
+website/                 edgedeck.karaborg.com, with the demo below in demo/
 tools/demo/              the browser demo (sample answers) and the screenshot tools for the docs
 flatpak/                 Flatpak manifest
 data/                    desktop file and AppStream metadata (the icon is edgedeck/server/web/icon.svg)
