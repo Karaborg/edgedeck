@@ -13,7 +13,10 @@ are reports from setups other than mine, bug reports, and plugins.
   See [Writing a plugin](docs/PLUGINS.md). Plugins that need an account or the internet say so in their
   `plugin.json`, and their screens should work with a finger (big targets, no hover-only controls).
 - **Suggest an idea** with the idea form. [The roadmap](docs/ROADMAP.md) lists what's already planned.
+- **Tell me what gets in your way.** [ACCESSIBILITY.md](ACCESSIBILITY.md) lists what's known to be hard to use, and help with it is very welcome.
 - **Security problems:** please don't open a public issue. See [SECURITY.md](SECURITY.md).
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## About AI-written code
 
