@@ -57,7 +57,7 @@
   <section class="card">
     <h2>Quick actions</h2>
     <p class="hint">Up to 8 fit on the panel. Choose Tap or Hold for each: Hold needs a 1-second press, so a stray touch does nothing.
-      Sleep, Restart and Shut down use Hold unless you change them. Buttons from the Macros plugin can go here too (turn the plugin on first).</p>
+      Sleep, Restart and Shut down use Hold unless you change them. Buttons from the Macros plugin can go here too (add the plugin first).</p>
     <ol id="actions" class="list"></ol>
     <div class="row wrap" id="action-add"></div>
     <details class="custom">
@@ -152,10 +152,17 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-plugins">
     <h2>Plugins</h2>
-    <p class="hint">Plugins appear on the Apps page: swipe the middle panel sideways on the panel. Each one says what it needs before you turn it on.</p>
+    <p class="hint">Plugins live on the panel's Apps page: swipe the middle of the panel sideways. Add the ones you want; adding and removing works right away, without Save.</p>
+    <h3 class="sub">On your panel <span class="count" id="plug-count"></span></h3>
     <div id="plugins" class="list plain"></div>
+    <div class="plug-more-head">
+      <h3 class="sub">Add plugins</h3>
+      <input type="search" id="plug-search" placeholder="Search plugins" aria-label="Search plugins">
+    </div>
+    <div class="chips" id="plug-cats"></div>
+    <div id="plug-more" class="plug-more"></div>
   </section>
 
   <section class="card look">
@@ -225,6 +232,12 @@
     what they do and trust where the file came from. Without them, the rest of the settings still loads.</p>
   <ul id="import-commands"></ul>
   <div class="row"><button class="primary" id="import-drop" autofocus>Load without them</button><button class="danger" id="import-keep">Keep the commands</button></div>
+</dialog>
+<dialog id="plug-ask" class="ask">
+  <h2></h2>
+  <p class="hint" id="plug-ask-text"></p>
+  <label class="check" id="plug-ask-row"><input type="checkbox" id="plug-ask-data"> <span>Also delete what it saved <small>(its settings, sign-ins and history; this can't be undone)</small></span></label>
+  <div class="row"><button class="danger" id="plug-ask-yes">Remove</button><button id="plug-ask-no" autofocus>Cancel</button></div>
 </dialog>
 <script src="themes.js"></script>
 <script src="settings.js"></script>

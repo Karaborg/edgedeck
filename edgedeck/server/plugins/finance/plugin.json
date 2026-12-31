@@ -3,7 +3,8 @@
   "name": "Finance",
   "description": "Currencies, gold, crypto and Borsa Istanbul at a glance, with how they moved.",
   "version": "1.0",
+  "category": "Everyday",
   "icon": "icon.svg",
   "permissions": ["network"],
-  "default_on": true
+  "default_on": false
 }

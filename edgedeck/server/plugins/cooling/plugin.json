@@ -3,7 +3,10 @@
   "name": "Cooling",
   "description": "CPU, coolant, RAM and drive temperatures, pump and fan speeds; Silent, Balanced and Performance curves for AIO coolers like NZXT Kraken (with liquidctl).",
   "version": "1.0",
+  "category": "This computer",
   "icon": "icon.svg",
   "permissions": ["hardware"],
-  "default_on": false
+  "default_on": false,
+  "goes_with": ["cmd:liquidctl"],
+  "on_remove": "Your cooler keeps the speeds it has now; a pump screen showing EdgeDeck's dial goes back to its own."
 }

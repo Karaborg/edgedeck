@@ -205,29 +205,129 @@ function bindPages() {
 }
 
 /* ---------- plugins ---------- */
+let plugs = [], plugCat = "";
+const plugBars = {};  // the ones being added right now: their bar stays when the list is drawn again
+const plugIcon = (p) => {
+  const own = p.icon ? `/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}` : "";
+  return p.icon_desktop ? `<img src="${iconUrl("desktop:" + p.icon_desktop)}" alt="" data-miss="hide" data-else="${own}">` : own ? `<img src="${own}" alt="">` : "";
+};
+const plugPerms = (p) => p.permissions.length ? `<details class="needs"><summary>What it needs</summary><ul>${p.permissions.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul></details>` : "";
 async function renderPlugins() {
-  const list = await fetch("/api/plugins").then((r) => r.json()).catch(() => []);
-  cfg.plugins = cfg.plugins || {};
-  const favs = () => cfg.plugin_favs || [];
-  $("plugins").innerHTML = list.map((p, i) => `<div class="item plugin"><input type="checkbox" data-plug="${i}" ${p.enabled ? "checked" : ""}>` +
-    `${p.icon_desktop ? `<img src="${iconUrl("desktop:" + p.icon_desktop)}" alt="" data-miss="hide" data-else="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon || "")}">`
-      : p.icon ? `<img src="/plugins/${encodeURIComponent(p.id)}/${encodeURIComponent(p.icon)}" alt="">` : ""}` +
-    `<div class="grow"><b>${esc(p.name)}</b> <small class="sub">${esc(p.version)}</small><div class="sub">${esc(p.description)}</div>` +
-    `<div class="perm">${p.permissions.map((x) => `<span>${esc(x.text)}</span>`).join("") || "<span>Needs nothing special</span>"}</div></div>` +
-    `<button type="button" class="star ${favs().includes(p.id) ? "on" : ""}" data-star="${esc(p.id)}" title="Favourite: shown first on the panel">★</button></div>`).join("")
-    || `<div class="empty">No plugins installed.</div>`;
-  document.querySelectorAll("[data-star]").forEach((b) => b.onclick = () => {
-    const id = b.dataset.star;
-    cfg.plugin_favs = favs().includes(id) ? favs().filter((x) => x !== id) : [...favs(), id];
-    b.classList.toggle("on", cfg.plugin_favs.includes(id)); markDirty();
+  plugs = await fetch("/api/plugins?all").then((r) => r.json()).catch(() => []);
+  $("plug-search").oninput = drawMorePlugins;
+  drawPlugins();
+}
+function drawPlugins() {
+  const mine = plugs.filter((p) => p.enabled), favs = cfg.plugin_favs || [];
+  $("plug-count").textContent = mine.length || "";
+  $("plugins").innerHTML = mine.map((p) => `<div class="item plugin">${plugIcon(p)}<div class="grow"><b>${esc(p.name)}</b><div class="sub">${esc(p.description)}</div></div>` +
+    `<button type="button" class="star ${favs.includes(p.id) ? "on" : ""}" data-star="${esc(p.id)}" aria-pressed="${favs.includes(p.id)}" aria-label="Favourite: ${esc(p.name)}" title="Favourite: shown first on the panel">★</button>` +
+    `<button type="button" class="ghost" data-unplug="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join("")
+    || `<div class="empty">No plugins on your panel. Add some below.</div>`;
+  $("plugins").querySelectorAll("[data-star]").forEach((b) => b.onclick = () => {
+    const id = b.dataset.star, now = cfg.plugin_favs || [];
+    cfg.plugin_favs = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+    b.classList.toggle("on", cfg.plugin_favs.includes(id)); b.setAttribute("aria-pressed", cfg.plugin_favs.includes(id)); markDirty();
   });
-  list.forEach((p, i) => {
-    document.querySelector(`[data-plug="${i}"]`).onchange = (e) => {
-      cfg.plugins[p.id] = { ...(cfg.plugins[p.id] || {}), enabled: e.target.checked };
-      markDirty();
+  $("plugins").querySelectorAll("[data-unplug]").forEach((b) => b.onclick = () => askRemove(plugs.find((p) => p.id === b.dataset.unplug)));
+  drawMorePlugins();
+  drawHomeChoices();
+}
+function drawMorePlugins() {
+  const rest = plugs.filter((p) => !p.enabled), cats = [...new Set(rest.map((p) => p.category))].sort();
+  if (plugCat && !cats.includes(plugCat)) plugCat = "";
+  $("plug-cats").hidden = cats.length < 2;
+  $("plug-cats").innerHTML = ["", ...cats].map((c) => `<button type="button" class="chip ${c === plugCat ? "on" : ""}" data-cat="${esc(c)}">${esc(c || "All")}</button>`).join("");
+  $("plug-cats").querySelectorAll("button").forEach((b) => b.onclick = () => { plugCat = b.dataset.cat; drawMorePlugins(); });
+  const q = $("plug-search").value.trim().toLowerCase();
+  const found = rest.filter((p) => (!plugCat || p.category === plugCat) && (!q || `${p.name} ${p.description} ${p.category}`.toLowerCase().includes(q)))
+    .sort((a, b) => b.suggested - a.suggested || a.name.localeCompare(b.name));
+  $("plug-more").innerHTML = found.map((p) => `<div class="plug-card">${plugIcon(p)}<div class="grow"><b>${esc(p.name)}</b>` +
+    `${p.suggested ? `<span class="fits">For an app you have</span>` : ""}<div class="sub">${esc(p.description)}</div>${plugPerms(p)}` +
+    `${p.has_data ? `<button type="button" class="link" data-forget="${esc(p.id)}">Delete what it saved before</button>` : ""}</div>` +
+    `<button type="button" class="primary" data-add="${esc(p.id)}" aria-label="Add ${esc(p.name)}">Add</button></div>`).join("")
+    || `<div class="empty">${rest.length ? "No plugin matches your search." : "You've added every plugin."}</div>`;
+  $("plug-more").querySelectorAll("[data-add]").forEach((b) => b.onclick = () => setPlugin(plugs.find((p) => p.id === b.dataset.add), true, false, b));
+  $("plug-more").querySelectorAll("[data-add]").forEach((b) => plugBars[b.dataset.add] && b.replaceWith(plugBars[b.dataset.add]));
+  $("plug-more").querySelectorAll("[data-forget]").forEach((b) => b.onclick = () => askRemove(plugs.find((p) => p.id === b.dataset.forget)));
+}
+/* The bar in place of "Add": each part fills when that step is really done (nothing is downloaded, so it's quick) */
+function plugBar(id, button) {
+  const bar = plugBars[id] = document.createElement("div");
+  bar.className = "plug-bar"; bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuemin", 0); bar.setAttribute("aria-valuemax", 100);
+  bar.innerHTML = "<div><span></span><b></b></div><i></i>";
+  button.replaceWith(bar);
+  let now = 0;
+  return (to, text) => new Promise((done) => {
+    bar.querySelector("span").textContent = text;
+    const from = now, began = performance.now(), ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
+    const step = () => {
+      const k = ms ? Math.min(1, (performance.now() - began) / ms) : 1;
+      now = Math.round(from + (to - from) * k);
+      bar.style.setProperty("--at", now / 100); bar.setAttribute("aria-valuenow", now); bar.querySelector("b").textContent = `${now}%`;
+      if (k < 1) setTimeout(step, 16); else done();
     };
+    step();
   });
 }
+async function setPlugin(p, on, forget, button) {
+  const bar = on && button ? plugBar(p.id, button) : null;
+  status(on ? `Adding ${p.name}…` : forget ? `Deleting what ${p.name} saved…` : `Removing ${p.name}…`);
+  try {
+    await bar?.(10, "Adding…");
+    const r = await postJSON("/api/plugin-set", { id: p.id, on, forget });
+    if (!r.ok) throw new Error(r.error);
+    // this is saved already; other changes on this page still wait for Save
+    cfg.plugins = { ...(cfg.plugins || {}), [p.id]: r.plugins[p.id] };
+    if (!on) {
+      cfg.plugin_favs = (cfg.plugin_favs || []).filter((x) => x !== p.id);
+      if (cfg.home_screen === p.id) cfg.home_screen = "system";
+    }
+    if (bar) {
+      await bar(40, "Starting…");
+      const up = await postJSON("/api/plugin-ready", { id: p.id });
+      if (!up.ok) throw new Error(up.error);
+      await bar(75, "Loading…");
+      if (!(await fetch(`/plugins/${encodeURIComponent(p.id)}/index.html`)).ok) throw new Error("its page is missing");
+      await bar(100, "Ready");
+      await new Promise((done) => setTimeout(done, 350));
+    }
+    const was = p.enabled;
+    delete plugBars[p.id];
+    p.enabled = on;
+    if (r.forgotten) p.has_data = false; else if (was && !on) plugs = await fetch("/api/plugins?all").then((r) => r.json()).catch(() => plugs);
+    if (p.id === "macros") macros = await fetch("/api/macros").then((r) => r.json()).catch(() => []);
+    drawPlugins();
+    if (p.id === "macros") renderActions();
+    if (forget && !r.forgotten) status(`${p.name} is off your panel, but what it saved couldn't be deleted`, "err");
+    else status((on ? `${p.name} is on your panel ✓` : was ? `${p.name} is off your panel ✓` : `Deleted what ${p.name} saved ✓`) + (dirty ? " (other changes aren't saved yet)" : ""), "ok");
+  } catch (e) {
+    delete plugBars[p.id];
+    plugs = await fetch("/api/plugins?all").then((r) => r.json()).catch(() => plugs);  // it may be added all the same
+    drawPlugins();
+    status(`${on ? "Problem adding" : "Couldn't change"} ${p.name}: ${e.message}`, "err");
+  }
+}
+function askRemove(p) {
+  const d = $("plug-ask"), only = !p.enabled;  // only: it's off the panel, just what it saved is left
+  d.querySelector("h2").textContent = only ? `Delete what ${p.name} saved?` : `Remove ${p.name} from your panel?`;
+  $("plug-ask-text").textContent = only ? "Its settings, sign-ins and history on this computer. This can't be undone."
+    : ["You can add it again any time.", p.on_remove].filter(Boolean).join(" ");
+  $("plug-ask-row").hidden = only || !p.has_data;
+  $("plug-ask-data").checked = false;
+  $("plug-ask-yes").textContent = only ? "Delete" : "Remove";
+  $("plug-ask-no").onclick = () => d.close();
+  $("plug-ask-yes").onclick = () => { const forget = only || (p.has_data && $("plug-ask-data").checked); d.close(); setPlugin(p, false, forget); };
+  d.showModal();
+}
+function drawHomeChoices() {
+  const sel = $("home_screen");
+  sel.innerHTML = `<option value="system">System monitor</option>` +
+    plugs.filter((p) => p.enabled).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  sel.value = cfg.home_screen && [...sel.options].some((o) => o.value === cfg.home_screen) ? cfg.home_screen : "system";
+  sel.onchange = () => { cfg.home_screen = sel.value; markDirty(); };
+}
+window.goTo = (id) => $("sec-" + id)?.scrollIntoView({ block: "start" });  // the panel's "Add plugins" opens this page here
 
 /* ---------- audio outputs ---------- */
 async function renderOutputs() {
@@ -305,13 +405,6 @@ function bindFields() {
   const op = $("card_opacity");
   op.value = cfg.card_opacity ?? 80; $("card-op-v").textContent = op.value + "%";
   op.addEventListener("input", () => { cfg.card_opacity = +op.value; $("card-op-v").textContent = op.value + "%"; markDirty(); });
-  fetch("/api/plugins").then((r) => r.json()).catch(() => []).then((list) => {
-    const sel = $("home_screen");
-    sel.innerHTML = `<option value="system">System monitor</option>` +
-      list.filter((p) => p.enabled).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
-    sel.value = cfg.home_screen && [...sel.options].some((o) => o.value === cfg.home_screen) ? cfg.home_screen : "system";
-    sel.onchange = () => { cfg.home_screen = sel.value; markDirty(); };
-  });
   const drawThemes = () => {
     $("themes").innerHTML = Object.entries(EDGEDECK_THEMES).map(([id, t]) =>
       `<button type="button" class="theme ${(cfg.theme || "aurora") === id ? "on" : ""}" data-id="${id}" style="--c1:${t.cpu};--c2:${t.gpu};--c3:${t.ram};--bgc:rgb(${t.card})">` +
@@ -448,6 +541,7 @@ $("save").onclick = async () => {
     if (!r.ok) throw new Error(r.error);
     dirty = false; status("Saved ✓", "ok");
     tell({ type: "saved", config: cfg });
+    renderPlugins();  // a settings file you loaded may have brought others
   } catch (e) { status("Couldn't save: " + e.message, "err"); }
 };
 $("quit").onclick = () => tell({ type: "quit" });
@@ -559,6 +653,8 @@ async function init(imported = false) {
   await Promise.all([renderDisks(), renderOutputs(), renderShotTool(), renderDevicesList(), renderPlugins()]);
   status(dirty ? "Unsaved changes" : "");
   checkUpdate();
+  const to = new URLSearchParams(location.hash.slice(1)).get("goto");
+  if (to && !imported) goTo(to);
 }
 init();
 

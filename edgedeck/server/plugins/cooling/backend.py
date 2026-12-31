@@ -537,6 +537,8 @@ def _boot_reapply(ctx):
                 pass
         for dev, choice in screens.items():
             for _ in range(6):  # right after boot the cooler may not be there yet
+                if not _applied_boot["done"]:  # removed from the panel meanwhile
+                    return
                 try:
                     screen(dev, choice)
                     break
@@ -551,9 +553,7 @@ def start(ctx):
     _boot_reapply(ctx)
 
 
-def resume(ctx):
-    """After sleep the cooler may have been without power and its connection is stale: a new helper, and everything
-    you chose set again."""
+def _close_helper():
     with _helper["lock"]:
         p, _helper["proc"] = _helper["proc"], None
         if p and p.poll() is None:
@@ -562,8 +562,27 @@ def resume(ctx):
                 p.wait(timeout=5)
             except (OSError, subprocess.SubprocessError):
                 p.kill()
+
+
+def resume(ctx):
+    """After sleep the cooler may have been without power and its connection is stale: a new helper, and everything
+    you chose set again."""
+    _close_helper()
     _applied_boot["done"] = False
     _boot_reapply(ctx)
+
+
+def stop(ctx):
+    """Removed from the panel: a dial nobody updates would show old numbers, so the pump's screen goes back to its own.
+    Fan and pump speeds stay as set (the cooler keeps them itself). Your choices stay saved for when you add it again."""
+    dev = _gauge["dev"]
+    try:
+        if dev:
+            screen(dev, {"show": "liquid"})
+    finally:
+        _gauge["dev"] = None
+        _close_helper()
+        _applied_boot["done"] = False
 
 
 def state(ctx):

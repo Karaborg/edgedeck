@@ -3,11 +3,10 @@
   "name": "Steam",
   "description": "Your installed games, most recently played first, with their covers. Tap one to play.",
   "version": "1.0",
+  "category": "Games",
   "icon": "icon.svg",
   "icon_desktop": "steam.desktop",
-  "permissions": [
-    "apps",
-    "network"
-  ],
-  "default_on": true
+  "permissions": ["apps", "network"],
+  "default_on": false,
+  "goes_with": ["steam.desktop", "com.valvesoftware.Steam.desktop"]
 }

@@ -377,6 +377,8 @@ class EdgeDeck(Gtk.Application):
             self.site_pause = bool(msg.get("pause"))  # Settings: pause a video or song when you leave the site
             self.open_site(msg["site"], *(int(max(0, float(r.get(k, 0)))) for k in ("x", "y", "w", "h")),
                            radius=int(min(60, max(0, float(msg.get("radius") or 24)))), card=card)
+        elif msg.get("type") == "settings":  # the Apps page's "Add plugins"
+            self.show_settings(at="plugins" if msg.get("at") == "plugins" else "")
         elif msg.get("type") == "site_close":
             self.close_site()
         elif msg.get("type") == "site_peek":
@@ -812,9 +814,11 @@ class EdgeDeck(Gtk.Application):
         if GLib.Uri.peek_scheme(uri) in ("http", "https"):
             Gtk.UriLauncher.new(uri).launch(self.panel, None, None, None)
 
-    def show_settings(self, first_run=False):
+    def show_settings(self, first_run=False, at=""):
         if self.settings:
             self.settings.present()
+            if at:
+                self.settings_web.evaluate_javascript(f"goTo({json.dumps(at)})", -1, None, None, None, None)
             return
         ucm = WebKit.UserContentManager()
         mons = [{"connector": m.get_connector(), "model": m.get_model() or "", "width": m.get_geometry().width,
@@ -832,7 +836,8 @@ class EdgeDeck(Gtk.Application):
         if h.isdigit():
             win.set_size_request(1120, int(h))
         web = self.make_web(ucm)
-        web.load_uri(self.url("settings.html") + (f"&scroll={int(scroll)}" if scroll.isdigit() else ""))
+        web.load_uri(self.url("settings.html") + (f"&scroll={int(scroll)}" if scroll.isdigit() else "") + (f"&goto={at}" if at else ""))
+        self.settings_web = web
         win.set_child(web)
         win.connect("close-request", self.on_settings_closed)
         self.settings = win

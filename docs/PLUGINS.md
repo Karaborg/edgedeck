@@ -9,12 +9,18 @@ A plugin is a folder in `edgedeck/server/plugins/<id>/` (`<id>`: lowercase lette
 
 | File | |
 | --- | --- |
-| `plugin.json` | `{"id", "name", "description", "version", "icon", "permissions": [...], "default_on": false}` |
+| `plugin.json` | `{"id", "name", "description", "version", "category", "icon", "permissions": [...], "default_on": false}` |
 | `index.html` | The plugin's screen. |
 | `icon.svg` | Tile icon (any file named in `icon`). Add `"icon_desktop": "<app>.desktop"` to show the installed app's real icon instead, with `icon` as the fallback. |
 | `backend.py` | Optional. Runs in the EdgeDeck service on the host. |
 
-`permissions` are shown to the user in Settings before they turn the plugin on: `network` (uses the
+People add plugins in Settings → Plugins. `category` is the group it's listed in there: `Media`, `Games`,
+`Everyday`, `This computer`, `Network` or `Developer`. Optional: `goes_with`, a list of desktop files
+(`"steam.desktop"`) or programs (`"cmd:claude"`): on computers that have one of them the plugin is suggested first;
+and `on_remove`, a sentence for the question before removing it, if that changes something outside EdgeDeck.
+`default_on` is only for the few plugins a new user starts with.
+
+`permissions` are shown to the user in Settings before they add the plugin: `network` (uses the
 internet), `apps` (starts or controls apps on this computer), `accounts` (signs in to an online account),
 `hooks` (receives events from other programs), `notifications` (reads desktop notifications),
 `hardware` (changes the lighting or fan speeds of devices in this computer), `keyboard` (presses keys and
@@ -95,8 +101,10 @@ with store.lock(path):              # nothing slow in here (no network)
 
 ### Working in the background and events from other programs
 
-`start(ctx)`, if a backend has it, runs once when the EdgeDeck service starts (for listeners; return quickly
-and use a thread). `resume(ctx)`, if a backend has it, runs each time the computer wakes from sleep: set
+`start(ctx)`, if a backend has it, runs when the EdgeDeck service starts and when the plugin is added (for
+listeners; return quickly and use a thread). `stop(ctx)` runs when the plugin is removed: end your threads, and put
+back anything you changed outside your own folder. It can run more than once, and always runs before the user's
+saved data is deleted. `resume(ctx)`, if a backend has it, runs each time the computer wakes from sleep: set
 devices up again there, their connection may be stale. A plugin with the `"hooks"` permission can also receive events from other programs on
 the same computer: they `POST /api/hook/<plugin id>` with the header `X-EdgeDeck-Hook-Key` set to the key
 in `config/edgedeck/hook.json` (which also holds the current port), and EdgeDeck calls

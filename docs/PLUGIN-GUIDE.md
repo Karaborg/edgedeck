@@ -28,8 +28,9 @@ plugin, and the round back button (top left) to go back. All screenshots use sam
 
   ![Macros as the panel's main view](images/plugins/macros-home.webp)
 
-- **Turn plugins on or off** in Settings → Plugins. Each one says what it needs first (the internet,
-  starting apps, an account).
+- **Add and remove plugins** in Settings → Plugins, or tap **Add plugins** at the end of the Apps page. Each one
+  says what it needs first (the internet, starting apps, an account). Removing one keeps what it saved unless you
+  ask to delete that too.
 - **The same everywhere:** every plugin screen follows the panel's theme, with its name and a few page
   buttons on top. Settings a plugin needs only once in a while (Calendar's calendars, for example) open from
   the ⚙ button in a panel that slides in from the right, so the screen shows only what you use.

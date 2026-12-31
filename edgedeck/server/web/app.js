@@ -26,7 +26,8 @@ const wallpaperUrl = (id, rel) => `/api/wallpaper/${PICS.wallpaper}/${encodeURIC
 
 const post = (url, body) => fetch(url, { method: "POST", headers: { "X-EdgeDeck-Token": TOKEN, "Content-Type": "application/json" },
   body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json());
-const LOCALE = () => CFG.locale || navigator.language || "en-GB";
+const okLocale = (l) => { try { return l && Intl.getCanonicalLocales(l)[0]; } catch { return ""; } };  // the system's language can be "C", which isn't one
+const LOCALE = () => okLocale(CFG.locale) || okLocale(navigator.language) || "en-GB";
 
 /* ───────── helpers ───────── */
 const GB = 1024 ** 3;
@@ -1126,6 +1127,12 @@ function drawPluginGrid() {
     `<button class="fav" aria-label="Favourite">${STAR}</button><b>${esc(p.name)}</b><span>${esc(p.description)}</span>` +
     (p.id === (homeId || "system") ? `<i class="is-main">${HOME_IC}Main view</i>` : `<button class="set-main">${HOME_IC}Make main view</button>`) + `</div>`).join("");
   $("plug-grid").querySelectorAll(".plug-tile").forEach(wireTile);
+  if (window.webkit?.messageHandlers?.edgedeck) {  // in the app (not in a browser): the way to more plugins
+    $("plug-grid").insertAdjacentHTML("beforeend", `<button type="button" class="plug-add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b>Add plugins</b><span>Opens Settings on your main screen</span></button>`);
+    $("plug-grid").lastElementChild.addEventListener("click", () => {
+      if (!cSwiped && !gridEditing) window.webkit.messageHandlers.edgedeck.postMessage(JSON.stringify({ type: "settings", at: "plugins" }));
+    });
+  }
 }
 function openTile(id) {
   if (id === "system") openSystemView();
@@ -1212,7 +1219,7 @@ function wireTile(t) {
       drag = null;
       t.classList.remove("dragging");
       t.style.transition = "translate .2s ease"; t.style.translate = "0 0";
-      saveGrid({ plugin_order: [...grid.children].map((x) => x.dataset.id) });
+      saveGrid({ plugin_order: [...grid.querySelectorAll(".plug-tile")].map((x) => x.dataset.id) });
       setTimeout(drawPluginGrid, 250);  // favourites stay first
     } else if (wasTap && !cSwiped) openTile(t.dataset.id);
   };

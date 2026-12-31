@@ -3,8 +3,10 @@
   "name": "Discord",
   "description": "Discord's own web app over the middle of the panel: your servers, channels, chats and DMs. Sign in on Discord's page; EdgeDeck never sees your password.",
   "version": "1.0",
+  "category": "Games",
   "icon": "icon.svg",
   "permissions": ["network", "accounts"],
   "default_on": false,
-  "icon_desktop": "com.discordapp.Discord.desktop"
+  "icon_desktop": "com.discordapp.Discord.desktop",
+  "goes_with": ["com.discordapp.Discord.desktop", "discord.desktop", "discord_discord.desktop"]
 }

@@ -3,7 +3,8 @@
   "name": "Servers",
   "description": "Health of your own machines (Raspberry Pi, NAS, home server): CPU, memory, temperature, disk, uptime.",
   "version": "1.0",
+  "category": "Network",
   "icon": "icon.svg",
   "permissions": ["network", "accounts"],
-  "default_on": true
+  "default_on": false
 }

@@ -31,7 +31,7 @@ XML = """<node><interface name="org.freedesktop.Notifications">
 
 _lock = threading.Lock()
 _items = []            # newest first
-_state = {"mode": None, "error": None, "started": False, "next": 1, "conn": None}
+_state = {"mode": None, "error": None, "started": False, "next": 1, "conn": None, "release": None}
 
 
 def _conf_path(ctx):
@@ -116,7 +116,9 @@ def _monitor():
                 _add(a[0], a[2], a[3], a[4], a[6])
         except Exception:
             pass
-        return msg  # pass everything on (dropping it would also drop the reply to BecomeMonitor)
+        if incoming and msg.get_message_type() == Gio.DBusMessageType.METHOD_CALL:
+            return None  # not for us: GDBus would answer "no such method", and dbus-daemon hangs up on a listener that talks
+        return msg  # pass the rest on (dropping it would also drop the reply to BecomeMonitor)
     conn.add_filter(flt)
     conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.Monitoring", "BecomeMonitor",
                    GLib.Variant("(asu)", ([f"type='method_call',interface='{NAME}',member='Notify'"], 0)),
@@ -148,7 +150,8 @@ def _serve():
                 inv.return_value(GLib.Variant("(as)", (["body"],)))
             elif method == "GetServerInformation":
                 inv.return_value(GLib.Variant("(ssss)", ("EdgeDeck", "EdgeDeck", "1.0", "1.2")))
-        bus.register_object(PATH, node.interfaces[0], on_call, None, None)
+        rid = bus.register_object(PATH, node.interfaces[0], on_call, None, None)
+        loop = GLib.MainLoop.new(ctxm, False)
 
         def acquired(*_):
             _state.update(mode="showing", conn=bus); ready.set()
@@ -157,8 +160,14 @@ def _serve():
             if _state["mode"] != "showing":
                 _state["error"] = "another app shows notifications now"
             _state["mode"] = None; ready.set()
-        Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, acquired, lost)
-        GLib.MainLoop.new(ctxm, False).run()
+        owner = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, acquired, lost)
+
+        def release():  # let another app show them again
+            Gio.bus_unown_name(owner)
+            bus.unregister_object(rid)
+            loop.quit()
+        _state["release"] = release
+        loop.run()
     threading.Thread(target=run, daemon=True).start()
     ready.wait(5)
 
@@ -219,6 +228,20 @@ def _restart(ctx):
         pass
     _state.update(started=False, mode=None, error=None, conn=None)
     start(ctx)
+
+
+def stop(ctx):
+    """Removed from the panel: no more listening, and what it had heard is gone."""
+    c, release, mode = _state["conn"], _state["release"], _state["mode"]
+    _state.update(started=False, mode=None, error=None, conn=None, release=None)
+    try:
+        if release:
+            release()
+        elif c and mode == "listening":
+            c.close_sync(None)
+    finally:
+        with _lock:
+            _items.clear()
 
 
 # ---------- panel ----------

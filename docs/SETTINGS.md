@@ -98,9 +98,17 @@ Kick stream open on the panel.
 
 ![Plugins](images/settings/settings-3.webp)
 
-Turn plugins on or off. Each one says what it needs before you turn it on: the internet, starting apps
-on this computer, an account you sign in to, events from other programs, or your notifications. The ★
-makes a plugin a favourite, so it stays at the top of the Apps page. What each plugin does and how to
+EdgeDeck starts with four plugins (Audio, Calendar, Reminders and Speed test). **Add plugins** lists the rest:
+search, or pick a kind (Media, Games, Network…). Plugins for apps you already have, like Steam or OBS, come
+first. **What it needs** shows what a plugin uses before you add it: the internet, starting apps on this
+computer, an account you sign in to, events from other programs, or your notifications.
+
+**Add** and **Remove** work right away, without Save. Removing a plugin also stops its background work. What it
+saved (its settings, sign-ins and history) stays for when you add it again, unless you tick **Also delete what it
+saved**. All plugins come with EdgeDeck, so adding one downloads nothing, and one you haven't added is never
+loaded. Updating from 0.24 or older? The plugins you had stay.
+
+The ★ makes a plugin a favourite, so it stays at the top of the Apps page. What each plugin does and how to
 set it up: [Plugin guide](PLUGIN-GUIDE.md).
 
 ## Background, theme, cards and your settings file

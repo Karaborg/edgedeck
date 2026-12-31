@@ -32,6 +32,9 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.25.0" date="2026-12-31">
+      <description><p>Your panel, your plugins: add the ones you want in Settings and remove the rest, with search, categories and suggestions for apps you already have. New users start with Audio, Calendar, Reminders and Speed test; if you're updating, the plugins you had stay. Removing a plugin now stops its background work too, and can delete what it saved. Fixed: Notifications could stop hearing new notifications after the first one, and the panel didn't start properly when the system language was "C".</p></description>
+    </release>
     <release version="0.24.5" date="2026-12-31">
       <description><p>Better layouts for ordinary, ultrawide and upright monitors: bigger numbers, less empty space, and plugin screens that fit. Notifications show the icon of the app that sent them. Titles are all in the same place, and grey text is easier to read.</p></description>
     </release>

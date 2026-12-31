@@ -1,6 +1,7 @@
 """Plugins: tiles on the Apps page of the middle panel.
 
-A plugin is a folder in plugins/ (built in) with:
+A plugin is a folder in plugins/. All of them come with EdgeDeck (they are small, and one you haven't added is never
+loaded), but the panel only has the ones you add in Settings. A plugin's folder has:
   plugin.json   {"id", "name", "description", "version", "icon": "icon.svg", "permissions": ["network", ...]}
   index.html    its screen. It runs in a sandboxed frame: it can't see EdgeDeck's token or pages,
                 and talks to EdgeDeck only through window.edgedeck.call() (see web/plugin-sdk.js).
@@ -12,7 +13,9 @@ which frame sent the message, so one plugin can't call another plugin's backend.
 import importlib.util
 import json
 import os
+import queue
 import re
+import shutil
 import threading
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
@@ -27,6 +30,10 @@ PERMISSIONS = {
     "keyboard": "Presses keys and types text on this computer, as a keyboard would",
     "commands": "Runs commands you set up on this computer",
 }
+
+# On for everyone until 0.24, before plugins were added one by one: settings from then keep them (see carry_over)
+ON_BEFORE_ADDING = ("audio", "aws", "calendar", "claude", "dnsleak", "finance", "leagues", "notifications",
+                    "obs", "pihole", "reminders", "servers", "speedtest", "steam", "water")
 
 _backends, _lock = {}, threading.Lock()
 
@@ -44,7 +51,9 @@ def manifests():
         out.append({"id": d, "name": m.get("name", d), "description": m.get("description", ""),
                     "version": m.get("version", ""), "icon": m.get("icon"),
                     "permissions": [{"id": p, "text": PERMISSIONS.get(p, p)} for p in m.get("permissions", [])],
-                    "default_on": bool(m.get("default_on")),
+                    "category": m.get("category") or "Other",
+                    "default_on": bool(m.get("default_on")),  # there from the first start
+                    "on_remove": m.get("on_remove"),  # what else removing it does, for the question before it
                     # optional: use the real app's icon from the system (e.g. "com.obsproject.Studio.desktop"),
                     # with "icon" as the fallback when that app isn't installed
                     "icon_desktop": m.get("icon_desktop")})
@@ -52,9 +61,34 @@ def manifests():
 
 
 def enabled(cfg):
-    """Plugins switched on in the config (or on by default and never switched off)."""
-    chosen = cfg.get("plugins") or {}
-    return [m for m in manifests() if chosen.get(m["id"], {}).get("enabled", m["default_on"])]
+    """The plugins you added (or that are there from the first start and you never removed)."""
+    chosen = cfg.get("plugins") if isinstance(cfg.get("plugins"), dict) else {}
+    mine = lambda m: chosen[m["id"]] if isinstance(chosen.get(m["id"]), dict) else {}
+    return [m for m in manifests() if mine(m).get("enabled", m["default_on"])]
+
+
+def carry_over(user):
+    """Settings saved before plugins were added one by one: the ones that were on by default stay."""
+    plugs = user.get("plugins") if isinstance(user.get("plugins"), dict) else {}
+    plugs = {k: v for k, v in plugs.items() if isinstance(v, dict)}
+    for pid in ON_BEFORE_ADDING:
+        plugs[pid] = {"enabled": True, **plugs.get(pid, {})}
+    return {**user, "plugins": plugs, "plugins_added": True}
+
+
+def suggested():
+    """Plugins for apps this computer has: "goes_with" in plugin.json lists desktop files, or "cmd:<program>"."""
+    import apps
+    have, out = apps.desktop_files(), []
+    for m in manifests():
+        try:
+            with open(os.path.join(ROOT, m["id"], "plugin.json")) as f:
+                goes = json.load(f).get("goes_with") or []
+        except (OSError, ValueError):
+            continue
+        if any(shutil.which(g[4:]) if g.startswith("cmd:") else g in have for g in goes):
+            out.append(m["id"])
+    return out
 
 
 def file_path(pid, rel):
@@ -107,6 +141,85 @@ def call(pid, action, payload, cfg, data_root):
     _private(data_dir)
     ctx = {"data_dir": data_dir, "settings": (cfg.get("plugins") or {}).get(pid, {})}
     return mod.handle(action, payload if isinstance(payload, dict) else {}, ctx)
+
+
+# ---------- adding and removing while EdgeDeck runs ----------
+_jobs, _worker = queue.Queue(), []
+
+
+def _work():
+    while True:
+        job, done = _jobs.get()
+        try:
+            job()
+        except Exception as ex:
+            print("plugin add/remove:", ex, flush=True)
+        done.set()
+
+
+def _in_turn(job):
+    """One after the other, so adding a plugin again waits until removing it is finished."""
+    with _lock:
+        if not _worker:
+            _worker.append(threading.Thread(target=_work, name="plugins", daemon=True))
+            _worker[0].start()
+    done = threading.Event()
+    _jobs.put((job, done))
+    return done
+
+
+def ready(pid, seconds=15):
+    """Wait until a plugin that was just added has started; raises when its code doesn't load."""
+    if not _in_turn(lambda: None).wait(seconds):
+        raise TimeoutError("it's taking long to start")
+    backend(pid)
+
+
+def _folder(pid, data_root):
+    if not ID.match(pid or ""):
+        raise ValueError("no such plugin")
+    return os.path.join(data_root, "plugins", pid)
+
+
+def _tell(pid, hook, data_root):
+    """start(ctx) or stop(ctx) in a plugin's backend, if it has one."""
+    mod, folder = backend(pid), _folder(pid, data_root)
+    if mod and hasattr(mod, hook):
+        _private(folder)
+        getattr(mod, hook)({"data_dir": folder, "settings": {}})
+
+
+def changed(before, after, data_root):
+    """The plugins that are on changed: end the removed ones' background work, begin the new ones'."""
+    for pid in before - after:
+        _in_turn(lambda pid=pid: _tell(pid, "stop", data_root))
+    for pid in after - before:
+        _in_turn(lambda pid=pid: _tell(pid, "start", data_root))
+
+
+def has_data(pid, data_root):
+    try:
+        return any(not f.endswith(".lock") for f in os.listdir(_folder(pid, data_root)))
+    except OSError:
+        return False
+
+
+def forget(pid, data_root):
+    """Delete what a removed plugin saved. Returns an event that's set when it's done (has_data tells how it went).
+    It stops first, also when it was removed long ago: Claude Code's settings may still point at a file in here,
+    and if that can't be undone the file has to stay."""
+    folder = _folder(pid, data_root)
+
+    def job():
+        _tell(pid, "stop", data_root)
+        with _lock:
+            _backends.pop(pid, None)  # what it remembers in memory goes too
+            _made_private.discard(folder)
+        if os.path.islink(folder):
+            os.remove(folder)
+        elif os.path.isdir(folder):
+            shutil.rmtree(folder)
+    return _in_turn(job)
 
 
 def allows(pid, perm):

@@ -3,10 +3,10 @@
   "name": "OBS",
   "description": "Record and stream, switch scenes with a live preview, mute audio sources, see dropped frames.",
   "version": "1.0",
+  "category": "Media",
   "icon": "icon.svg",
-  "permissions": [
-    "apps"
-  ],
-  "default_on": true,
-  "icon_desktop": "com.obsproject.Studio.desktop"
+  "permissions": ["apps"],
+  "default_on": false,
+  "icon_desktop": "com.obsproject.Studio.desktop",
+  "goes_with": ["com.obsproject.Studio.desktop"]
 }

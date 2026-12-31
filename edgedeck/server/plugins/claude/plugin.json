@@ -3,7 +3,10 @@
   "name": "Claude Code",
   "description": "Your Claude Code sessions at a glance, usage limits, and permission requests you answer with a tap.",
   "version": "1.0",
+  "category": "Developer",
   "icon": "icon.svg",
   "permissions": ["hooks"],
-  "default_on": true
+  "default_on": false,
+  "goes_with": ["cmd:claude"],
+  "on_remove": "Claude Code's own settings go back to how they were before you pressed Connect."
 }

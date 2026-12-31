@@ -473,7 +473,7 @@ def start_openrgb():
 
 
 # ---------- remembering what you set ----------
-_mem = {"dir": None, "watch": False, "last": {}}
+_mem = {"dir": None, "watch": None, "last": {}}
 _mem_lock = threading.Lock()
 
 
@@ -675,11 +675,11 @@ def _usb():
     return frozenset(out)
 
 
-def _watch():
+def _watch(me):
     """In the background: start OpenRGB if you use it here, and put your colours back whenever they may be gone."""
     started = False
     seen, usb, usb_at = None, _usb(), 0
-    while True:
+    while _mem["watch"] is me:  # until the plugin is removed
         if not _load():  # nothing set from EdgeDeck yet: nothing to keep
             time.sleep(10)
             continue
@@ -723,12 +723,17 @@ def _ensure_watch(ctx):
     if ctx and ctx.get("data_dir"):
         _mem["dir"] = ctx["data_dir"]
     if _mem["dir"] and not _mem["watch"]:
-        _mem["watch"] = True
-        threading.Thread(target=_watch, name="lighting-keep", daemon=True).start()
+        _mem["watch"] = me = object()
+        threading.Thread(target=_watch, args=(me,), name="lighting-keep", daemon=True).start()
 
 
 def start(ctx):
     _ensure_watch(ctx)
+
+
+def stop(ctx):
+    """Removed from the panel: the lights stay as they are, EdgeDeck just stops putting them back."""
+    _mem["watch"] = None
 
 
 def resume(ctx):

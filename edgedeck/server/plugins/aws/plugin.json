@@ -3,7 +3,8 @@
   "name": "AWS",
   "description": "A live diagram of your AWS account: VPCs, subnets, EC2 instances, load balancers and who can talk to whom. Read-only.",
   "version": "1.0",
+  "category": "Developer",
   "icon": "icon.svg",
   "permissions": ["network", "accounts"],
-  "default_on": true
+  "default_on": false
 }

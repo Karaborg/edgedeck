@@ -143,6 +143,14 @@ def disconnect(ctx):
     _write_settings(s)
 
 
+def stop(ctx):
+    """Removed from the panel: Claude Code's settings go back to how they were, so nothing points at our files."""
+    s = _read_settings()
+    sl = s.get("statusLine")
+    if connected() or (isinstance(sl, dict) and _ours(sl.get("command"))):
+        disconnect(ctx)
+
+
 # ---------- events from the hook ----------
 def _short(text, n):
     text = " ".join(str(text or "").split())

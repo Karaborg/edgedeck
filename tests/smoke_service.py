@@ -68,6 +68,10 @@ def main():
                        stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
     check("what SECURITY.md promises", r.returncode == 0, r.stdout[-3000:])
 
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "test_plugins.py")], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)
+    check("adding and removing plugins", r.returncode == 0, r.stdout[-3000:])
+
     tmp = tempfile.mkdtemp(prefix="edgedeck-smoke-")
     cfg = os.path.join(tmp, "edgedeck", "config.json")
     os.makedirs(os.path.dirname(cfg))

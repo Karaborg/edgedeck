@@ -18,6 +18,7 @@ EdgeDeck runs a small service on your computer, so here is what it does and does
 - Pi-hole's certificate is usually self-signed, so nobody can vouch for it. EdgeDeck remembers it the first time it
   connects and doesn't send the password if the address later shows a different one, until you say you trust it.
   With an `http://` address nothing is encrypted; use that only on a network you trust.
+- Only the plugins you add run. Removing one stops it, and can also delete everything it saved.
 - Plugin folders are readable only by you. Text a Macros button types goes through the clipboard marked as
   sensitive, so clipboard managers (KDE's Klipper and others) leave it out of their history.
 - To read device batteries it runs local tools only if you have them installed: `solaar show`,

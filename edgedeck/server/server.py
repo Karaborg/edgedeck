@@ -67,7 +67,8 @@ DEFAULT_CONFIG = {
     "device_kinds": {},           # {"<device id>": "mouse"}: icon override
     "hidden_devices": [],
     "disk_order": "config",       # or "fullest"
-    "plugins": {},                # {"speedtest": {"enabled": true, ...its own settings}}
+    "plugins": {},                # {"speedtest": {"enabled": true, ...its own settings}}; enabled: it's on the panel
+    "plugins_added": True,        # missing in settings from before 0.25, when most plugins were on by default
     "card_opacity": 80,           # 0 = see-through cards, 100 = solid
     "card_dots": True,            # a faint dot grid on the cards
     "card_tint": "subtle",        # the theme's colour on the cards' edges and glow: "none", "subtle" or "strong"
@@ -97,7 +98,10 @@ def load_config():
         try:
             with open(path) as f:
                 user = json.load(f)
-            cfg = {**DEFAULT_CONFIG, **(user if isinstance(user, dict) else {})}
+            user = user if isinstance(user, dict) else {}
+            if user and "plugins_added" not in user:
+                user = plugmod.carry_over(user)  # (written down at the next save)
+            cfg = {**DEFAULT_CONFIG, **user}
             index = appmod.desktop_files()
             STATE["apps"] = [appmod.App(e, index) for e in cfg.get("apps", []) if isinstance(e, dict)]
             STATE["config"], STATE["mtime"] = cfg, mtime
@@ -112,10 +116,12 @@ def save_config(change):
     """change(current settings) gives the new ones. Read and written under one lock, so two saves can't undo each other."""
     path = STATE["config_path"]
     with store.lock(path):
-        cfg = change(load_config())
+        before = {m["id"] for m in plugmod.enabled(load_config())}
+        cfg = {**change(load_config()), "plugins_added": True}
         store.read(path, None, dict)  # a damaged file (or a typo in one edited by hand) is put aside, not overwritten
         store.write(path, {k: cfg[k] for k in DEFAULT_CONFIG if k in cfg}, indent=2, ensure_ascii=False)
-        load_config()
+        now = load_config()
+        plugmod.changed(before, {m["id"] for m in plugmod.enabled(now)}, os.path.dirname(path))
     apply_orientation()
     apply_integration()
 
@@ -243,6 +249,8 @@ def import_profile(prof):
         raise ValueError("this isn't an EdgeDeck settings file")
     # (the background and the sound are files on the computer it came from; the picture itself is in the profile)
     cfg = {k: v for k, v in prof["config"].items() if k in DEFAULT_CONFIG and k not in ("background_image", "alert_sound_file")}
+    if "plugins" in cfg and "plugins_added" not in cfg:
+        cfg = plugmod.carry_over(cfg)
     for k in ("apps", "actions"):
         if k in cfg:
             cfg[k] = [x for x in cfg[k] if isinstance(x, (dict, str) if k == "actions" else dict)] if isinstance(cfg[k], list) else []
@@ -796,7 +804,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/plugins":
             cfg = load_config()
             on = {m["id"] for m in plugmod.enabled(cfg)}
-            return self.send_json([dict(m, enabled=m["id"] in on) for m in plugmod.manifests()])
+            out = [dict(m, enabled=m["id"] in on) for m in plugmod.manifests()]
+            if "all" in parse_qs(urlparse(self.path).query, keep_blank_values=True):  # for Settings
+                root, fits = os.path.dirname(STATE["config_path"]), plugmod.suggested()
+                out = [dict(m, has_data=plugmod.has_data(m["id"], root), suggested=m["id"] in fits) for m in out]
+            return self.send_json(out)
         if path.startswith("/plugins/"):
             _, _, pid, *rest = path.split("/")
             fp = plugmod.file_path(pid, "/".join(rest))
@@ -939,6 +951,41 @@ class Handler(BaseHTTPRequestHandler):
                     return cfg
                 save_config(change)
                 return self.send_json({"ok": True, "rev": STATE["mtime"]})
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
+        if path == "/api/plugin-ready":  # Settings' progress bar: answers once an added plugin has started
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                pid = json.loads(self.rfile.read(min(n, 1 << 16)) or b"{}").get("id")
+                if pid not in {m["id"] for m in plugmod.enabled(load_config())}:
+                    raise ValueError("no such plugin")
+                plugmod.ready(pid)
+                return self.send_json({"ok": True})
+            except Exception as ex:
+                return self.send_json({"ok": False, "error": str(ex)}, 400)
+        if path == "/api/plugin-set":  # Settings: add a plugin, or remove it (with "forget": and what it saved)
+            try:
+                n = int(self.headers.get("Content-Length", "0") or 0)
+                body = json.loads(self.rfile.read(min(n, 1 << 16)) or b"{}")
+                pid, on = body.get("id"), body.get("on")
+                if not isinstance(on, bool) or pid not in {m["id"] for m in plugmod.manifests()}:
+                    raise ValueError("no such plugin")
+
+                def change(cfg):
+                    plugs = {k: v for k, v in (cfg.get("plugins") or {}).items() if isinstance(v, dict)}
+                    plugs[pid] = {"enabled": on} if body.get("forget") else {**plugs.get(pid, {}), "enabled": on}
+                    cfg = {**cfg, "plugins": plugs}
+                    if not on:
+                        cfg["plugin_favs"] = [x for x in cfg.get("plugin_favs") or [] if x != pid]
+                        if cfg.get("home_screen") == pid:
+                            cfg["home_screen"] = "system"
+                    return cfg
+                save_config(change)
+                res = {"ok": True, "rev": STATE["mtime"], **{k: load_config()[k] for k in ("plugins", "plugin_favs", "home_screen")}}
+                if body.get("forget") and not on:
+                    root = os.path.dirname(STATE["config_path"])
+                    res["forgotten"] = plugmod.forget(pid, root).wait(15) and not plugmod.has_data(pid, root)
+                return self.send_json(res)
             except Exception as ex:
                 return self.send_json({"ok": False, "error": str(ex)}, 400)
         if path == "/api/config":
